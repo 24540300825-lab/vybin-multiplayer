@@ -116,7 +116,7 @@ export class Studio {
     this.grade = {lift: new THREE.Vector3(), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1), sat: 1};
     this.anim = {cur: null, state: 'none'};
     this.charY = {bin: 0, vy: 0};
-    this._raf = null; this.aoOn = true;   // AO màn hình (node Ambient Occlusion của HANA) — chỉ giữ nếp gấp thật, mặt phẳng = 1
+    this._raf = null; this.aoOn = false;   // AO màn hình tắt: ở khe tay–thân nó thành mảng đỏ sẫm loang (HANA lấy 1−AO làm mặt nạ nét), lại tốn thêm 1 lượt vẽ cảnh
     addEventListener('resize', () => this.resize());
   }
 
