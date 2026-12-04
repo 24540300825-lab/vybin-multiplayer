@@ -7,7 +7,7 @@ const q=new URLSearchParams(location.search);
 if(q.get('gain'))window.__pbGain=+q.get('gain');
 const S=new Studio({assetUrl:u=>'/repo/'+u});window.S=S;
 try{const T0=performance.now();const L=m=>console.log('INFO t '+((performance.now()-T0)/1000).toFixed(1)+' '+m);
-await S.load(p=>L('prog '+p));L('loaded');
+await S.load(p=>L('prog '+p));L('loaded');if(q.get('wt')){await S.warm();L('warmed');}
 S.setChars((q.get('who')||'bin,vy').split(','));
 S.setMode(q.get('mode')||'concept',{map:q.get('map')||'woodland',curtain:q.get('curtain')||'cream'});
 if(q.get('nograde'))S.setGrade({lift:[0,0,0],gamma:[1,1,1],gain:[1,1,1],sat:1,rim:[1,1,1],rimK:1});if(q.get('ao'))S.aoOn=true;if(q.get('nohair'))S.hair.update=()=>{};S.start();if(S._raf){S._raf();S._raf=null;}L('started');

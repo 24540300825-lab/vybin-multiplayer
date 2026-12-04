@@ -479,7 +479,18 @@ export class Studio {
     [this.paper, this.curtain, this.pbSet].filter(Boolean).forEach(vis);
     this.fx.forEach(vis);
     this.root.updateMatrixWorld(true);
-    try { if (this.renderer.compileAsync) await this.renderer.compileAsync(this.scene, this.cam); else this.renderer.compile(this.scene, this.cam); } catch (e) { console.warn('[studio] warm', e); }
+    // QUAN TRỌNG: tham số chương trình shader phụ thuộc render target đang gắn (màu ra tuyến tính khi vẽ qua EffectComposer).
+    // Biên dịch sẵn đúng với RT của composer, nếu không lúc nhân vật xuất hiện sẽ biên dịch lại đồng bộ → treo trang.
+    const R = this.renderer, prevRT = R.getRenderTarget();
+    try {
+      for (const rt of [this.composer ? this.composer.readBuffer : null, null]) {
+        R.setRenderTarget(rt);
+        if (R.compileAsync) await R.compileAsync(this.scene, this.cam); else R.compile(this.scene, this.cam);
+      }
+    } catch (e) { console.warn('[studio] warm', e); }
+    R.setRenderTarget(prevRT);
+    // 1 khung thật (ẩn) để mọi pass phụ (bóng, AO, bloom) cũng được biên dịch lúc đang ở màn hình tải
+    try { this._renderShadow(); this._renderAO && this._renderAO(); if (this.composer) this.composer.render(); } catch (e) { console.warn('[studio] warm frame', e); }
     keep.forEach(([o, v]) => { o.visible = v; });
   }
   start() {
