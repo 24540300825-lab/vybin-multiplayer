@@ -1,0 +1,7 @@
+import {chromium} from '/opt/npm-tools/node_modules/playwright/index.mjs';import fs from 'fs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:320,height:180}});p.on('console',m=>{const t=m.text();if(t.startsWith('INFO'))console.log(t.slice(0,300))});
+await p.route('**/*',r=>{const u=new URL(r.request().url());let f;if(u.pathname.startsWith('/three/'))f='/home/claude/three-r160/'+u.pathname.slice(7);else if(u.pathname.startsWith('/repo/'))f='/home/claude/24540300825-lab/vybin-multiplayer/'+decodeURIComponent(u.pathname.slice(6));else f='/home/claude/pbtool'+decodeURIComponent(u.pathname);
+ if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':f.endsWith('.mp4')?'video/mp4':'application/octet-stream',headers:{'Accept-Ranges':'bytes'}});return r.fulfill({status:404,body:''})});
+await p.goto('http://t.test/studio.html?map=woodland&silall=1'+(process.argv[2]||''));await p.waitForFunction(()=>document.title==='READY',null,{timeout:590000});
+const o=await p.evaluate(()=>window.out||{});fs.mkdirSync('/tmp/sil',{recursive:true});for(const k in o)fs.writeFileSync('/tmp/sil/'+k+'.png',Buffer.from(o[k].split(',')[1],'base64'));await b.close();

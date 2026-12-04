@@ -1,0 +1,476 @@
+// HANA cho nhân vật trong studio photobooth (chạy động, không dùng màu bake):
+//  • HANA NPR (da, tóc, lông mày): viết lại HANA_NPR_Surface của add-on (hana/npr/nodes.py) — light capture → brush breakup →
+//    vùng bóng / mid tone / sáng / highlight → màu tại chỗ (texture × da mặt, pigment, sợi tóc) → màu theo vùng, nét cọ, rim,
+//    dải bóng tóc, nét sợi → pattern (gạch bóng) → hạt giấy. Thông số = report HANA (extras.hana_npr, màu sRGB như bảng HANA).
+//  • HANA Surface (áo, váy, râu, kính, rèm…): mô hình Dynamic của hana-three.js — pigment (bake, không chứa ánh sáng) + data
+//    (R = lệch tone, G = cạnh lồi) + hana_params_json → tone từ đèn studio → màu vùng sáng / tối / highlight + rim.
+// Ánh sáng: KEY (hướng đèn chính) + CAPTURE (tổng Lambert của các đèn studio, như Shader to RGB của EEVEE).
+import * as THREE from 'three';
+import {BL_GROUPS, BL_MATS} from './npr-graphs.js';
+import {BL_LIB} from './blender-glsl.js';
+
+export const BLU = {
+  uBLPos: {value: [new THREE.Vector3(0.0243, -10.7317, 3.4091), new THREE.Vector3(-1.4083, -4.5799, 0.6359)]},
+  uBLPow: {value: [new THREE.Vector3(1, 0.4818725, 0.3729922).multiplyScalar(14481.546875), new THREE.Vector3(250, 250, 250)]},
+  uBLSpotDir: {value: new THREE.Vector3(-0.0062, 0.9998, -0.0179).normalize()},
+  uBLSpot: {value: new THREE.Vector2(Math.cos(0.6377432 / 2), 1.0)},
+  uBLExpo: {value: 1.0},
+};
+export const SU = {           // uniform dùng chung (studio cập nhật mỗi khung hình)
+  uKeyDir: {value: new THREE.Vector3(0.3, 0.5, 0.8).normalize()},
+  uLPos: {value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]},
+  uLCol: {value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)]},
+  uLAmb: {value: 0.06},       // ánh sáng trời (World) quy đổi
+  uCapGain: {value: 1.0},     // hiệu chỉnh capture = Blender
+  uHSunK: {value: 1.0}, uHAmbK: {value: 1.0},
+  uTime: {value: 0},
+  ...BLU,
+  uRimBoost: {value: 1.0}, uRimTint: {value: new THREE.Color(1, 1, 1)},
+  uShDbg: {value: 0}, uShMap: {value: null}, uAOTex: {value: null}, uAOOn: {value: 0}, uRes: {value: new THREE.Vector2(1, 1)}, uShMat: {value: new THREE.Matrix4()}, uShOn: {value: 0}, uKeyIdx: {value: 0}, uShTexel: {value: 1 / 2048},
+  uGLift: {value: new THREE.Vector3(0, 0, 0)}, uGGamma: {value: new THREE.Vector3(1, 1, 1)}, uGGain: {value: new THREE.Vector3(1, 1, 1)}, uGSat: {value: 1},
+};
+
+const lin = (a, d = [1, 1, 1]) => { const v = Array.isArray(a) ? a : d; return new THREE.Color().setRGB(v[0], v[1], v[2], THREE.SRGBColorSpace); };
+const linRaw = (a, d = [1, 1, 1]) => { const v = Array.isArray(a) ? a : d; return new THREE.Color(v[0], v[1], v[2]); };
+const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : (typeof v === 'boolean' ? (v ? 1 : 0) : d));
+const ENUM = {
+  pa_type: {HATCH: 0, CROSS: 1, HALFTONE: 2, SCREENTONE: 3, PENCIL: 4, STIPPLE: 5},
+  pa_space: {SCREEN: 0, ANCHORED: 1, OBJECT: 2, UV: 3},
+  pa_target: {SHADOW: 0, MID: 1, SHADOW_MID: 2, LIGHT: 3, ALL: 4},
+  pig_target: {ALL: 0, LIGHT: 1, SHADOW: 2},
+  hair_flow: {CROWN: 0, UV_V: 1, UV_U: 2},
+  light_mode: {KEY: 0, CAPTURE: 1},
+};
+const en = (k, v, d = 0) => (ENUM[k] && v in ENUM[k] ? ENUM[k][v] : d);
+
+// ------------------------------------------------------------------ GLSL dùng chung
+const NOISE = `
+vec4 hPerm( vec4 x ) { return mod( ( ( x * 34.0 ) + 1.0 ) * x, 289.0 ); }
+vec4 hTaylor( vec4 r ) { return 1.79284291400159 - 0.85373472095314 * r; }
+vec3 hFade( vec3 t ) { return t * t * t * ( t * ( t * 6.0 - 15.0 ) + 10.0 ); }
+float hCnoise( vec3 P ) {
+  vec3 Pi0 = floor( P ), Pi1 = Pi0 + vec3( 1.0 ); Pi0 = mod( Pi0, 289.0 ); Pi1 = mod( Pi1, 289.0 );
+  vec3 Pf0 = fract( P ), Pf1 = Pf0 - vec3( 1.0 );
+  vec4 ix = vec4( Pi0.x, Pi1.x, Pi0.x, Pi1.x ), iy = vec4( Pi0.yy, Pi1.yy ), iz0 = Pi0.zzzz, iz1 = Pi1.zzzz;
+  vec4 ixy = hPerm( hPerm( ix ) + iy ), ixy0 = hPerm( ixy + iz0 ), ixy1 = hPerm( ixy + iz1 );
+  vec4 gx0 = ixy0 / 7.0, gy0 = fract( floor( gx0 ) / 7.0 ) - 0.5; gx0 = fract( gx0 ); vec4 gz0 = vec4( 0.5 ) - abs( gx0 ) - abs( gy0 ); vec4 sz0 = step( gz0, vec4( 0.0 ) );
+  gx0 -= sz0 * ( step( 0.0, gx0 ) - 0.5 ); gy0 -= sz0 * ( step( 0.0, gy0 ) - 0.5 );
+  vec4 gx1 = ixy1 / 7.0, gy1 = fract( floor( gx1 ) / 7.0 ) - 0.5; gx1 = fract( gx1 ); vec4 gz1 = vec4( 0.5 ) - abs( gx1 ) - abs( gy1 ); vec4 sz1 = step( gz1, vec4( 0.0 ) );
+  gx1 -= sz1 * ( step( 0.0, gx1 ) - 0.5 ); gy1 -= sz1 * ( step( 0.0, gy1 ) - 0.5 );
+  vec3 g000 = vec3( gx0.x, gy0.x, gz0.x ), g100 = vec3( gx0.y, gy0.y, gz0.y ), g010 = vec3( gx0.z, gy0.z, gz0.z ), g110 = vec3( gx0.w, gy0.w, gz0.w );
+  vec3 g001 = vec3( gx1.x, gy1.x, gz1.x ), g101 = vec3( gx1.y, gy1.y, gz1.y ), g011 = vec3( gx1.z, gy1.z, gz1.z ), g111 = vec3( gx1.w, gy1.w, gz1.w );
+  vec4 n0 = hTaylor( vec4( dot( g000, g000 ), dot( g010, g010 ), dot( g100, g100 ), dot( g110, g110 ) ) );
+  g000 *= n0.x; g010 *= n0.y; g100 *= n0.z; g110 *= n0.w;
+  vec4 n1 = hTaylor( vec4( dot( g001, g001 ), dot( g011, g011 ), dot( g101, g101 ), dot( g111, g111 ) ) );
+  g001 *= n1.x; g011 *= n1.y; g101 *= n1.z; g111 *= n1.w;
+  float n000 = dot( g000, Pf0 ), n100 = dot( g100, vec3( Pf1.x, Pf0.yz ) ), n010 = dot( g010, vec3( Pf0.x, Pf1.y, Pf0.z ) ), n110 = dot( g110, vec3( Pf1.xy, Pf0.z ) );
+  float n001 = dot( g001, vec3( Pf0.xy, Pf1.z ) ), n101 = dot( g101, vec3( Pf1.x, Pf0.y, Pf1.z ) ), n011 = dot( g011, vec3( Pf0.x, Pf1.yz ) ), n111 = dot( g111, Pf1 );
+  vec3 f = hFade( Pf0 );
+  vec4 nz = mix( vec4( n000, n100, n010, n110 ), vec4( n001, n101, n011, n111 ), f.z );
+  vec2 nyz = mix( nz.xy, nz.zw, f.y );
+  return 2.2 * mix( nyz.x, nyz.y, f.x );
+}
+// ~ Blender Noise Texture "Fac" (scale 1, detail 3, roughness 0.5): 0..1 quanh 0.5
+float hFbm( vec3 p ) { float s = 0.0, a = 1.0, w = 0.0; for ( int i = 0; i < 4; i++ ) { s += a * hCnoise( p ); w += a; a *= 0.5; p *= 2.0; } return clamp( 0.5 + 0.225 * s / w, 0.0, 1.0 ); }   // độ phân tán ≈ Noise Texture của Blender (Perlin 3D, detail 3, roughness 0.5)
+float hHash( float n, float k ) { return fract( sin( n * 12.9898 + k * 78.233 ) * 43758.5453 ); }
+vec3 hHash3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
+float hCell( vec3 p ) { vec3 b = floor( p ), f = fract( p ); float md = 9.0; vec3 mc = b;
+  for ( int z = -1; z <= 1; z++ ) for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) { vec3 o = vec3( x, y, z ); vec3 d = o + 0.5 - f; float dd = dot( d, d ); if ( dd < md ) { md = dd; mc = b + o; } }
+  return hHash3( mc ).x; }
+float hSm( float a, float b, float x ) { float t = clamp( ( x - a ) / max( b - a, 1e-5 ), 0.0, 1.0 ); return t * t * ( 3.0 - 2.0 * t ); }
+float hLum( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
+vec2 hRot( vec2 p, float deg ) { float a = radians( deg ), c = cos( a ), s = sin( a ); return vec2( p.x * c - p.y * s, p.x * s + p.y * c ); }
+vec3 hRgb2hsv( vec3 c ) { vec4 K = vec4( 0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0 ); vec4 p = mix( vec4( c.bg, K.wz ), vec4( c.gb, K.xy ), step( c.b, c.g ) );
+  vec4 q = mix( vec4( p.xyw, c.r ), vec4( c.r, p.yzx ), step( p.x, c.r ) ); float d = q.x - min( q.w, q.y );
+  return vec3( abs( q.z + ( q.w - q.y ) / ( 6.0 * d + 1e-10 ) ), d / ( q.x + 1e-10 ), q.x ); }
+vec3 hHsv2rgb( vec3 c ) { vec3 p = abs( fract( c.xxx + vec3( 1.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ); return c.z * mix( vec3( 1.0 ), clamp( p - 1.0, 0.0, 1.0 ), c.y ); }
+uniform vec3 uGLift, uGGamma, uGGain; uniform float uGSat;
+// grade kiểu lift / gamma / gain (trên giá trị hiển thị) + bão hoà — khớp nhân vật với nền của từng map
+vec3 hGrade( vec3 lin ) {
+  vec3 c = pow( max( lin, 0.0 ), vec3( 1.0 / 2.2 ) );
+  c = c * uGGain + uGLift * ( 1.0 - c );
+  c = pow( max( c, 0.0 ), 1.0 / max( uGGamma, vec3( 0.05 ) ) );
+  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); c = mix( vec3( l ), c, uGSat );
+  return pow( max( c, 0.0 ), vec3( 2.2 ) );
+}
+vec3 hSoftLight( vec3 a, vec3 b ) { return mix( 2.0 * a * b + a * a * ( 1.0 - 2.0 * b ), sqrt( max( a, 0.0 ) ) * ( 2.0 * b - 1.0 ) + 2.0 * a * ( 1.0 - b ), step( 0.5, b ) ); }
+`;
+
+const LIGHT = `
+uniform vec3 uKeyDir; uniform vec3 uLPos[3]; uniform vec3 uLCol[3]; uniform float uLAmb, uCapGain, uTime;
+uniform sampler2D uShMap; uniform mat4 uShMat; uniform float uShOn, uKeyIdx, uShTexel, uShDbg;
+// bóng đổ từ đèn chính (shadow map tự render trong studio): 1 = sáng, 0 = bị che
+float hShadow( vec3 P, vec3 N ) {
+  if ( uShOn < 0.5 ) return 1.0;
+  vec4 s = uShMat * vec4( P + N * 0.006, 1.0 ); vec3 q = s.xyz / s.w * 0.5 + 0.5;
+  if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0;
+  float sum = 0.0;
+  for ( int i = -1; i <= 1; i++ ) for ( int j = -1; j <= 1; j++ ) { float d = texture2D( uShMap, q.xy + vec2( i, j ) * uShTexel * 2.0 ).r; sum += step( q.z - 0.0004, d ); }
+  return sum / 9.0;
+}
+uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform vec2 uBLSpot; uniform float uBLExpo;
+// = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
+vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
+  vec3 N = vec3( Nw.x, -Nw.z, Nw.y ), P = vec3( Pw.x, -Pw.z, Pw.y ), s = vec3( 0.0 );
+  for ( int i = 0; i < 2; i++ ) {
+    vec3 d = uBLPos[ i ] - P; float r2 = max( dot( d, d ), 1e-4 ); vec3 L = d * inversesqrt( r2 );
+    float k = max( dot( N, L ), 0.0 ) / ( 39.4784176 * r2 );
+    if ( i == 0 ) { float c = dot( -L, uBLSpotDir ); k *= smoothstep( 0.0, 1.0, ( c - uBLSpot.x ) / max( ( 1.0 - uBLSpot.x ) * uBLSpot.y, 1e-4 ) ); k *= hShadow( Pw, Nw ); }
+    s += uBLPow[ i ] * k;
+  }
+  return s * uBLExpo;
+}
+float hCapture( vec3 N, vec3 P ) { return hLum( hCaptureB( N, P ) ); }
+vec3 hCaptureCol( vec3 N, vec3 P ) { return hCaptureB( N, P ); }
+`;
+
+const VERT = `
+#include <common>
+#include <uv_pars_vertex>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+#include <logdepthbuf_pars_vertex>
+#include <clipping_planes_pars_vertex>
+attribute vec2 _hana_uv;
+varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
+void main() {
+  #include <uv_vertex>
+  #include <beginnormal_vertex>
+  #include <morphnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <defaultnormal_vertex>
+  #include <begin_vertex>
+  vObj = vec3( position.x, -position.z, position.y );       // toạ độ Object của Blender (Z lên) — bám theo bề mặt khi nhân vật cử động
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  vObjS = transformed;
+  #include <project_vertex>
+  #include <logdepthbuf_vertex>
+  #include <clipping_planes_vertex>
+  #include <worldpos_vertex>
+  vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+  vWN = normalize( ( modelMatrix * vec4( objectNormal, 0.0 ) ).xyz );
+  vVP = mvPosition.xyz;
+  vOrgV = ( modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  vUv0 = uv;
+  #ifdef HANA_UV
+   vHUv = _hana_uv;
+  #else
+   vHUv = vUv0;
+  #endif
+}`;
+
+// ------------------------------------------------------------------ HANA NPR (da / tóc / lông mày)
+const NPR_FRAG = `
+${NOISE}
+${LIGHT}
+uniform sampler2D uTex; uniform float uHasTex; uniform vec3 uTexCol;
+uniform float uFace, uLightMode, uExposure, uLitBright; uniform vec3 uLitTint;
+uniform vec3 uShC; uniform float uThr, uShSoft, uShMul, uShAmt;
+uniform float uMidOn, uMidSize, uMidSoft, uMidAmt; uniform vec3 uMidC;
+uniform float uHiOn, uHiThr, uHiSoft, uHiAmt; uniform vec3 uHiC;
+uniform float uSpOn, uSpSize, uSpSoft, uSpAmt; uniform vec3 uSpC;
+uniform float uRimOn, uRimW, uRimS, uRimAmt, uRimAw; uniform vec3 uRimC;
+uniform float uBrOn, uBrScale, uBrStretch, uBrAngle, uBrBreak, uBrGaps, uBrTex;
+uniform float uStOn, uStDens, uStLen, uStCon, uStLines, uFlow;
+uniform float uBandOn, uBandW, uBandShift, uBandBreak, uBandAmt; uniform vec3 uBandC, uBandAcc;
+uniform float uPigOn, uPigAmt, uPigScale, uPigStretch, uPigSoft, uPigCov, uPigTgt; uniform vec3 uPig1, uPig2, uPig3, uPig4;
+uniform float uPaOn, uPaType, uPaSpace, uPaTgt, uPaAmt, uPaDens, uPaThick, uPaRot, uPaSoft, uPaTone, uPaJit; uniform vec3 uPaC;
+uniform float uProtect, uFx, uGrain, uGrainScale; uniform vec3 uPaperC;
+uniform float uRimBoost; uniform vec3 uRimTint;
+varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv;
+float fracLine( float v, float th, float soft ) { float d = abs( fract( v ) - 0.5 ) * 2.0; return 1.0 - hSm( th - soft, th + soft, d ); }
+float pattern( float tone ) {
+  vec2 s = vVP.xy / max( -vVP.z, 1e-4 ), o = vOrgV.xy / max( -vOrgV.z, 1e-4 );
+  vec2 uv = uPaSpace < 0.5 ? s : uPaSpace < 1.5 ? s - o : uPaSpace < 2.5 ? vec2( vObj.y * 0.7 + vObj.x, vObj.z ) : vUv0;
+  vec2 q = hRot( uv * uPaDens, uPaRot );
+  float th = uPaThick * mix( 1.0, clamp( tone * 1.4, 0.0, 1.0 ), uPaTone );
+  float j = ( hFbm( vec3( q.x * 0.15, q.y * 0.02, 3.0 ) ) - 0.5 ) * uPaJit;
+  float hatch = fracLine( q.y + j, th, uPaSoft );
+  if ( uPaType < 0.5 ) return hatch;
+  float l2 = fracLine( q.x - j, th, uPaSoft ), gate = hSm( 0.45, 0.6, tone + ( 1.0 - uPaTone ) );
+  if ( uPaType < 1.5 ) return max( hatch, l2 * gate );
+  vec2 f = fract( q ) - 0.5; float dl = length( f );
+  float rh = sqrt( clamp( uPaThick * 2.0 * mix( 1.0, tone * 1.4, uPaTone ), 0.0, 1.0 ) ) * 0.575;
+  if ( uPaType < 2.5 ) return 1.0 - hSm( rh - uPaSoft, rh + uPaSoft, dl );
+  float rs = uPaThick * 0.8; return 1.0 - hSm( rs - uPaSoft, rs + uPaSoft, dl );
+}
+void main() {
+  vec3 N = normalize( vWN ); if ( dot( N, cameraPosition - vWP ) < 0.0 ) N = -N;   // như Blender: pháp tuyến luôn quay về phía camera (mesh có normal ngược vẫn sáng đúng)
+  vec3 V = normalize( cameraPosition - vWP );
+  vec3 Ld = normalize( uKeyDir );
+  vec3 O = vObj;
+  float protect = ( 1.0 - uFace * uProtect ) * uFx;
+  // ---- light
+  float cap = hCapture( N, vWP );
+  float key = max( dot( N, Ld ), 0.0 ) * 1.27 + 0.05;
+  float raw = mix( key, cap, uLightMode );
+  float L0 = clamp( raw / 1.32 * uExposure, 0.0, 1.0 );
+  // ---- brush
+  vec2 bxy = hRot( O.xy * uBrScale, uBrAngle );
+  vec3 bp = vec3( bxy.x / uBrStretch, bxy.y, O.z * uBrScale / uBrStretch );
+  float br = hFbm( bp ), gapN = hFbm( bp * 1.7 + 11.0 );
+  float edge = 1.0 - hSm( 0.0, 0.22, abs( L0 - uThr ) );
+  float L = L0 + ( br - 0.5 ) * uBrBreak * 1.6 * edge * protect * uBrOn;
+  float gaps = hSm( 0.56, 0.74, gapN ) * uBrGaps * protect * uBrOn;
+  vec2 sxy = hRot( O.xy * uBrScale * 2.5, uBrAngle );
+  float strokeN = hSm( 0.35, 0.65, hFbm( vec3( sxy.x, sxy.y / ( uBrStretch * 2.0 ), O.z * uBrScale * 2.5 ) + 5.0 ) );
+  float strokeK = uBrTex * protect * uBrOn;
+  // ---- zones
+  float sh = 1.0 - hSm( uThr - uShSoft, uThr + uShSoft, L );
+  float midHi = uThr + uMidSize;
+  float mid = uMidOn * ( 1.0 - sh ) * ( 1.0 - hSm( midHi - uMidSoft - 0.001, midHi + uMidSoft + 0.001, L ) );
+  float hi = uHiOn * ( 1.0 - sh ) * hSm( uHiThr - uHiSoft, uHiThr + uHiSoft, L );
+  // ---- local colour
+  vec3 local = uTexCol;
+  if ( uHasTex > 0.5 ) local *= texture2D( uTex, vUv0 ).rgb;
+  vec3 pp = vec3( O.x * uPigScale, O.y * uPigScale, O.z * uPigScale / uPigStretch );
+  float n = hFbm( pp + 3.0 ) + ( hFbm( pp * 9.0 + 13.0 ) - 0.5 ) * 0.18;
+  float pth = mix( 0.7, 0.36, uPigCov );
+  float pm = hSm( pth - uPigSoft, pth + uPigSoft, n ) * hSm( 0.35, 0.55, hFbm( pp * 2.3 + 7.0 ) );
+  float pick = hCell( pp * 0.9 ) * 3.999;
+  vec3 pc = pick < 0.5 ? uPig1 : pick < 1.5 ? uPig2 : pick < 2.5 ? uPig3 : uPig4;
+  float tg = uPigTgt < 0.5 ? 1.0 : uPigTgt < 1.5 ? 1.0 - sh : sh;
+  local = mix( local, pc, pm * uPigAmt * tg * protect * uPigOn );
+  // sợi tóc: cột quanh đầu (CROWN) hoặc theo UV
+  float ang = atan( O.x, -O.y ) / 6.2831853;
+  vec2 fl = uFlow < 0.5 ? vec2( ang, O.z ) : uFlow < 1.5 ? vec2( vUv0.x, vUv0.y * 2.0 ) : vec2( vUv0.y, vUv0.x * 2.0 );
+  float wob = ( hFbm( vec3( fl.y * 3.0, fl.x * 7.0, 1.0 ) ) - 0.5 ) * 0.6;
+  float u = wob * 3.0 + fl.x * uStDens * 6.0;
+  float col_ = floor( u );
+  float along = fl.y * uStDens * 3.0 / uStLen;
+  float pk = hHash( col_, 3.0 );
+  vec3 tint = local;
+  tint = pk < 0.44 ? uPig2 : tint; tint = pk < 0.39 ? uPig3 : tint; tint = pk < 0.32 ? uPig4 : tint; tint = pk < 0.2 ? uPig1 : tint;
+  float run = hSm( 0.47, 0.56, hFbm( vec3( col_ * 0.37, along * 1.2, 5.0 ) ) );
+  float con = uStCon * uStOn;
+  local = mix( local, mix( local, tint, 0.85 ), run * con * protect );
+  local *= mix( 1.0, hHash( col_, 7.0 ) * 0.36 + 0.82, con );
+  float lw = hHash( col_, 9.0 ) * 0.1 + 0.1;
+  float edgeD = 1.0 - abs( fract( u ) - 0.5 ) * 2.0;
+  float ln = 1.0 - hSm( 0.0, lw, edgeD );
+  float keep = step( 0.3, hHash( col_, 5.0 ) ) * hSm( 0.45, 0.55, hFbm( vec3( col_ * 0.71, along, 9.0 ) ) );
+  float sline = ln * keep * uStLines * protect * uStOn;
+  // ---- zone colours
+  vec3 c = local * uLitTint * uLitBright;
+  vec3 midCol = local * uMidC * uLitBright;
+  c = mix( c, midCol, mid * uMidAmt );
+  vec3 shMul = local * uShC * 1.8;
+  c = mix( c, mix( uShC, shMul, uShMul ), sh * uShAmt );
+  c = mix( c, uHiC, hi * uHiAmt );
+  float sv = ( strokeN - 0.5 ) * 0.6 + 0.5;
+  c = mix( c, hSoftLight( c, vec3( sv ) ), strokeK );
+  float deep = sh * hSm( 0.55, 0.85, strokeN ) * strokeK * 0.6;
+  c = mix( c, c * uShC, deep );
+  vec3 H = normalize( Ld + V );
+  float ssz = 1.0 - uSpSize * 0.25;
+  float spec = hSm( ssz - uSpSoft, ssz + uSpSoft, dot( N, H ) );
+  c = mix( c, uSpC, spec * uSpAmt * uSpOn * ( 1.0 - sh ) );
+  float facing = 1.0 - max( dot( N, V ), 0.0 );
+  float rw = 1.0 - uRimW;
+  float rim = hSm( rw - uRimS, rw + uRimS, facing );
+  float aware = hSm( -0.15, 0.35, dot( N, Ld ) );
+  rim *= mix( 1.0, aware, uRimAw );
+  c = mix( c, uRimC * uRimTint, clamp( rim * uRimAmt * uRimOn * uRimBoost, 0.0, 1.0 ) );
+  // dải bóng tóc (anisotropic: tiếp tuyến sợi = hướng lên)
+  vec3 up = vec3( 0.0, 1.0, 0.0 );
+  vec3 Tg = normalize( up - N * dot( N, up ) + 1e-5 );
+  float aniso = 1.0 - abs( dot( Tg, H ) + uBandShift );
+  float band = hSm( 1.0 - uBandW - 0.02, 1.0 - uBandW + 0.02, aniso );
+  float dash = hSm( uBandBreak * 0.6 + 0.2, uBandBreak * 0.6 + 0.28, hFbm( vec3( O.x * uStDens * 0.5, O.y * uStDens * 0.5, O.z * 3.0 ) + 9.0 ) );
+  float acc = hSm( 0.42, 0.58, hFbm( O * uStDens * 0.15 + 21.0 ) );
+  float bandAmt = band * dash * uBandAmt * uBandOn * uStOn * ( 1.0 - sh * 0.85 );
+  c = mix( c, mix( uBandC, uBandAcc, acc ), bandAmt );
+  vec3 lineC = local * uShC * 0.45;
+  c = mix( c, lineC, sline );
+  c = mix( c, uPaperC, gaps * ( 1.0 - sh ) );
+  // ---- pattern A
+  float tgt = uPaTgt < 0.5 ? sh : uPaTgt < 1.5 ? mid : uPaTgt < 2.5 ? max( sh, mid ) : uPaTgt < 3.5 ? 1.0 - max( sh, mid ) : 1.0;
+  float ink = pattern( 1.0 - L ) * uPaAmt * tgt * protect * uPaOn;
+  c = mix( c, uPaC, ink );
+  // ---- hạt giấy
+  vec2 gs = vVP.xy / max( -vVP.z, 1e-4 );
+  float grain = hFbm( vec3( gs * uGrainScale, 3.0 ) );
+  c *= mix( 1.0, grain * 0.28 + 0.86, uGrain );
+  if ( uShDbg > 0.5 ) c = vec3( hShadow( vWP, N ) );
+  gl_FragColor = vec4( hGrade( max( c, 0.0 ) ), 1.0 );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export function nprMaterial(p, {tex = null, texCol = null, face = 0, name = 'HANA NPR'} = {}) {
+  const g = k => p[k];
+  const U = {
+    uTex: {value: tex}, uHasTex: {value: tex ? 1 : 0}, uTexCol: {value: texCol ? linRaw(texCol) : new THREE.Color(1, 1, 1)},
+    uFace: {value: face}, uLightMode: {value: en('light_mode', g('light_mode'), 1)}, uExposure: {value: num(g('light_exposure'), 1)},
+    uLitBright: {value: num(g('lit_brightness'), 1.12)}, uLitTint: {value: lin(g('lit_tint'))},
+    uShC: {value: lin(g('shadow_color'), [0.86, 0.62, 0.68])}, uThr: {value: num(g('shadow_size'), 0.36)}, uShSoft: {value: num(g('shadow_softness'), 0.015)},
+    uShMul: {value: num(g('shadow_multiply'), 0.75)}, uShAmt: {value: num(g('shadow_amount'), 1)},
+    uMidOn: {value: num(g('mid_enable'), 1)}, uMidSize: {value: num(g('mid_size'), 0.16)}, uMidSoft: {value: num(g('mid_softness'), 0.04)}, uMidAmt: {value: num(g('mid_amount'), 0.85)}, uMidC: {value: lin(g('mid_color'))},
+    uHiOn: {value: num(g('hi_enable'), 1)}, uHiThr: {value: num(g('hi_size'), 0.9)}, uHiSoft: {value: num(g('hi_softness'), 0.03)}, uHiAmt: {value: num(g('hi_amount'), 0.35)}, uHiC: {value: lin(g('hi_color'))},
+    uSpOn: {value: num(g('spec_enable'), 0)}, uSpSize: {value: num(g('spec_size'), 0.15)}, uSpSoft: {value: num(g('spec_softness'), 0.01)}, uSpAmt: {value: num(g('spec_amount'), 0.8)}, uSpC: {value: lin(g('spec_color'))},
+    uRimOn: {value: num(g('rim_enable'), 0)}, uRimW: {value: num(g('rim_width'), 0.25)}, uRimS: {value: num(g('rim_softness'), 0.04)}, uRimAmt: {value: num(g('rim_amount'), 0.6)}, uRimAw: {value: num(g('rim_light_aware'), 0.5)}, uRimC: {value: lin(g('rim_color'))},
+    uBrOn: {value: num(g('brush_enable'), 1)}, uBrScale: {value: num(g('brush_scale'), 5)}, uBrStretch: {value: Math.max(0.01, num(g('brush_stretch'), 3))}, uBrAngle: {value: num(g('brush_angle'), 60)},
+    uBrBreak: {value: num(g('brush_breakup'), 0.12)}, uBrGaps: {value: num(g('brush_gaps'), 0)}, uBrTex: {value: num(g('brush_texture'), 0.05)},
+    uStOn: {value: num(g('strand_enable'), 0)}, uStDens: {value: num(g('strand_density'), 40)}, uStLen: {value: Math.max(0.01, num(g('strand_length'), 12))}, uStCon: {value: num(g('strand_contrast'), 0.35)},
+    uStLines: {value: num(g('strand_lines'), 0)}, uFlow: {value: en('hair_flow', g('hair_flow'), 0)},
+    uBandOn: {value: num(g('band_enable'), 1)}, uBandW: {value: num(g('band_width'), 0.12)}, uBandShift: {value: num(g('band_shift'), 0)}, uBandBreak: {value: num(g('band_breakup'), 0.55)},
+    uBandAmt: {value: num(g('band_amount'), 0.85)}, uBandC: {value: lin(g('band_color'))}, uBandAcc: {value: lin(g('band_color_2'))},
+    uPigOn: {value: num(g('pig_enable'), 0)}, uPigAmt: {value: num(g('pig_amount'), 0.5)}, uPigScale: {value: num(g('pig_scale'), 4)}, uPigStretch: {value: Math.max(0.01, num(g('pig_stretch'), 4))},
+    uPigSoft: {value: num(g('pig_softness'), 0.06)}, uPigCov: {value: num(g('pig_coverage'), 0.35)}, uPigTgt: {value: en('pig_target', g('pig_target'), 0)},
+    uPig1: {value: lin(g('pig_color_1'))}, uPig2: {value: lin(g('pig_color_2'))}, uPig3: {value: lin(g('pig_color_3'))}, uPig4: {value: lin(g('pig_color_4'))},
+    uPaOn: {value: num(g('pa_enable'), 0)}, uPaType: {value: en('pa_type', g('pa_type'), 0)}, uPaSpace: {value: en('pa_space', g('pa_space'), 1)}, uPaTgt: {value: en('pa_target', g('pa_target'), 0)},
+    uPaAmt: {value: num(g('pa_amount'), 0.45)}, uPaDens: {value: num(g('pa_density'), 55)}, uPaThick: {value: num(g('pa_thickness'), 0.18)}, uPaRot: {value: num(g('pa_rotation'), 45)},
+    uPaSoft: {value: num(g('pa_softness'), 0.1)}, uPaTone: {value: num(g('pa_tone'), 0.4)}, uPaJit: {value: num(g('pa_jitter'), 0.2)}, uPaC: {value: lin(g('pa_color'))},
+    uProtect: {value: num(g('face_protect'), 0.9)}, uFx: {value: num(g('effect_strength'), 1)}, uGrain: {value: num(g('grain_amount'), 0.06)}, uGrainScale: {value: num(g('grain_scale'), 300) * 0.02},
+    uPaperC: {value: lin(g('paper_color'))},
+  };
+  // tóc trên web: nhiễu pigment / sợi của GLSL dày hơn Noise Texture của Blender một chút → hạ nhẹ cho đúng như ảnh Material Preview
+  const m = new THREE.ShaderMaterial({name, uniforms: {...SU, ...U}, vertexShader: VERT, fragmentShader: NPR_FRAG, side: THREE.DoubleSide});
+  m.userData.npr = true;
+  return m;
+}
+
+// ------------------------------------------------------------------ HANA Surface (Dynamic)
+const SURF_FRAG = `
+${NOISE}
+${LIGHT}
+uniform sampler2D uPig, uData; uniform float uHasPig, uHasData; uniform vec3 uBase;
+uniform vec3 uMidC, uShadowC, uLightC, uHighC, uRimC; uniform vec3 uPal;
+uniform float uThr, uSoft, uShape, uShStr, uHThr, uHSoft, uHStr, uTexSh, uTexHi, uCap, uK, uWrap, uRimI, uRimW, uRimS, uRimAw;
+uniform float uHSunK, uHAmbK, uRimBoost; uniform vec3 uRimTint; uniform float uOpacity, uDbg, uAuto, uDataK;
+varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
+void main() {
+  vec3 N = normalize( vWN ); if ( dot( N, cameraPosition - vWP ) < 0.0 ) N = -N;   // như Blender: pháp tuyến luôn quay về phía camera (mesh có normal ngược vẫn sáng đúng)
+  vec3 V = normalize( cameraPosition - vWP );
+  vec3 Lk = normalize( uKeyDir );
+  vec3 loc = uBase;
+  if ( uHasPig > 0.5 ) loc = texture2D( uPig, vHUv ).rgb;
+  vec3 hd = vec3( 0.5, 0.0, 0.0 );
+  if ( uHasData > 0.5 ) hd = texture2D( uData, vHUv ).rgb;
+  // bảng màu (preset rèm): xoay hue / bão hoà / sáng của pigment
+  if ( uPal.x != 0.0 || uPal.y != 1.0 || uPal.z != 1.0 ) { vec3 h = hRgb2hsv( loc ); h.x = fract( h.x + uPal.x ); h.y = clamp( h.y * uPal.y, 0.0, 1.0 ); h.z *= uPal.z; loc = hHsv2rgb( h ); }
+  float offset = ( hd.r - 0.5 ) * 2.0 * uDataK, convex = hd.g * uDataK;
+  // tone: lambert (key) trộn capture các đèn studio — như hanaShade()
+  float ndl = dot( N, Lk );
+  float val = hCapture( N, vWP ) * uHSunK + uLAmb * uHAmbK * 0.0;
+  float real = val / ( val + max( uK, 0.001 ) );
+  float lam = clamp( ( ndl + uWrap ) / ( 1.0 + uWrap ), 0.0, 1.0 );
+  float t = clamp( mix( lam, real, uCap ) + offset, 0.0, 1.0 );
+  float stp = hSm( uThr - uSoft, uThr + uSoft, t ), cont = hSm( uThr - 0.35, uThr + 0.35, t );
+  float lit = mix( cont, stp, uShape );
+  float shadow = 1.0 - lit, high = hSm( uHThr - uHSoft, uHThr + uHSoft, t ) * lit, lg = hSm( uThr, max( uHThr, uThr + 0.01 ), t );
+  vec3 midC = uMidC, liC = uLightC, shC = uShadowC, hiC = uHighC;
+  vec3 z = mix( midC, liC, lg ); z = mix( z, shC, shadow * uShStr ); z = mix( z, hiC, high * uHStr );
+  float term = 1.0 - abs( stp * 2.0 - 1.0 );
+  vec3 zh = hRgb2hsv( z ); zh.y = clamp( zh.y * ( 1.0 + 0.2 * term ), 0.0, 1.0 );
+  float ta = mix( mix( 1.0, uTexHi, high ), uTexSh, shadow );
+  vec3 l = mix( midC, loc, ta );
+  vec3 mh = hRgb2hsv( midC ), lh = hRgb2hsv( l );
+  float dh = zh.x - mh.x; dh -= floor( dh + 0.5 );
+  vec3 c = hHsv2rgb( vec3( fract( lh.x + dh ), clamp( lh.y + ( zh.y - mh.y ), 0.0, 1.0 ), lh.z * zh.z / max( mh.z, 0.0005 ) ) );
+  c = mix( c, hiC, clamp( convex * lit, 0.0, 1.0 ) );
+  float facing = 1.0 - abs( dot( N, V ) ), lo = 1.0 - uRimW;
+  float rim = hSm( lo, lo + uRimS * uRimW, facing ) * mix( 1.0, hSm( -0.2, 0.8, dot( -V, Lk ) ), uRimAw );
+  c += uRimC * uRimTint * rim * uRimI * uRimBoost;
+  if ( uDbg > 0.5 ) c = uDbg < 1.5 ? loc : uDbg < 2.5 ? hd : uDbg < 3.5 ? vec3( t ) : N * 0.5 + 0.5;
+  gl_FragColor = vec4( hGrade( max( c, 0.0 ) ), uOpacity );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export function hanaSurfaceMaterial(params, {pig = null, data = null, base = null, name = 'HANA'} = {}) {
+  const p = params || {};
+  const c = (k, d) => { const v = p[k]; return Array.isArray(v) ? linRaw(v) : new THREE.Color().fromArray(d); };   // hana_params_json: socket = scene-linear
+  const U = {
+    uPig: {value: pig}, uData: {value: data}, uHasPig: {value: pig ? 1 : 0}, uHasData: {value: data ? 1 : 0},
+    uBase: {value: base ? linRaw(base) : c('Mid Color', [0.6, 0.6, 0.6])},
+    uMidC: {value: c('Mid Color', [0.6, 0.6, 0.6])}, uShadowC: {value: c('Shadow Color', [0.15, 0.18, 0.22])}, uLightC: {value: c('Light Color', [0.8, 0.8, 0.8])},
+    uHighC: {value: c('Highlight Color', [1, 1, 1])}, uRimC: {value: c('Rim Color', [0.9, 0.9, 0.9])},
+    uPal: {value: new THREE.Vector3(0, 1, 1)},
+    uThr: {value: num(p.Threshold, 0.42)}, uSoft: {value: num(p.Softness, 0.12)}, uShape: {value: num(p['Light Response'], 0.7)},
+    uShStr: {value: num(p['Shadow Strength'], 1)}, uHThr: {value: num(p['Highlight Threshold'], 0.66)}, uHSoft: {value: num(p['Highlight Softness'], 0.06)},
+    uHStr: {value: num(p['Highlight Strength'], 0.85)}, uTexSh: {value: num(p['Texture In Shadow'], 0.55)}, uTexHi: {value: num(p['Texture In Light'], 0.6)},
+    uCap: {value: num(p['Capture Mix'], 0.85)}, uK: {value: num(p['Capture Exposure'], 0.9)}, uWrap: {value: num(p.Wrap, 0.3)},
+    uRimI: {value: num(p['Rim Intensity'], 0.25) * num(p['Rim Enable'], 1)}, uRimW: {value: num(p['Rim Width'], 0.3)}, uRimS: {value: num(p['Rim Softness'], 0.4)},
+    uRimAw: {value: num(p['Rim Light Aware'], 0.6)}, uOpacity: {value: 1}, uDbg: {value: 0}, uDataK: {value: 1.0},
+    uAuto: {value: 0},
+  };
+  const m = new THREE.ShaderMaterial({name, uniforms: {...SU, ...U}, vertexShader: VERT, fragmentShader: SURF_FRAG, defines: {HANA_UV: 1}, side: THREE.DoubleSide});   // Blender: không cull mặt sau
+  m.userData.hana = true;
+  return m;
+}
+
+// vật liệu đơn giản cho mắt / decal: màu texture + chút sáng theo capture (giữ đúng màu vẽ)
+const FLAT_FRAG = `
+${NOISE}
+${LIGHT}
+uniform sampler2D uTex; uniform float uHasTex; uniform vec3 uCol; uniform float uLitMix, uOpacity, uAlphaTest;
+varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
+void main() {
+  vec4 t = uHasTex > 0.5 ? texture2D( uTex, vUv0 ) : vec4( 1.0 );
+  if ( t.a < uAlphaTest ) discard;
+  vec3 N = normalize( vWN ); if ( dot( N, cameraPosition - vWP ) < 0.0 ) N = -N;   // như Blender: pháp tuyến luôn quay về phía camera (mesh có normal ngược vẫn sáng đúng)
+  float k = clamp( hCapture( N, vWP ) / 1.32, 0.0, 1.0 );
+  vec3 c = t.rgb * uCol * mix( 1.0, 0.72 + 0.34 * k, uLitMix );
+  gl_FragColor = vec4( hGrade( c ), t.a * uOpacity );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+export function flatMaterial({tex = null, color = [1, 1, 1], litMix = 0.5, alphaTest = 0, transparent = false, name = 'flat'} = {}) {
+  const m = new THREE.ShaderMaterial({name, uniforms: {...SU, uTex: {value: tex}, uHasTex: {value: tex ? 1 : 0}, uCol: {value: new THREE.Color(color[0], color[1], color[2])},
+    uLitMix: {value: litMix}, uOpacity: {value: 1}, uAlphaTest: {value: alphaTest}}, vertexShader: VERT, fragmentShader: FLAT_FRAG, transparent, side: THREE.DoubleSide});
+  return m;
+}
+
+// ------------------------------------------------------------------ HANA NPR: graph Blender dịch nguyên văn (npr-graphs.js)
+// đèn của scene (Blender, toạ độ Z lên) — lấy từ HANA_GRAPH_REPORT: Spot 14481.5 W, Point 250 W
+
+const GRAPH_FRAG = (def, samplers) => {
+  const grp = def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1;
+  return `
+${BL_LIB}
+${NOISE}
+${LIGHT}
+uniform mat4 uModel; uniform float uObjRand; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
+// Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
+float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
+${grp ? 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + '];' : ''}
+${samplers.map(s => 'uniform sampler2D ' + s + ';').join('\n')}
+varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
+vec3 toB( vec3 v ) { return vec3( v.x, -v.z, v.y ); }
+vec3 bObjToWorldP( vec3 p ) { return bO2W * p + bObjLoc; }
+vec3 bWorldToObjP( vec3 p ) { return bW2O * ( p - bObjLoc ); }
+vec3 bWorldToCamP( vec3 p ) { return bW2C * ( p - toB( cameraPosition ) ); }
+// Shader to RGB của Diffuse (EEVEE) với 2 đèn của scene — N theo Blender
+float bCapture( vec3 N ) { return bBW( hCaptureB( vec3( N.x, N.z, -N.y ), vWP ) ); }
+${grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
+void main() {
+  vec3 Nw = normalize( vWN ); if ( dot( Nw, cameraPosition - vWP ) < 0.0 ) Nw = -Nw;
+  bN = toB( Nw ); bP = toB( vWP ); bI = normalize( toB( cameraPosition ) - bP );
+  bO = toB( vObjS ); bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bCam = vVP;
+  mat3 C = mat3( 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0 ); mat3 Ci = transpose( C );
+  bO2W = C * mat3( uModel ) * Ci; bW2O = inverse( bO2W );
+  bW2C = mat3( viewMatrix ) * Ci; bC2W = transpose( bW2C );
+  bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand;
+  vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
+  bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
+  ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + def.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  if ( r.a < 0.5 ) discard;
+  gl_FragColor = vec4( hGrade( max( r.rgb, 0.0 ) ), 1.0 );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+};
+// vật liệu chạy nguyên graph shader của Blender (HANA_Surface / HANA_NPR_Surface …) — tên vật liệu như trong .blend
+export function graphMaterial(matName, texByImage = {}) {
+  const def = BL_MATS[matName]; if (!def) return null;
+  const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}};
+  const samplers = def.images.map(([u]) => u);
+  def.images.forEach(([u, img]) => { U[u] = {value: texByImage[img] || null}; });
+  if (def.group) U.uGI = {value: def.values.map(v => new THREE.Vector4(v[0], v[1], v[2], v[3]))};
+  const m = new THREE.ShaderMaterial({name: matName, uniforms: {...SU, ...U}, vertexShader: VERT, fragmentShader: GRAPH_FRAG(def, samplers), side: THREE.DoubleSide});
+  m.userData.graph = true;
+  return m;
+}

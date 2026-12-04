@@ -1,0 +1,32 @@
+<!doctype html><html><body style="margin:0;background:#000;overflow:hidden">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {Studio} from '/repo/src/features/photobooth/studio.js';
+const q=new URLSearchParams(location.search);
+if(q.get('gain'))window.__pbGain=+q.get('gain');
+const S=new Studio({assetUrl:u=>'/repo/'+u});window.S=S;
+try{const T0=performance.now();const L=m=>console.log('INFO t '+((performance.now()-T0)/1000).toFixed(1)+' '+m);
+await S.load(p=>L('prog '+p));L('loaded');
+S.setChars((q.get('who')||'bin,vy').split(','));
+S.setMode(q.get('mode')||'concept',{map:q.get('map')||'woodland',curtain:q.get('curtain')||'cream'});
+if(q.get('nograde'))S.setGrade({lift:[0,0,0],gamma:[1,1,1],gain:[1,1,1],sat:1,rim:[1,1,1],rimK:1});S.start();if(S._raf){S._raf();S._raf=null;}L('started');
+// nền: frame của video idle
+const v=S.vid.b;v.src='/repo/assets/photobooth/video/'+(q.get('map')||'woodland')+'_idle.mp4';v.load();
+await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,8000)});v.currentTime=0.3;await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});
+S.paperMat.uniforms.uMix.value=1;S.paperMat.uniforms.uFade.value=1;
+if(S.paperClip){const a=S.paperMix.clipAction(S.paperClip);a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();S.paperMix.update(S.paperClip.duration+0.1);}
+L('video');S.playIntro();S.setMouth('bin',6);S.setMouth('vy',4);S.mixer.update(+(q.get('t')||10.29));
+const p=q.get('pose');if(p){const [k,n]=p.split(':');S.pose(k,+n,{fast:true});S.mixer.update(1.0);console.log('INFO acts '+S.mixer._actions.filter(a=>a.isRunning()||a.getEffectiveWeight()>0).map(a=>a.getClip().name+':'+a.getEffectiveWeight().toFixed(2)+':'+a.time.toFixed(2)+':'+a.getClip().duration.toFixed(2)+':'+a.enabled+':'+a.paused).join(' '));if(q.get('stop'))throw 0;}
+if(q.get('noshadow')){S._renderShadow=()=>{};const {SU}=await import('/repo/src/features/photobooth/hana-char.js');SU.uShOn.value=0}if(q.get('shdbg')){const {SU}=await import('/repo/src/features/photobooth/hana-char.js');SU.uShDbg.value=1}if(q.get('aodbg')){S.frame(0.001,1);const R=S.renderer;const c=document.createElement('canvas');}if(q.get('dbg'))S.root.traverse(o=>{if(o.isMesh&&o.material.uniforms&&o.material.uniforms.uDbg)o.material.uniforms.uDbg.value=+q.get('dbg')});for(let i=0;i<3;i++){S.frame(0.016,1);}
+if(q.get('fov'))S.cam.fov=+q.get('fov'),S.cam.updateProjectionMatrix();
+L('frames');if(q.get('silall')){window.out={};S.paper.visible=false;S.curtain.visible=false;S.vid.a.pause&&0;const R=S.renderer;const W=320,H=180;const rt=new THREE.WebGLRenderTarget(W,H);const bg=S.scene.background;S.scene.background=null;const hid=[];S.fx.forEach(o=>o.visible=false);
+ const jobs=[];for(let n=1;n<=(+q.get('nc')||6);n++)jobs.push(['couple',n]);for(let n=1;n<=11;n++){jobs.push(['bin',n]);jobs.push(['vy',n]);}
+ for(const [k,n] of jobs){S.setChars(k==='couple'?['bin','vy']:[k]);hid.forEach(o=>o.visible=false);S.playIntro();S.mixer.update(10.29);S.pose(k,n,{fast:true});S.mixer.update(1.0);S.mixer.update(2.0);S.root.updateMatrixWorld(true);const c=S.capture(W/H,W,H,1);out[k+'_'+n]=c.toDataURL('image/png');console.log('INFO s '+k+n);}
+ document.title='READY';throw 0;}
+ if(q.get('sil')){S.paper.visible=false;S.curtain.visible=false;S.composer=null;S.scene.overrideMaterial=new THREE.MeshBasicMaterial({color:0xffffff});S._renderShadow=()=>{};}S.frame(0.001,1);L('final');
+const pk=q.get('pick');if(pk){const rc=new THREE.Raycaster();for(const xy of pk.split(';')){const [x,y]=xy.split(',').map(Number);rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),S.cam);const h=rc.intersectObject(S.root,true).filter(i=>i.object.visible);console.log('INFO pick '+xy+' '+h.slice(0,3).map(i=>i.object.name+'|'+i.object.material.name).join(' ; '))}}
+console.log('INFO mouths '+Object.entries(S.mouth).map(([k,m])=>k+':'+m.current+':'+m.decal.name+':'+m.decal.visible+':'+JSON.stringify(m.map.offset)).join(' | '));console.log('INFO ok '+S.cam.fov.toFixed(2)+' '+JSON.stringify(S.cam.position));
+}catch(e){if(e!==0)console.log('INFO ERR '+e.stack)}
+document.title='READY';
+</script></body></html>

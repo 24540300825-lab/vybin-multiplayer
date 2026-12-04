@@ -2183,6 +2183,7 @@ ${HANA_COLOR}
   let media=false,mediaN=0,rIv=16.7,lastRaf=0,lastDraw=0,focusN=0,hasFoc=true,throttled=false;
   const topFocus=()=>{try{return (window.top||window).document.hasFocus()}catch(e){return document.hasFocus()}};
   function loop(t){requestAnimationFrame(loop);t=t||performance.now();
+    if(window.__vyHold&&(window.__vyHoldN=(window.__vyHoldN|0)+1)%30)return;   // photobooth studio đang mở (cảnh riêng): game chỉ chạy ~2 fps để nhường GPU
     if(lastRaf){const iv=t-lastRaf;if(iv>3&&iv<40)rIv+=(iv-rIv)*0.04}lastRaf=t;
     if((focusN++&15)===0)hasFoc=topFocus()||!!document.fullscreenElement;
     // CHẾ ĐỘ ĐA PHƯƠNG TIỆN: đang mở nhạc YouTube (có hình) / gọi video / khung phim thu nhỏ → video chiếm GPU & bộ giải mã cùng game.

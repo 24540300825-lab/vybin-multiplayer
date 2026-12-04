@@ -1,0 +1,160 @@
+// PHOTOBOOTH — giao diện (kính mờ, viền mảnh ánh vàng, hiện đại, tối giản) + dữ liệu khung ảnh.
+export const FRAMES = [
+  // ô ảnh = lỗ trong suốt của PNG (đo tự động) nới 10 px để ảnh lót kín mép
+  {id: 'grid_bow', name: 'Nơ đỏ · 4 ô', w: 1200, h: 1800, slots: [[162, 183, 408, 525], [630, 177, 408, 531], [162, 767, 408, 538], [630, 767, 408, 538]]},
+  {id: 'hero_ginger', name: 'Bánh gừng · Hero + 2', w: 1200, h: 1800, slots: [[111, 176, 976, 616], [111, 835, 466, 461], [621, 835, 466, 461]]},
+  {id: 'story_green', name: 'Story xanh', w: 1200, h: 1800, slots: [[161, 172, 517, 800], [723, 195, 317, 322], [723, 565, 317, 407], [161, 1015, 877, 422]]},
+  {id: 'strip_blue', name: 'Dải xanh', w: 600, h: 1800, slots: [[79, 106, 441, 273], [79, 421, 441, 286], [79, 750, 441, 286], [79, 1078, 441, 286]]},
+  {id: 'strip_red_bin', name: 'Dải đỏ · Bin', w: 600, h: 1800, who: 'bin', slots: [[65, 122, 470, 281], [65, 432, 470, 310], [65, 771, 470, 310], [65, 1110, 470, 310]]},
+  {id: 'strip_red_vy', name: 'Dải đỏ · Vy', w: 600, h: 1800, who: 'vy', slots: [[65, 124, 470, 279], [65, 432, 470, 310], [65, 771, 470, 310], [65, 1110, 470, 310]]},
+  {id: 'pano_bin', name: 'Toàn cảnh · Bin', w: 1800, h: 1344, who: 'bin', slots: [[171, 143, 1456, 456], [171, 639, 456, 316], [670, 639, 456, 316], [1172, 639, 456, 316]]},
+  {id: 'pano_vy', name: 'Toàn cảnh · Vy', w: 1800, h: 1344, who: 'vy', slots: [[171, 143, 1456, 456], [171, 639, 456, 316], [670, 639, 456, 316], [1172, 639, 456, 316]]},
+].map(f => ({...f, slots: f.slots.map(([x, y, w, h]) => [x - 10, y - 10, w + 20, h + 20])}));
+export const CARD = {w: 1668, h: 1072, slot: [114 - 6, 131 - 6, 1440 + 12, 810 + 12]};
+export const FILTERS = [
+  {id: 'none', name: 'Gốc'}, {id: 'warm', name: 'Nắng'}, {id: 'film', name: 'Phim'}, {id: 'soft', name: 'Sương'}, {id: 'cool', name: 'Tuyết'}, {id: 'mono', name: 'Mực'},
+];
+// lọc màu bằng pixel (chạy được cả Safari không có ctx.filter)
+export function applyFilter(g, w, h, id) {
+  if (id === 'none') return;
+  const d = g.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    let r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255;
+    const l = r * 0.299 + gg * 0.587 + b * 0.114;
+    if (id === 'warm') { r = r * 1.06 + 0.02; gg = gg * 1.0 + 0.01; b = b * 0.88; }
+    else if (id === 'cool') { r = r * 0.92 + 0.02; gg = gg * 0.98 + 0.02; b = b * 1.06 + 0.04; const s = 0.82; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
+    else if (id === 'film') { const c = x => 0.06 + 0.88 * (x - 0.5) * 1.08 + 0.44; r = c(r) * 1.02; gg = c(gg); b = c(b) * 0.94 + 0.03; const s = 0.85; r = l + (r - l) * s; gg = l + (gg - l) * s; b = l + (b - l) * s; }
+    else if (id === 'soft') { r = r * 0.9 + 0.1; gg = gg * 0.9 + 0.1; b = b * 0.9 + 0.11; }
+    else if (id === 'mono') { const m = Math.min(1, Math.max(0, (l - 0.5) * 1.12 + 0.52)); r = m * 1.02; gg = m; b = m * 0.96; }
+    p[i] = Math.max(0, Math.min(255, r * 255)); p[i + 1] = Math.max(0, Math.min(255, gg * 255)); p[i + 2] = Math.max(0, Math.min(255, b * 255));
+  }
+  g.putImageData(d, 0, 0);
+}
+// vẽ ảnh phủ kín ô (cover)
+export function drawCover(g, img, x, y, w, h) {
+  const iw = img.width, ih = img.height, s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s;
+  g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+}
+// PDF 1 trang nhúng JPEG (không cần thư viện)
+export function jpegToPdf(jpeg, w, h) {
+  const pw = (w * 72 / 300).toFixed(2), ph = (h * 72 / 300).toFixed(2), enc = new TextEncoder();
+  const parts = [], offs = []; let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const obj = (n, body) => { offs[n] = len; add(n + ' 0 obj\n'); body(); add('\nendobj\n'); };
+  obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); add(jpeg); add('\nendstream'); });
+  const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5, () => add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  const x = len; let t = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+
+export const CSS = `
+#pbUI{position:fixed;inset:0;z-index:9500;pointer-events:none;font-family:'Nunito Sans',Nunito,system-ui,sans-serif;color:#fbf3e6;--g:#e9c98f;--g2:rgba(233,201,143,.55);--ink:rgba(18,14,22,.55);--bin:#7fb4ff;--vy:#ff8fc0}
+#pbUI *{box-sizing:border-box}
+#pbUI .serif{font-family:'Noto Serif',Georgia,serif;letter-spacing:.06em}
+#pbUI .glass{pointer-events:auto;background:linear-gradient(160deg,rgba(255,250,240,.13),rgba(255,240,220,.05) 60%,rgba(255,230,200,.08));backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
+  border:1px solid rgba(255,236,200,.28);border-radius:22px;box-shadow:0 20px 60px rgba(10,6,14,.45),inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.04);position:relative}
+#pbUI .glass::before{content:'';position:absolute;inset:7px;border-radius:16px;border:1px solid var(--g2);opacity:.35;pointer-events:none}
+#pbUI .glass::after{content:'';position:absolute;left:50%;top:-1px;width:120px;height:2px;translate:-50% 0;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:.9;pointer-events:none}
+#pbUI button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+#pbUI .btn{padding:10px 18px;border-radius:999px;border:1px solid rgba(255,236,200,.35);background:rgba(255,245,230,.08);transition:all .25s;font-weight:700;letter-spacing:.02em}
+#pbUI .btn:hover{background:rgba(255,245,230,.18);box-shadow:0 0 18px rgba(233,201,143,.35)}
+#pbUI .btn.pri{background:linear-gradient(180deg,#f3d9a6,#d9a95e);color:#2a1a10;border-color:transparent;box-shadow:0 6px 24px rgba(217,169,94,.45)}
+#pbUI .btn.pri:hover{filter:brightness(1.06);box-shadow:0 0 26px rgba(243,217,166,.7)}
+#pbUI .btn[disabled]{opacity:.4;pointer-events:none}
+#pbUI .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,236,200,.18)}
+#pbUI .seg button{flex:1;padding:8px 14px;border-radius:999px;font-weight:700;opacity:.75;transition:all .25s;white-space:nowrap}
+#pbUI .seg button.on{background:rgba(255,240,215,.92);color:#2a1a10;opacity:1;box-shadow:0 0 16px rgba(233,201,143,.5)}
+#pbUI .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.22em;opacity:.62;margin:16px 2px 8px}
+#pbUI .fade{animation:pbIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pbIn{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pbOut{to{opacity:0;transform:translateY(-10px) scale(.98);filter:blur(6px)}}
+#pbUI .out{animation:pbOut .35s ease-in both}
+/* bảng chọn */
+#pbUI .panel{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(860px,94vw);max-height:92vh;overflow:auto;padding:26px 28px 22px}
+#pbUI .panel h1{margin:0;font-size:26px;font-weight:600;text-align:center}
+#pbUI .panel .sub{text-align:center;font-size:12px;opacity:.6;letter-spacing:.3em;margin-top:4px}
+#pbUI .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#pbUI .card{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,236,200,.2);background:rgba(0,0,0,.25);transition:all .3s;aspect-ratio:16/10;cursor:pointer}
+#pbUI .card.tall{aspect-ratio:3/4}
+#pbUI .card img,#pbUI .card video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+#pbUI .card.fr img{object-fit:contain;padding:8px}
+#pbUI .card:hover img{transform:scale(1.04)}
+#pbUI .card span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:12px;font-weight:700;background:linear-gradient(transparent,rgba(10,6,12,.75))}
+#pbUI .card.on{border-color:var(--g);box-shadow:0 0 0 2px var(--g),0 0 24px rgba(233,201,143,.45)}
+#pbUI .sw{display:flex;gap:8px;flex-wrap:wrap}
+#pbUI .sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);transition:all .25s}
+#pbUI .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--g),0 0 16px rgba(233,201,143,.6);transform:scale(1.08)}
+#pbUI .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#pbUI .peer{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid rgba(255,236,200,.14);font-size:13px}
+#pbUI .dot{width:9px;height:9px;border-radius:50%;background:#777;box-shadow:0 0 8px currentColor}
+#pbUI .dot.on{background:#7be3a2;color:#7be3a2}#pbUI .dot.busy{background:#f3c66b;color:#f3c66b}
+#pbUI .foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:10px;flex-wrap:wrap}
+#pbUI .x{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;font-size:18px;opacity:.7;z-index:2}
+#pbUI .x:hover{opacity:1;background:rgba(255,255,255,.1)}
+/* sân khấu chụp */
+#pbUI .black{position:absolute;inset:0;background:#000;transition:opacity .8s;pointer-events:auto}
+#pbUI .pp{position:absolute;outline:200vmax solid rgba(6,4,8,.62);border-radius:4px;box-shadow:0 0 0 1px rgba(255,240,215,.7),0 0 30px rgba(233,201,143,.25);transition:all .7s cubic-bezier(.65,0,.25,1);pointer-events:none}
+#pbUI .pp i{position:absolute;width:18px;height:18px;border:2px solid var(--g)}
+#pbUI .pp i:nth-child(1){left:-6px;top:-6px;border-right:0;border-bottom:0}#pbUI .pp i:nth-child(2){right:-6px;top:-6px;border-left:0;border-bottom:0}
+#pbUI .pp i:nth-child(3){left:-6px;bottom:-6px;border-right:0;border-top:0}#pbUI .pp i:nth-child(4){right:-6px;bottom:-6px;border-left:0;border-top:0}
+#pbUI .top{position:absolute;left:50%;top:14px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:8px 14px}
+#pbUI .shots{display:flex;gap:6px}
+#pbUI .shots b{width:10px;height:10px;border-radius:50%;border:1px solid var(--g);transition:all .3s}
+#pbUI .shots b.on{background:var(--g);box-shadow:0 0 10px var(--g)}
+#pbUI .shots b.cur{transform:scale(1.35);box-shadow:0 0 0 3px rgba(233,201,143,.25)}
+#pbUI .dock{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:min(980px,96vw);padding:12px 14px;display:flex;gap:12px;align-items:center}
+#pbUI .poses{flex:1;display:flex;gap:8px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+#pbUI .pose{position:relative;flex:0 0 66px;height:84px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,236,200,.18);transition:all .22s;display:flex;align-items:center;justify-content:center}
+#pbUI .pose img{height:70px;opacity:.9;filter:drop-shadow(0 0 6px rgba(255,236,200,.25));transition:transform .25s}
+#pbUI .pose:hover{background:rgba(255,245,230,.12)}#pbUI .pose:hover img{transform:translateY(-3px) scale(1.04)}
+#pbUI .pose.cur{border-color:var(--g);box-shadow:0 0 0 1px var(--g),0 0 18px rgba(233,201,143,.5)}
+#pbUI .pose.me{box-shadow:0 0 0 2px var(--mc),0 0 22px var(--mc);animation:pbPulse 1.1s ease-in-out infinite}
+#pbUI .pose.them{box-shadow:0 0 0 2px var(--tc),0 0 22px var(--tc);animation:pbPulse 1.1s ease-in-out infinite}
+#pbUI .pose.me.them{box-shadow:0 0 0 2px var(--mc),0 0 0 4px var(--tc)}
+#pbUI .pose small{position:absolute;right:6px;top:4px;font-size:10px;opacity:.6}
+@keyframes pbPulse{50%{filter:brightness(1.25)}}
+#pbUI .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#pbUI .cd div{font-size:min(22vw,170px);font-weight:300;color:#fff8ec;text-shadow:0 0 40px rgba(233,201,143,.8),0 6px 30px rgba(0,0,0,.4);animation:pbTick 1s ease-out both}
+@keyframes pbTick{from{opacity:0;transform:scale(1.5);filter:blur(8px)}20%{opacity:1;transform:scale(1);filter:none}to{opacity:.0;transform:scale(.92)}}
+#pbUI .ring{position:absolute;right:22px;top:18px;width:64px;height:64px}
+#pbUI .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#pbUI .flash.go{animation:pbFlash .7s ease-out}
+@keyframes pbFlash{0%{opacity:.95}100%{opacity:0}}
+#pbUI .tray{position:absolute;left:14px;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:8px;padding:10px}
+#pbUI .tray img{width:84px;border-radius:8px;border:1px solid rgba(255,236,200,.4);animation:pbIn .5s both}
+#pbUI .side{position:absolute;right:14px;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:8px;padding:10px}
+#pbUI .side .btn{padding:8px 12px;font-size:12px}
+#pbUI .load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:auto;background:radial-gradient(ellipse at center,rgba(40,26,30,.6),rgba(0,0,0,.92))}
+#pbUI .load .bar{width:220px;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+#pbUI .load .bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,var(--g));transition:width .3s}
+/* chọn ảnh */
+#pbUI .pick{position:absolute;inset:3vh 3vw;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:20px}
+#pbUI .pick .prev{display:flex;align-items:center;justify-content:center;min-height:0}
+#pbUI .pick canvas{max-width:100%;max-height:calc(94vh - 40px);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#pbUI .pick .col{display:flex;flex-direction:column;min-height:0;overflow:auto}
+#pbUI .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pbUI .thumbs button{position:relative;border-radius:10px;overflow:hidden;border:2px solid transparent;transition:all .2s}
+#pbUI .thumbs button img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+#pbUI .thumbs button.used{border-color:var(--g)}
+#pbUI .thumbs button em{position:absolute;left:6px;top:4px;font-style:normal;font-weight:800;font-size:12px;background:var(--g);color:#2a1a10;border-radius:999px;padding:0 7px}
+#pbUI .slots{display:flex;gap:6px;flex-wrap:wrap}
+#pbUI .slots button{padding:6px 10px;border-radius:999px;border:1px dashed rgba(255,236,200,.4);font-size:12px}
+#pbUI .slots button.on{border-style:solid;border-color:var(--g);background:rgba(233,201,143,.18)}
+/* lời mời */
+#pbUI .inv{position:absolute;left:50%;top:18px;translate:-50% 0;padding:16px 18px;display:flex;gap:14px;align-items:center;min-width:300px}
+#pbUI .inv .t{height:2px;position:absolute;left:18px;right:18px;bottom:8px;background:rgba(255,255,255,.12);overflow:hidden;border-radius:2px}
+#pbUI .inv .t i{display:block;height:100%;background:var(--g);transform-origin:left;animation:pbT linear both}
+@keyframes pbT{to{transform:scaleX(0)}}
+#pbUI .toast{position:absolute;left:50%;bottom:120px;translate:-50% 0;padding:10px 18px;font-size:13px;font-weight:700}
+@media (max-width:760px){#pbUI .pick{grid-template-columns:1fr;overflow:auto}#pbUI .pick canvas{max-height:56vh}#pbUI .tray{display:none}}
+#pbVeil{position:fixed;inset:0;z-index:9400;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(30,18,24,.15),rgba(10,6,10,.7));opacity:0;transition:opacity .7s}
+#pbStage{position:fixed;inset:0;z-index:9300;background:#000}
+#pbStage canvas{display:block;width:100%!important;height:100%!important}
+`;
