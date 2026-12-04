@@ -12,6 +12,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {nprMaterial, graphMaterial, hanaSurfaceMaterial, flatMaterial, SU, makeNoise3D} from './hana-char.js';
 import {LazyMouth} from './lazyrig.js';
+import {BLINK_DRIVERS, EYE_AIMS, BROW_WEIGHTS} from './face-rig.js';
 import {BL_MATS} from './npr-graphs.js';
 const BL_MATS_HAS = n => !!BL_MATS[n] && !!(BL_MATS[n].group);
 import {applyLazyRigExpression} from './lazyrig-af.js';
@@ -508,79 +509,84 @@ export class Studio {
     this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
   }
   setView(fov) { this.view.fov = fov; }
-  // ------------------------------------------------------------------ mặt: chớp mắt · mắt nhìn mục tiêu · chân mày LazyRig
-  // Trong Blender các phần này chạy bằng driver/constraint/modifier thứ hai — glTF không mang theo, nên dựng lại ở đây:
-  //  · shape key "Blink" = vị trí X của control Blink trên FaceBoard (0..1) — kèm chớp mắt ngẫu nhiên như người thật
-  //  · mắt (Sphere*) xoay theo LazyRig_EyeTarget / LazyRig_EyeTarget_rig (đang được các action gọi theo dáng)
-  //  · chân mày (Retopo_DATA*, lazyrig_browB) skin lại vào xương LZB_* của BrowRig để các action chân mày chạy được
+  // ------------------------------------------------------------------ mặt: dịch nguyên văn từ RIG_LINK_REPORT (face-rig.js)
+  //  · driver shape key:  value = p0 + clamp(<FaceBoard>.Blink LOC_X local, 0, 1)   (+ chớp ngẫu nhiên như người thật)
+  //  · mắt: Damped Track (-Y Blender = +Z glTF) tới LazyRig_EyeAim_<mắt>; điểm aim nằm trên tia giữa 2 mắt → EyeTarget, cách 'dist',
+  //    2 điểm aim cách nhau gain × khoảng cách 2 mắt (EyeGain của LazyRig)
+  //  · chân mày: Armature modifier thứ hai (LazyRig BrowRig) — trọng số thật lấy từ Blender, phần còn lại theo đầu
   _setupFace(root) {
     root.updateMatrixWorld(true);
     const W = o => o.getWorldPosition(new THREE.Vector3());
-    const heads = []; root.traverse(o => { if (/^c_headx/.test(o.name)) heads.push(o); });
-    const ctrls = []; root.traverse(o => { if (/^Blink(_\d+)?$/.test(o.name) && !o.isMesh) ctrls.push(o); });
-    const near = (list, p) => list.reduce((b, x) => (!b || W(x).distanceTo(p) < W(b).distanceTo(p) ? x : b), null);
-    const F = this.face = {chars: []};
-    for (const c of ctrls) F.chars.push({ctrl: c, meshes: [], next: 1 + Math.random() * 2, t0: -9, dbl: false});
-    root.traverse(o => {
-      if (!o.isMesh || !o.morphTargetDictionary || o.morphTargetDictionary.Blink === undefined) return;
-      const k = o.morphTargetDictionary.Blink; o.morphTargetInfluences[k] = 0;   // mặc định trong GLB = 1 (nhắm) vì driver không xuất
-      const ch = F.chars.length ? F.chars.reduce((b, x) => (W(x.ctrl).distanceTo(W(o)) < W(b.ctrl).distanceTo(W(o)) ? x : b)) : null;
-      if (ch) ch.meshes.push([o, k]);
-    });
-    // mắt nhìn mục tiêu
-    const targets = ['LazyRig_EyeTarget', 'LazyRig_EyeTarget_rig'].map(n => root.getObjectByName(n)).filter(Boolean);
-    F.eyes = [];
-    root.traverse(o => {
-      if (!o.isMesh || !o.userData || !o.userData.lazyrig_orig || !targets.length || !o.parent) return;
-      const tg = near(targets, W(o));
-      const pq = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-      const rest = W(tg).sub(W(o)).applyQuaternion(pq).normalize();
-      F.eyes.push({o, tg, rest, q0: o.quaternion.clone()});
-    });
-    // chân mày: skin lại vào xương LZB của BrowRig gần nhất
-    const rigs = []; root.traverse(o => { if (o.userData && o.userData.lazyrig_role === 'brow_rig') rigs.push(o); });
-    root.traverse(o => {
-      if (!o.isSkinnedMesh || !o.userData.lazyrig_browB || !/^Retopo_DATA/.test(o.name) || !rigs.length) return;
+    const F = this.face = {chars: [], eyes: []};
+    const byName = n => root.getObjectByName(n);
+    const boards = new Map();
+    for (const d of BLINK_DRIVERS) {
+      const board = byName(d.board); if (!board) continue;
+      let ctrl = null; board.traverse(o => { if (!ctrl && o.name.replace(/_\d+$/, '') === d.ctrl) ctrl = o; });
+      if (!ctrl) continue;
+      if (!boards.has(d.board)) boards.set(d.board, {ctrl, axis: d.axis, meshes: [], next: 1 + Math.random() * 2, t0: -9, dbl: false});
+      const ch = boards.get(d.board);
+      for (const mn of d.meshes) { const o = byName(mn); if (!o) continue;
+        o.traverse(m => { if (m.isMesh && m.morphTargetDictionary && m.morphTargetDictionary[d.key] !== undefined) { const k = m.morphTargetDictionary[d.key]; m.morphTargetInfluences[k] = 0; ch.meshes.push([m, k]); } }); }
+    }
+    F.chars = [...boards.values()];
+    // mắt
+    for (const g of EYE_AIMS) {
+      const tg = byName(g.target), eyes = g.eyes.map(byName).filter(Boolean); if (!tg || !eyes.length) continue;
+      const sc = root.getWorldScale(new THREE.Vector3()).x;
+      F.eyes.push({tg, dist: g.dist * sc, gain: g.gain, eyes: eyes.map(o => ({o, q0: o.quaternion.clone()}))});
+    }
+    // chân mày: skin lại vào xương LZB (trọng số Blender), phần trọng số còn thiếu gắn vào xương đầu để vẫn theo đầu
+    for (const [mn, data] of Object.entries(BROW_WEIGHTS)) {
+      const o = byName(mn); const rig = byName(data.rig);
+      let mesh = null; if (o) o.traverse(m => { if (!mesh && m.isSkinnedMesh) mesh = m; });
+      if (!mesh || !rig) continue;
       try {
-        const box = new THREE.Box3().setFromObject(o), cen = box.getCenter(new THREE.Vector3());
-        const rig = near(rigs, cen), bones = []; rig.traverse(b => { if (b.isBone && /^LZB_/.test(b.name)) bones.push(b); });
-        if (!bones.length) return;
-        o.skeleton.update();
-        const g = o.geometry.clone(), n = g.attributes.position.count, inv = o.matrixWorld.clone().invert();
-        const pos = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = new THREE.Vector3();
-        const bp = bones.map(W);
+        const bones = []; rig.traverse(b => { if (b.isBone && /^LZB_/.test(b.name)) bones.push(b); });
+        let head = rig.parent; while (head && !/^c_headx/.test(head.name)) head = head.parent;
+        if (!bones.length || !head) continue;
+        const all = [...bones, head], idx = new Map(bones.map((b, i) => [b.name, i])), H = bones.length;
+        mesh.skeleton.update();
+        const g = mesh.geometry.clone(), n = g.attributes.position.count;
+        if (n !== data.n) { console.warn('[studio] brow: số đỉnh khác Blender', mn, n, data.n); continue; }
+        const inv = mesh.matrixWorld.clone().invert(), pos = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = new THREE.Vector3();
         for (let i = 0; i < n; i++) {
-          o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld);
-          const d = bp.map((p, k) => [p.distanceToSquared(v) + 1e-8, k]).sort((a, b) => a[0] - b[0]).slice(0, 2);
-          const w0 = 1 / d[0][0], w1 = d[1] ? 1 / d[1][0] : 0, s = w0 + w1;
-          si[i * 4] = d[0][1]; sw[i * 4] = w0 / s; if (d[1]) { si[i * 4 + 1] = d[1][1]; sw[i * 4 + 1] = w1 / s; }
-          v.applyMatrix4(inv); pos.set([v.x, v.y, v.z], i * 3);
+          mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld).applyMatrix4(inv); pos.set([v.x, v.y, v.z], i * 3);
+          const ws = data.w[i].filter(([b]) => idx.has(b)).sort((x, y) => y[1] - x[1]).slice(0, 3); let sum = 0;
+          ws.forEach(([b, w], k) => { si[i * 4 + k] = idx.get(b); sw[i * 4 + k] = w; sum += w; });
+          if (sum > 1) { for (let k = 0; k < ws.length; k++) sw[i * 4 + k] /= sum; sum = 1; }
+          si[i * 4 + 3] = H; sw[i * 4 + 3] = 1 - sum;
         }
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
         g.morphAttributes = {}; g.computeVertexNormals(); g.computeBoundingSphere();
-        o.geometry = g;
-        const sk = new THREE.Skeleton(bones); sk.calculateInverses();
-        o.bind(sk, o.matrixWorld.clone());
-      } catch (e) { console.warn('[studio] brow', o.name, e); }
-    });
+        mesh.geometry = g; mesh.morphTargetInfluences = undefined; mesh.morphTargetDictionary = undefined;
+        const sk = new THREE.Skeleton(all); sk.calculateInverses(); mesh.bind(sk, mesh.matrixWorld.clone());
+      } catch (e) { console.warn('[studio] brow', mn, e); }
+    }
   }
   _updateFace(dt) {
     const F = this.face; if (!F) return; const t = this._ft = (this._ft || 0) + dt;
     for (const c of F.chars) {
-      // chớp ngẫu nhiên: 2–5.5 s một lần, ~0.16 s, đôi khi chớp đôi
       if (t >= c.next) { c.t0 = t; c.dbl = Math.random() < 0.18; c.next = t + 2 + Math.random() * 3.5; }
       const blinkAt = x => { const k = (t - x) / 0.16; return k < 0 || k > 1 ? 0 : k < 0.4 ? k / 0.4 : k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45; };
       const r = Math.max(blinkAt(c.t0), c.dbl ? blinkAt(c.t0 + 0.24) : 0);
-      const w = Math.min(1, Math.max(r, THREE.MathUtils.clamp(c.ctrl.position.x, 0, 1)));
-      for (const [m, k] of c.meshes) m.morphTargetInfluences[k] = Math.max(w, m.userData._blA || 0);
+      const drv = THREE.MathUtils.clamp(c.ctrl.position.getComponent(c.axis), 0, 1);   // p0 (custom prop "Blink" của Key) = 0
+      for (const [m, k] of c.meshes) m.morphTargetInfluences[k] = Math.min(1, Math.max(r, drv, m.userData._blA || 0));
     }
-    const pq = new THREE.Quaternion(), d = new THREE.Vector3(), q = new THREE.Quaternion(), wp = new THREE.Vector3();
-    for (const e of F.eyes) {
-      e.o.parent.getWorldQuaternion(pq).invert();
-      d.copy(e.tg.getWorldPosition(wp)).sub(e.o.getWorldPosition(new THREE.Vector3())).applyQuaternion(pq).normalize();
-      q.setFromUnitVectors(e.rest, d); const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
-      if (ang > 0.6) q.slerp(new THREE.Quaternion(), 1 - 0.6 / ang);
-      e.o.quaternion.copy(q).multiply(e.q0);
+    const T = new THREE.Vector3(), M = new THREE.Vector3(), P = new THREE.Vector3(), A = new THREE.Vector3(), pq = new THREE.Quaternion(), wq = new THREE.Quaternion(), d0 = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (const g of F.eyes) {
+      g.tg.getWorldPosition(T); M.set(0, 0, 0);
+      for (const e of g.eyes) { e.o.quaternion.copy(e.q0); e.o.updateMatrixWorld(); M.add(e.o.getWorldPosition(P)); }
+      M.multiplyScalar(1 / g.eyes.length);
+      const dir = T.clone().sub(M).normalize(), aimMid = M.clone().addScaledVector(dir, g.dist);
+      for (const e of g.eyes) {
+        const p = e.o.getWorldPosition(P);
+        A.copy(aimMid).addScaledVector(p.clone().sub(M), g.gain);            // EyeAim_<mắt>
+        e.o.parent.getWorldQuaternion(pq); wq.copy(pq).multiply(e.q0);
+        d0.set(0, 0, 1).applyQuaternion(wq);                                  // trục -Y của Blender
+        q.setFromUnitVectors(d0, A.sub(p).normalize());                       // Damped Track = xoay ngắn nhất
+        e.o.quaternion.copy(pq.invert().multiply(q).multiply(wq));
+      }
     }
   }
   _faceBeforeMixer() {   // trọng số Blink do action đặt (nếu có) ghi nhận riêng, không cộng dồn với chớp ngẫu nhiên
