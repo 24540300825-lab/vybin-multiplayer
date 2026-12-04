@@ -10,7 +10,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {nprMaterial, graphMaterial, hanaSurfaceMaterial, flatMaterial, SU} from './hana-char.js';
+import {nprMaterial, graphMaterial, hanaSurfaceMaterial, flatMaterial, SU, makeNoise3D} from './hana-char.js';
 import {LazyMouth} from './lazyrig.js';
 import {BL_MATS} from './npr-graphs.js';
 const BL_MATS_HAS = n => !!BL_MATS[n] && !!(BL_MATS[n].group);
@@ -105,7 +105,7 @@ export class Studio {
     this.layer = document.createElement('div'); this.layer.id = 'pbStage';
     const R = this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
     R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (this.onLost) this.onLost(); });
-    R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    R.setPixelRatio(1);   // xem trực tiếp ở 1x cho nhẹ; ảnh chụp render riêng ở độ phân giải ô ảnh
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NoToneMapping;   // = View "Standard" của Blender
     R.setClearColor(0x000000, 1);
     this.layer.appendChild(R.domElement);
@@ -123,6 +123,7 @@ export class Studio {
   // ------------------------------------------------------------------ tải
   async load(onProgress = () => {}) {
     if (this.ready) return;
+    if (!SU.uNoise3D.value) makeNoise3D(this.renderer);
     const L = new GLTFLoader();
     const T = new THREE.TextureLoader();
     let done = 0; const total = 4;
@@ -415,7 +416,7 @@ export class Studio {
     this.setMouth('bin', 0); this.setMouth('vy', 0);
     // xong khi clip intro chạy hết (theo thời gian animation, không theo đồng hồ — máy chậm vẫn khớp)
     const doneP = new Promise(r => { const iv = setInterval(() => { if (!main || main.time >= dur - 1e-3 || !main.isRunning()) { clearInterval(iv); r(); } }, 50); });
-    return doneP.then(() => new Promise(res => (() => { this.anim.state = 'held'; this.setMouth('bin', 6); this.setMouth('vy', 4); this.fx.forEach(o => { o.visible = false; }); this.hair.on = true; res(); })()));
+    return doneP.then(() => new Promise(res => (() => { this.anim.state = 'held'; this.setMouth('bin', 6); this.setMouth('vy', 4); this.fx.forEach(o => { o.visible = false; }); this.hair.on = false; res(); })()));
   }
   // pose: lần đầu blend thẳng từ frame cuối intro; các lần sau A → neutral (frame đầu của clip pose) → B
   pose(kind, n, {fast = false} = {}) {
@@ -434,7 +435,7 @@ export class Studio {
       this._pt = setTimeout(() => { for (const a of next) a.setEffectiveTimeScale(1); }, T1 * 1000);
     }
     this.anim.cur = {acts: next.concat(prev.filter(a => /__RIG$/.test(a.getClip().name))), name: list[0]}; this.anim.state = 'pose';
-    this.hair.on = true;
+    this.hair.on = false;
     return true;
   }
 
@@ -499,7 +500,7 @@ export class Studio {
     SU.uTime.value = t;
     this.mixer.update(dt); this.paperMix.update(dt);
     this.root.updateMatrixWorld(true);
-    this.hair.update(dt);
+    // physic tóc tắt: tóc chạy theo key animation (người dùng tự key)
     this._renderShadow(); this._renderAO();
     const ae = this.anim.cur && this.anim.cur.acts.some(a => /vy_exp/.test(a.getClip().name));
     for (const m of this.mouths) { try { if (ae && m === this.mouth.vy) applyLazyRigExpression(m); m.update(dt); } catch (e) {} }

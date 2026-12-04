@@ -5,7 +5,7 @@
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawCover, jpegToPdf} from './photobooth/ui.js';
 
 // TẠM THỜI (giai đoạn test): Concept BG luôn có cả Bin + Vy; nếu người kia không online thì bot tự đồng ý dáng đôi
-const TEST_DUO = true;
+const TEST_DUO = false;   // (đã thay bằng: chọn Cặp đôi khi người kia offline → tự có nhân vật kia + bot)
 const SHOTS = 6, COUNT = /[?&]pbfast/.test(location.search) ? 1 : 10, INVITE_MS = 20000;
 const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Emerald arch'}, {id: 'ginger', name: 'Gingerbread room'}, {id: 'winter', name: 'Winter lounge'}];
 const CURT = [['cream', '#efe2c8', 'Kem sữa'], ['blush', '#f2c9c4', 'Hồng phấn'], ['lavender', '#cdbfe0', 'Oải hương'], ['gold', '#e6c179', 'Vàng mật'], ['rose', '#e59a9a', 'Hồng đào'], ['emerald', '#3f7d62', 'Lục bảo'], ['navy', '#2c3a64', 'Xanh đêm'], ['red', '#a8242c', 'Đỏ nhung']];
@@ -89,12 +89,13 @@ export default {
         const busy = peer.present && (peer.state === 'studio' || peer.state === 'panel');
         d.className = 'dot' + (peer.present ? (busy ? ' busy' : ' on') : '');
         s.textContent = !peer.present ? NAME[them] + ' đang offline' : peer.state === 'studio' ? NAME[them] + ' đang chụp trong booth' : peer.state === 'panel' ? NAME[them] + ' đang ở booth' : NAME[them] + ' đang online';
-        const can = cfg.who === 'solo' || (peer.present && peer.state !== 'studio');
-        go.disabled = !can; go.textContent = cfg.who === 'couple' ? 'Mời ' + NAME[them] : 'Bắt đầu';
+        // giai đoạn test: chơi được mọi chế độ một mình — Cặp đôi khi người kia không online thì có NAME[them] tự động + bot đồng ý dáng
+        const live = cfg.who === 'couple' && peer.present && peer.state !== 'studio';
+        go.disabled = false; go.textContent = cfg.who === 'couple' ? (live ? 'Mời ' + NAME[them] : 'Bắt đầu · ' + NAME[them] + ' tự động') : 'Bắt đầu';
       }
       P.querySelectorAll('.seg button').forEach(b => b.onclick = () => { const g = b.parentNode.dataset.g; cfg[g] = b.dataset.v; if (g === 'mode') ctx.store.set('mode', cfg.mode); segs(); drawOpt(); drawPeer(); });
       P.querySelector('.x').onclick = closeBooth;
-      go.onclick = () => { if (cfg.who === 'couple') sendInvite(); else startSession({couple: false, host: true, cfg: {...cfg}}); };
+      go.onclick = () => { if (cfg.who === 'couple' && peer.present && peer.state !== 'studio') sendInvite(); else startSession({couple: cfg.who === 'couple', bot: cfg.who === 'couple', host: true, cfg: {...cfg}}); };
       segs(); drawOpt(); drawPeer(); ui._drawPeer = drawPeer;
     }
 

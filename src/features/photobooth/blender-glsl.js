@@ -64,7 +64,22 @@ float bPerlin( vec3 p ) {
   float x1 = 1.0 - u, y1 = 1.0 - v, z1 = 1.0 - w;
   return z1 * ( y1 * ( v0 * x1 + v1 * u ) + v * ( v2 * x1 + v3 * u ) ) + w * ( y1 * ( v4 * x1 + v5 * u ) + v * ( v6 * x1 + v7 * u ) );
 }
-float bSnoise( vec3 p ) { float r = bPerlin( p ) * 0.9820; return ( isinf( r ) || isnan( r ) ) ? 0.0 : r; }
+// Perlin của Blender được tính sẵn 1 lần vào texture 3D (chu kỳ 32 ô, 4 mẫu/ô, half-float) → mỗi octave = 1 lần đọc texture
+// thay cho 8 lần hash lookup3 (~400 phép tính). Hàm gốc bPerlin giữ lại để sinh texture.
+uniform highp sampler3D uNoise3D;
+float bSnoise( vec3 p ) { return ( texture( uNoise3D, ( p * 4.0 + 0.5 ) / 128.0 ).r * 2.0 - 1.0 ) * 0.9820; }
+float bSnoiseExact( vec3 p ) { float r = bPerlin( p ) * 0.9820; return ( isinf( r ) || isnan( r ) ) ? 0.0 : r; }
+float bPerlinP( vec3 p ) {   // bPerlin tuần hoàn 32 ô (chỉ dùng để sinh texture)
+  vec3 fl = floor( p ); vec3 f = p - fl; ivec3 i = ivec3( fl );
+  uint X = uint( i.x & 31 ), Y = uint( i.y & 31 ), Z = uint( i.z & 31 ), X1 = uint( ( i.x + 1 ) & 31 ), Y1 = uint( ( i.y + 1 ) & 31 ), Z1 = uint( ( i.z + 1 ) & 31 );
+  float u = bFade( f.x ), v = bFade( f.y ), w = bFade( f.z );
+  float v0 = bGrad( bHash3( X, Y, Z ), f.x, f.y, f.z ), v1 = bGrad( bHash3( X1, Y, Z ), f.x - 1.0, f.y, f.z );
+  float v2 = bGrad( bHash3( X, Y1, Z ), f.x, f.y - 1.0, f.z ), v3 = bGrad( bHash3( X1, Y1, Z ), f.x - 1.0, f.y - 1.0, f.z );
+  float v4 = bGrad( bHash3( X, Y, Z1 ), f.x, f.y, f.z - 1.0 ), v5 = bGrad( bHash3( X1, Y, Z1 ), f.x - 1.0, f.y, f.z - 1.0 );
+  float v6 = bGrad( bHash3( X, Y1, Z1 ), f.x, f.y - 1.0, f.z - 1.0 ), v7 = bGrad( bHash3( X1, Y1, Z1 ), f.x - 1.0, f.y - 1.0, f.z - 1.0 );
+  float x1 = 1.0 - u, y1 = 1.0 - v, z1 = 1.0 - w;
+  return z1 * ( y1 * ( v0 * x1 + v1 * u ) + v * ( v2 * x1 + v3 * u ) ) + w * ( y1 * ( v4 * x1 + v5 * u ) + v * ( v6 * x1 + v7 * u ) );
+}
 float bFbm( vec3 p, float detail, float rough, float lac, bool norm ) {
   float fscale = 1.0, amp = 1.0, maxamp = 0.0, sum = 0.0; int n = int( clamp( detail, 0.0, 15.0 ) );
   for ( int i = 0; i <= 15 + uLZ; i++ ) { if ( i > n ) break; float t = bSnoise( fscale * p ); sum += t * amp; maxamp += amp; amp *= clamp( rough, 0.0, 1.0 ); fscale *= lac; }

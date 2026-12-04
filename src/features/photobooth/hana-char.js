@@ -17,7 +17,7 @@ export const BLU = {
   uBLExpo: {value: 1.0},
 };
 export const SU = {           // uniform dùng chung (studio cập nhật mỗi khung hình)
-  uLZ: {value: 0},
+  uLZ: {value: 0}, uNoise3D: {value: null},
   uKeyDir: {value: new THREE.Vector3(0.3, 0.5, 0.8).normalize()},
   uLPos: {value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]},
   uLCol: {value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)]},
@@ -435,8 +435,28 @@ export function flatMaterial({tex = null, color = [1, 1, 1], litMix = 0.5, alpha
 // ------------------------------------------------------------------ HANA NPR: graph Blender dịch nguyên văn (npr-graphs.js)
 // đèn của scene (Blender, toạ độ Z lên) — lấy từ HANA_GRAPH_REPORT: Spot 14481.5 W, Point 250 W
 
+// Gộp: mọi vật liệu cùng group dùng CHUNG 1 chương trình shader (prelude từng vật liệu nằm sau nhánh uMat, ảnh riêng → slot uS0..)
+// → chỉ vài chương trình phải biên dịch thay vì ~30.
+const GROUP_INFO = {};
+function groupInfo(g) {
+  if (GROUP_INFO[g]) return GROUP_INFO[g];
+  const grp = BL_GROUPS[g], mats = Object.keys(BL_MATS).filter(k => BL_MATS[k].group === g);
+  const shared = new Set(), slotOf = {}; let nS = 0;
+  const branches = mats.map((k, i) => {
+    const d = BL_MATS[k]; let pre = d.prelude || ''; const map = [];
+    for (const [u, img] of d.images) {
+      if (grp.src.includes(u)) { shared.add(u); continue; }
+      const sl = 'uS' + map.length; map.push([u, img, sl]);
+      pre = pre.replace(new RegExp('\\b' + u + '\\b', 'g'), sl);
+    }
+    nS = Math.max(nS, map.length); slotOf[k] = {idx: i, map};
+    return (i ? ' else ' : '  ') + 'if ( uMat == ' + i + ' ) {\n' + pre + '\n  }';
+  });
+  return (GROUP_INFO[g] = {prelude: branches.join(''), shared: [...shared], nS, slotOf});
+}
 const GRAPH_FRAG = (def, samplers) => {
-  const grp = def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1;
+  const grp = def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1, gi = grp ? groupInfo(def.group) : null;
+  if (gi) samplers = [...gi.shared, ...Array.from({length: gi.nS}, (_, i) => 'uS' + i)];
   return `
 ${BL_LIB}
 ${NOISE}
@@ -444,7 +464,7 @@ ${LIGHT}
 uniform mat4 uModel; uniform float uObjRand; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
 // Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
 float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
-${grp ? 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + '];' : ''}
+${grp ? 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + ']; uniform int uMat;' : ''}
 ${samplers.map(s => 'uniform sampler2D ' + s + ';').join('\n')}
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
 vec3 toB( vec3 v ) { return vec3( v.x, -v.z, v.y ); }
@@ -464,7 +484,7 @@ void main() {
   bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand;
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
-  ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + def.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
   if ( r.a < 0.5 ) discard;
   gl_FragColor = vec4( hGrade( max( r.rgb, 0.0 ) ), 1.0 );
   #include <tonemapping_fragment>
@@ -476,9 +496,32 @@ export function graphMaterial(matName, texByImage = {}) {
   const def = BL_MATS[matName]; if (!def) return null;
   const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}};
   const samplers = def.images.map(([u]) => u);
-  def.images.forEach(([u, img]) => { U[u] = {value: texByImage[img] || null}; });
+  if (def.group) {
+    const gi = groupInfo(def.group), me = gi.slotOf[matName];
+    U.uMat = {value: me.idx};
+    for (const u of gi.shared) { const im = def.images.find(x => x[0] === u); U[u] = {value: im ? texByImage[im[1]] || null : null}; }
+    for (let i = 0; i < gi.nS; i++) U['uS' + i] = {value: null};
+    for (const [, img, sl] of me.map) U[sl].value = texByImage[img] || null;
+  } else def.images.forEach(([u, img]) => { U[u] = {value: texByImage[img] || null}; });
   if (def.group) U.uGI = {value: def.values.map(v => new THREE.Vector4(v[0], v[1], v[2], v[3]))};
   const m = new THREE.ShaderMaterial({name: matName, uniforms: {...SU, ...U}, vertexShader: VERT, fragmentShader: GRAPH_FRAG(def, samplers), side: THREE.DoubleSide});
   m.userData.graph = true;
   return m;
+}
+
+// sinh texture Perlin 3D (128³, R16F) trên GPU bằng chính hàm Perlin của Blender — chạy 1 lần lúc tải
+export function makeNoise3D(renderer) {
+  const N = 128, rt = new THREE.WebGL3DRenderTarget(N, N, N, {type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false});
+  const tx = rt.texture; tx.wrapS = tx.wrapT = tx.wrapR = THREE.RepeatWrapping; tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+  const mat = new THREE.ShaderMaterial({uniforms: {uLayer: {value: 0}, uLZ: {value: 0}, uNoise3D: {value: null}},
+    vertexShader: 'void main(){ gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+    fragmentShader: BL_LIB + '\nuniform float uLayer;\nvoid main(){ vec3 p = vec3( floor( gl_FragCoord.xy ), uLayer ) / 4.0; gl_FragColor = vec4( bPerlinP( p ) * 0.5 + 0.5, 0.0, 0.0, 1.0 ); }',
+    depthTest: false, depthWrite: false});
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  const prev = renderer.getRenderTarget();
+  for (let z = 0; z < N; z++) { mat.uniforms.uLayer.value = z; renderer.setRenderTarget(rt, z); renderer.render(sc, cam); }
+  renderer.setRenderTarget(prev); mat.dispose();
+  SU.uNoise3D.value = tx;
+  return tx;
 }
