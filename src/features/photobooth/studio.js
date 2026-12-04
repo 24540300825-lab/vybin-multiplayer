@@ -238,7 +238,17 @@ export class Studio {
       vertexShader: `#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec2 vUv;void main(){vUv=uv;\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <project_vertex>\n}`,
       fragmentShader: `uniform sampler2D uA,uB;uniform float uMix,uFade,uFlipU;varying vec2 vUv;void main(){vec2 u=vec2(mix(vUv.x,1.0-vUv.x,uFlipU),vUv.y);vec3 c=mix(texture2D(uA,u).rgb,texture2D(uB,u).rgb,uMix)*uFade;c=mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}`,
       side: THREE.DoubleSide});
-    if (this.paperMesh) this.paperMesh.material = this.paperMat;
+    if (this.paperMesh) {
+      // Paper_Mat của Blender: mặt trước (Backfacing = 0) = Emission video, mặt sau = HANA Surface (giấy). Mặt trước giữ shader video
+      // (phát thẳng màu video + crossfade intro→idle), mặt sau là graph HANA dịch nguyên văn trên bản sao dùng chung morph cuộn giấy
+      this.paperMat.side = THREE.FrontSide; this.paperMesh.material = this.paperMat;
+      const g = graphMaterial('Paper_Mat', {video: this.vtex.a});
+      if (g) {
+        const back = this.paperMesh.clone(); back.material = g; g.side = THREE.BackSide; g.defines = {...(g.defines || {}), NO_CLIP: 1}; back.morphTargetInfluences = this.paperMesh.morphTargetInfluences;
+        back.onBeforeRender = () => { g.uniforms.uModel.value.copy(back.matrixWorld); };
+        this.paperMesh.parent.add(back); this.paperBack = back;
+      }
+    }
     // rèm
     this.curtain = S.scene; this.scene.add(this.curtain); this.curtain.visible = false;
     this.curtainMats = [];
@@ -342,6 +352,10 @@ export class Studio {
   _renderShadow() {
     const R = this.renderer, hide = [this.paper, this.curtain, this.pbSet].filter(Boolean), vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
+    // khung bóng ôm sát nhân vật đang hiện → mỗi texel bóng nhỏ, hết vỡ khối
+    { const bb = new THREE.Box3(); for (const k of this.who) bb.expandByObject(this.chars[k].root);
+      if (!bb.isEmpty()) { const sp = bb.getBoundingSphere(new THREE.Sphere()), c = this._shCam, d = c.position.distanceTo(sp.center);
+        c.lookAt(sp.center); c.fov = THREE.MathUtils.radToDeg(2 * Math.asin(Math.min(0.99, sp.radius * 1.08 / d))); c.near = Math.max(0.1, d - sp.radius * 1.5); c.far = d + sp.radius * 1.5; c.updateProjectionMatrix(); } }
     this._shCam.updateMatrixWorld(true); SU.uShMat.value.multiplyMatrices(this._shCam.projectionMatrix, this._shCam.matrixWorldInverse);
     const ov = this.scene.overrideMaterial; this.scene.overrideMaterial = this._depthMat;
     R.setRenderTarget(this._shRT); R.clear(); R.render(this.scene, this._shCam); R.setRenderTarget(null);
@@ -390,13 +404,25 @@ export class Studio {
     SU.uGLift.value.fromArray(g.lift); SU.uGGamma.value.fromArray(g.gamma); SU.uGGain.value.fromArray(g.gain); SU.uGSat.value = g.sat;
     SU.uRimTint.value.setRGB(g.rim[0], g.rim[1], g.rim[2]); SU.uRimBoost.value = g.rimK;
   }
-  async playBackground(map, {unroll = true} = {}) {
+  // nạp video + đặt giấy ở trạng thái cuộn tròn (frame đầu của CTRL_Unroll), video đứng ở frame đầu
+  async prepBackground(map) {
     const A = this.vid.a, B = this.vid.b, um = this.paperMat.uniforms;
     const src = n => this.url(BASE + 'video/' + map + '_' + n + '.mp4');
-    A.src = src('intro'); B.src = src('idle'); B.loop = true;
-    await Promise.all([A, B].map(v => new Promise(r => { if (v.readyState >= 2) return r(); v.onloadeddata = () => r(); v.onerror = () => r(); v.load(); })));
+    if (this._bgMap !== map) {
+      A.pause(); A.src = src('intro'); B.src = src('idle'); B.loop = true;
+      await Promise.all([A, B].map(v => new Promise(r => { if (v.readyState >= 2) return r(); v.onloadeddata = () => r(); v.onerror = () => r(); v.load(); })));
+      this._bgMap = map;
+    }
+    A.pause(); try { A.currentTime = 0; } catch (e) {}
     um.uMix.value = 0; um.uFade.value = 1;
-    if (unroll && this.paperClip) { const a = this.paperMix.clipAction(this.paperClip); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); await new Promise(r => setTimeout(r, this.paperClip.duration * 1000)); }
+    if (this.paperClip) { const a = this.paperMix.clipAction(this.paperClip); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); a.paused = true; this.paperMix.update(0); }
+  }
+  async playBackground(map, {unroll = true} = {}) {
+    const A = this.vid.a, B = this.vid.b, um = this.paperMat.uniforms;
+    if (this._bgMap !== map || !this.paperClip || this.paperMix.clipAction(this.paperClip).time > 0.001) await this.prepBackground(map);
+    // giấy cuộn ra HẾT rồi mới chạy video intro (trong lúc cuộn, video đứng ở frame đầu)
+    if (unroll && this.paperClip) { const a = this.paperMix.clipAction(this.paperClip); a.paused = false; await new Promise(r => { const iv = setInterval(() => { if (a.time >= this.paperClip.duration - 1e-3 || !a.isRunning()) { clearInterval(iv); r(); } }, 30); }); }
+    else if (this.paperClip) { const a = this.paperMix.clipAction(this.paperClip); a.paused = false; a.time = this.paperClip.duration; this.paperMix.update(0); }
     A.currentTime = 0; try { await A.play(); } catch (e) {}
     return new Promise(res => {
       A.onended = () => {
@@ -574,8 +600,11 @@ export class Studio {
   }
   _updateFace(dt) {
     const F = this.face; if (!F) return; const t = this._ft = (this._ft || 0) + dt;
+    // clip chớp mắt của dáng / intro đang chạy → không chen chớp ngẫu nhiên; chờ clip chạy hết rồi mới hẹn lần chớp kế
+    const authored = this.mixer._actions.some(a => a.isRunning() && a.getEffectiveWeight() > 0 && /blink|FaceBoard|EYE_(OPEN|CLOSE)|SphereKeys/i.test(a.getClip().name));
     for (const c of F.chars) {
-      if (t >= c.next) { c.t0 = t; c.dbl = Math.random() < 0.18; c.next = t + 2 + Math.random() * 3.5; }
+      if (authored) { c.next = Math.max(c.next, t + 1.5 + Math.random() * 2.5); if (t - c.t0 > 0.4) c.t0 = -9; }
+      else if (t >= c.next) { c.t0 = t; c.dbl = Math.random() < 0.18; c.next = t + 2 + Math.random() * 3.5; }
       const blinkAt = x => { const k = (t - x) / 0.16; return k < 0 || k > 1 ? 0 : k < 0.4 ? k / 0.4 : k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45; };
       const r = Math.max(blinkAt(c.t0), c.dbl ? blinkAt(c.t0 + 0.24) : 0);
       const drv = THREE.MathUtils.clamp(c.ctrl.position.getComponent(c.axis), 0, 1);   // p0 (custom prop "Blink" của Key) = 0

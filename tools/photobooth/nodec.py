@@ -218,7 +218,7 @@ class Comp:
             return 'bUV', 'v'
         if T == 'ShaderNodeNewGeometry':
             return {'Normal': ('bN', 'v'), 'Incoming': ('bI', 'v'), 'Position': ('bP', 'v'), 'Tangent': ('bT', 'v'),
-                    'True Normal': ('bN', 'v'), 'Backfacing': ('0.0', 'f'), 'Pointiness': ('0.5', 'f'),
+                    'True Normal': ('bN', 'v'), 'Backfacing': ('bBack', 'f'), 'Pointiness': ('0.5', 'f'),
                     'Parametric': ('vec3(0.0)', 'v'), 'Random Per Island': ('0.0', 'f')}[oid]
         if T == 'ShaderNodeTangent':
             return 'bT', 'v'

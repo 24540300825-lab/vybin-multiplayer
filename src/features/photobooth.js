@@ -170,8 +170,9 @@ export default {
       const concept = cfg.mode === 'concept';
       studio.setChars([]);
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
-      if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); }
       studio.setView(studio.fovFor(innerWidth / innerHeight));   // intro: khung đầy đủ, chưa ngắm theo ô
+      if (concept) await studio.prepBackground(cfg.map);          // giấy cuộn tròn + video đứng ở frame đầu
+      if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(950); }   // hiện hẳn rồi mới cuộn
       if (concept) { await studio.playBackground(cfg.map, {unroll: true}); await wait(1000); }
       else await wait(500);
       studio.setChars(who); studio.setCharDrop(0);

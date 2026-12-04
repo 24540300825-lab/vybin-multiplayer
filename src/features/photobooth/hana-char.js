@@ -109,9 +109,13 @@ float hShadow( vec3 P, vec3 N ) {
   if ( uShOn < 0.5 ) return 1.0;
   vec4 s = uShMat * vec4( P + N * 0.006, 1.0 ); vec3 q = s.xyz / s.w * 0.5 + 0.5;
   if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0;
-  float sum = 0.0;
-  for ( int i = -1; i <= 1 + uLZ; i++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) { float d = texture2D( uShMap, q.xy + vec2( i, j ) * uShTexel * 2.0 ).r; sum += step( q.z - 0.0004, d ); }
-  return sum / 9.0;
+  // PCF 4×4 có trọng số song tuyến (bóng mềm, không vỡ ô)
+  vec2 tc = q.xy / uShTexel - 0.5, f = fract( tc ), b = ( floor( tc ) + 0.5 ) * uShTexel;
+  float sum = 0.0, wsum = 0.0;
+  for ( int i = -1; i <= 2 + uLZ; i++ ) for ( int j = -1; j <= 2 + uLZ; j++ ) {
+    float wx = i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0, wy = j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0;
+    float d = texture2D( uShMap, b + vec2( i, j ) * uShTexel ).r; sum += wx * wy * step( q.z - 0.0003, d ); wsum += wx * wy; }
+  return sum / wsum;
 }
 uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform vec2 uBLSpot; uniform float uBLExpo;
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
@@ -510,15 +514,17 @@ ${grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
 void main() {
   vec3 Nw = normalize( vWN ); if ( dot( Nw, cameraPosition - vWP ) < 0.0 ) Nw = -Nw;
   bN = toB( Nw ); bP = toB( vWP ); bI = normalize( toB( cameraPosition ) - bP );
-  bO = toB( vObjS ); bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bCam = vVP;
+  bO = vObj; bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bCam = vVP;
   mat3 C = mat3( 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0 ); mat3 Ci = transpose( C );
   bO2W = C * mat3( uModel ) * Ci; bW2O = inverse( bO2W );
   bW2C = mat3( viewMatrix ) * Ci; bC2W = transpose( bW2C );
-  bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand;
+  bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand; bBack = gl_FrontFacing ? 0.0 : 1.0;
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
   ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  #ifndef NO_CLIP
   if ( r.a < 0.5 ) discard;
+  #endif
   vec3 rc = max( r.rgb, 0.0 );
   gl_FragColor = vec4( hGrade( rc ), 1.0 );
   #include <tonemapping_fragment>

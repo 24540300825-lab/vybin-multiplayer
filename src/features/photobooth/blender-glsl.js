@@ -5,7 +5,7 @@ export const BL_LIB = `
 #define LZ_DECL
 uniform int uLZ;   // luôn = 0: biên vòng lặp không hằng → ANGLE/D3D (FXC) không unroll, biên dịch nhanh, không treo GPU
 #endif
-vec3 bN, bI, bP, bO, bUV, bCam, bT, bObjLoc; float bObjRand; mat3 bO2W, bW2O, bW2C, bC2W;
+vec3 bN, bI, bP, bO, bUV, bCam, bT, bObjLoc; float bObjRand, bBack; mat3 bO2W, bW2O, bW2C, bC2W;
 float bAvg( vec3 v ) { return ( v.x + v.y + v.z ) / 3.0; }
 float bBW( vec3 c ) { return dot( c, vec3( 0.2126729, 0.7151522, 0.0721750 ) ); }
 float bDiv( float a, float b ) { return b != 0.0 ? a / b : 0.0; }
