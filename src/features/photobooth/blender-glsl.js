@@ -1,6 +1,10 @@
 // GLSL của các node shader Blender (đúng công thức của Blender / EEVEE) — dùng cho graph HANA được dịch nguyên văn
 // (tools/photobooth/nodec.py → src/features/photobooth/npr-graphs.js). Toạ độ theo Blender: Z hướng lên.
 export const BL_LIB = `
+#ifndef LZ_DECL
+#define LZ_DECL
+uniform int uLZ;   // luôn = 0: biên vòng lặp không hằng → ANGLE/D3D (FXC) không unroll, biên dịch nhanh, không treo GPU
+#endif
 vec3 bN, bI, bP, bO, bUV, bCam, bT, bObjLoc; float bObjRand; mat3 bO2W, bW2O, bW2C, bC2W;
 float bAvg( vec3 v ) { return ( v.x + v.y + v.z ) / 3.0; }
 float bBW( vec3 c ) { return dot( c, vec3( 0.2126729, 0.7151522, 0.0721750 ) ); }
@@ -63,7 +67,7 @@ float bPerlin( vec3 p ) {
 float bSnoise( vec3 p ) { float r = bPerlin( p ) * 0.9820; return ( isinf( r ) || isnan( r ) ) ? 0.0 : r; }
 float bFbm( vec3 p, float detail, float rough, float lac, bool norm ) {
   float fscale = 1.0, amp = 1.0, maxamp = 0.0, sum = 0.0; int n = int( clamp( detail, 0.0, 15.0 ) );
-  for ( int i = 0; i <= 15; i++ ) { if ( i > n ) break; float t = bSnoise( fscale * p ); sum += t * amp; maxamp += amp; amp *= clamp( rough, 0.0, 1.0 ); fscale *= lac; }
+  for ( int i = 0; i <= 15 + uLZ; i++ ) { if ( i > n ) break; float t = bSnoise( fscale * p ); sum += t * amp; maxamp += amp; amp *= clamp( rough, 0.0, 1.0 ); fscale *= lac; }
   float rmd = detail - floor( detail );
   if ( rmd != 0.0 ) { float t = bSnoise( fscale * p ); float sum2 = sum + t * amp;
     return norm ? mix( 0.5 * sum / maxamp + 0.5, 0.5 * sum2 / ( maxamp + amp ) + 0.5, rmd ) : mix( sum, sum2, rmd ); }
@@ -102,17 +106,17 @@ vec3 bBump( float strength, float dist, float h, vec3 N, bool inv ) {
   return normalize( mix( N, Nn, strength ) ); }
 void bVoronoiF1( vec3 coord, float randomness, out float dist, out vec3 col, out vec3 pos ) {
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; float minD = 8.0; vec3 tOff = vec3( 0.0 ), tPos = vec3( 0.0 );
-  for ( int k = -1; k <= 1; k++ ) for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+  for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
     vec3 off = vec3( i, j, k ); vec3 pp = off + bHashV3V3( cellPos + off ) * randomness; float d = distance( pp, local );
     if ( d < minD ) { tOff = off; minD = d; tPos = pp; } }
   dist = minD; col = bHashV3V3( cellPos + tOff ); pos = tPos + cellPos;
 }
 float bVoronoiEdge( vec3 coord, float randomness ) {
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; vec3 vc = vec3( 0.0 ); float md = 8.0;
-  for ( int k = -1; k <= 1; k++ ) for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+  for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
     vec3 off = vec3( i, j, k ); vec3 vp = off + bHashV3V3( cellPos + off ) * randomness - local; float d = dot( vp, vp ); if ( d < md ) { md = d; vc = vp; } }
   md = 8.0;
-  for ( int k = -1; k <= 1; k++ ) for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+  for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
     vec3 off = vec3( i, j, k ); vec3 vp = off + bHashV3V3( cellPos + off ) * randomness - local; vec3 pe = vp - vc;
     if ( dot( pe, pe ) > 0.0001 ) md = min( md, dot( ( vc + vp ) / 2.0, normalize( pe ) ) ); }
   return md;
@@ -120,7 +124,7 @@ float bVoronoiEdge( vec3 coord, float randomness ) {
 void bVoronoiSmoothF1( vec3 coord, float smoothness, float randomness, out float dist, out vec3 col, out vec3 pos ) {
   smoothness = clamp( smoothness / 2.0, 0.0, 0.5 );
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; float sd = 8.0; vec3 sc = vec3( 0.0 ), sp = vec3( 0.0 );
-  for ( int k = -2; k <= 2; k++ ) for ( int j = -2; j <= 2; j++ ) for ( int i = -2; i <= 2; i++ ) {
+  for ( int k = -2; k <= 2 + uLZ; k++ ) for ( int j = -2; j <= 2 + uLZ; j++ ) for ( int i = -2; i <= 2 + uLZ; i++ ) {
     vec3 off = vec3( i, j, k ); vec3 hv = bHashV3V3( cellPos + off ); vec3 pp = off + hv * randomness; float d = distance( pp, local );
     float h = smoothstep( 0.0, 1.0, 0.5 + 0.5 * ( sd - d ) / smoothness ); float cf = smoothness * h * ( 1.0 - h );
     sd = mix( sd, d, h ) - cf; cf /= 1.0 + 3.0 * smoothness;

@@ -104,6 +104,7 @@ export class Studio {
     this.ready = false;
     this.layer = document.createElement('div'); this.layer.id = 'pbStage';
     const R = this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
+    R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (this.onLost) this.onLost(); });
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NoToneMapping;   // = View "Standard" của Blender
     R.setClearColor(0x000000, 1);
@@ -468,6 +469,18 @@ export class Studio {
   }
 
   // ------------------------------------------------------------------ vòng lặp
+  // biên dịch trước toàn bộ shader (song song nếu GPU hỗ trợ) lúc màn hình tải — tránh khựng/treo khi nhân vật xuất hiện
+  async warm() {
+    if (this._warm) return; this._warm = true;
+    const keep = [];
+    const vis = o => { keep.push([o, o.visible]); o.visible = true; };
+    for (const k in this.chars) vis(this.chars[k].root);
+    [this.paper, this.curtain, this.pbSet].filter(Boolean).forEach(vis);
+    this.fx.forEach(vis);
+    this.root.updateMatrixWorld(true);
+    try { if (this.renderer.compileAsync) await this.renderer.compileAsync(this.scene, this.cam); else this.renderer.compile(this.scene, this.cam); } catch (e) { console.warn('[studio] warm', e); }
+    keep.forEach(([o, v]) => { o.visible = v; });
+  }
   start() {
     if (this._raf) return;
     document.body.appendChild(this.layer);

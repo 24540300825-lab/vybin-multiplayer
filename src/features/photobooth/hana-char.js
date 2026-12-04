@@ -17,6 +17,7 @@ export const BLU = {
   uBLExpo: {value: 1.0},
 };
 export const SU = {           // uniform dùng chung (studio cập nhật mỗi khung hình)
+  uLZ: {value: 0},
   uKeyDir: {value: new THREE.Vector3(0.3, 0.5, 0.8).normalize()},
   uLPos: {value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]},
   uLCol: {value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)]},
@@ -45,6 +46,10 @@ const en = (k, v, d = 0) => (ENUM[k] && v in ENUM[k] ? ENUM[k][v] : d);
 
 // ------------------------------------------------------------------ GLSL dùng chung
 const NOISE = `
+#ifndef LZ_DECL
+#define LZ_DECL
+uniform int uLZ;
+#endif
 vec4 hPerm( vec4 x ) { return mod( ( ( x * 34.0 ) + 1.0 ) * x, 289.0 ); }
 vec4 hTaylor( vec4 r ) { return 1.79284291400159 - 0.85373472095314 * r; }
 vec3 hFade( vec3 t ) { return t * t * t * ( t * ( t * 6.0 - 15.0 ) + 10.0 ); }
@@ -71,11 +76,11 @@ float hCnoise( vec3 P ) {
   return 2.2 * mix( nyz.x, nyz.y, f.x );
 }
 // ~ Blender Noise Texture "Fac" (scale 1, detail 3, roughness 0.5): 0..1 quanh 0.5
-float hFbm( vec3 p ) { float s = 0.0, a = 1.0, w = 0.0; for ( int i = 0; i < 4; i++ ) { s += a * hCnoise( p ); w += a; a *= 0.5; p *= 2.0; } return clamp( 0.5 + 0.225 * s / w, 0.0, 1.0 ); }   // độ phân tán ≈ Noise Texture của Blender (Perlin 3D, detail 3, roughness 0.5)
+float hFbm( vec3 p ) { float s = 0.0, a = 1.0, w = 0.0; for ( int i = 0; i < 4 + uLZ; i++ ) { s += a * hCnoise( p ); w += a; a *= 0.5; p *= 2.0; } return clamp( 0.5 + 0.225 * s / w, 0.0, 1.0 ); }   // độ phân tán ≈ Noise Texture của Blender (Perlin 3D, detail 3, roughness 0.5)
 float hHash( float n, float k ) { return fract( sin( n * 12.9898 + k * 78.233 ) * 43758.5453 ); }
 vec3 hHash3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 float hCell( vec3 p ) { vec3 b = floor( p ), f = fract( p ); float md = 9.0; vec3 mc = b;
-  for ( int z = -1; z <= 1; z++ ) for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) { vec3 o = vec3( x, y, z ); vec3 d = o + 0.5 - f; float dd = dot( d, d ); if ( dd < md ) { md = dd; mc = b + o; } }
+  for ( int z = -1; z <= 1 + uLZ; z++ ) for ( int y = -1; y <= 1 + uLZ; y++ ) for ( int x = -1; x <= 1 + uLZ; x++ ) { vec3 o = vec3( x, y, z ); vec3 d = o + 0.5 - f; float dd = dot( d, d ); if ( dd < md ) { md = dd; mc = b + o; } }
   return hHash3( mc ).x; }
 float hSm( float a, float b, float x ) { float t = clamp( ( x - a ) / max( b - a, 1e-5 ), 0.0, 1.0 ); return t * t * ( 3.0 - 2.0 * t ); }
 float hLum( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
@@ -105,7 +110,7 @@ float hShadow( vec3 P, vec3 N ) {
   vec4 s = uShMat * vec4( P + N * 0.006, 1.0 ); vec3 q = s.xyz / s.w * 0.5 + 0.5;
   if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0;
   float sum = 0.0;
-  for ( int i = -1; i <= 1; i++ ) for ( int j = -1; j <= 1; j++ ) { float d = texture2D( uShMap, q.xy + vec2( i, j ) * uShTexel * 2.0 ).r; sum += step( q.z - 0.0004, d ); }
+  for ( int i = -1; i <= 1 + uLZ; i++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) { float d = texture2D( uShMap, q.xy + vec2( i, j ) * uShTexel * 2.0 ).r; sum += step( q.z - 0.0004, d ); }
   return sum / 9.0;
 }
 uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform vec2 uBLSpot; uniform float uBLExpo;

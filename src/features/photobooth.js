@@ -4,6 +4,8 @@
 // Cảnh studio: src/features/photobooth/studio.js (HANA + compositing). Đồng bộ cặp đôi qua ctx.send/ctx.on.
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawCover, jpegToPdf} from './photobooth/ui.js';
 
+// TẠM THỜI (giai đoạn test): Concept BG luôn có cả Bin + Vy; nếu người kia không online thì bot tự đồng ý dáng đôi
+const TEST_DUO = true;
 const SHOTS = 6, COUNT = /[?&]pbfast/.test(location.search) ? 1 : 10, INVITE_MS = 20000;
 const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Emerald arch'}, {id: 'ginger', name: 'Gingerbread room'}, {id: 'winter', name: 'Winter lounge'}];
 const CURT = [['cream', '#efe2c8', 'Kem sữa'], ['blush', '#f2c9c4', 'Hồng phấn'], ['lavender', '#cdbfe0', 'Oải hương'], ['gold', '#e6c179', 'Vàng mật'], ['rose', '#e59a9a', 'Hồng đào'], ['emerald', '#3f7d62', 'Lục bảo'], ['navy', '#2c3a64', 'Xanh đêm'], ['red', '#a8242c', 'Đỏ nhung']];
@@ -133,6 +135,11 @@ export default {
       if (!peer.present && session && session.couple) { toast(NAME[them] + ' đã rời đi'); session.couple = false; } });
 
     // ------------------------------------------------------------ studio
+    function duo(s) {
+      if (TEST_DUO && !s.couple && s.cfg.mode === 'concept') { s.couple = true; s.bot = true; }
+      if (s.couple && !peer.present) s.bot = true;
+      return s.couple ? ['bin', 'vy'] : [me];
+    }
     async function ensureStudio(onP) {
       if (studio) return studio;
       if (!Studio) Studio = (await import('./photobooth/studio.js')).Studio;
@@ -142,14 +149,18 @@ export default {
     }
     async function startFresh(s) {
       session = s; Object.assign(cfg, s.cfg); setState('studio');
-      const who = s.couple ? ['bin', 'vy'] : [me];
+      const who = duo(s);
       clearUI();
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
       try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(8 + p * 92) + '%'; }); }
       catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
+      studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; }; };
+      L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…'; L.querySelector('i').style.width = '100%';
+      await studio.warm();
       window.__vyHold = true;
       const black = el('div', 'black'); ui.appendChild(black); L.remove();
+      if (veil) veil.style.opacity = '0';   // lớp tối chỉ dành cho game phía sau — trong studio giữ màu video nguyên bản
       if (!inStudio) { studio.start(); inStudio = true; }
       await enterScene(who, black, true);
     }
@@ -206,6 +217,7 @@ export default {
       dock.querySelectorAll('.pose').forEach(b => b.onclick = () => {
         const n = +b.dataset.n;
         if (!session.couple) { doPose(me, n); return; }
+        if (session.bot) { taps.me = n; taps.them = null; paintPoses(); setTimeout(() => { if (taps.me !== n) return; taps.them = n; paintPoses(); setTimeout(() => { if (taps.me === n) doPose('couple', n); }, 220); }, 260); return; }   // bot (Vy/Bin ảo) đồng ý ngay
         taps.me = taps.me === n ? null : n; ctx.send('tap', {n: taps.me});
         if (taps.me && taps.me === taps.them) { ctx.send('pose', {n}); doPose('couple', n); }
         paintPoses();
@@ -303,7 +315,7 @@ export default {
     async function startSession(s) {
       if (inStudio && studio) {
         session = s; const prevMode = studio.mode, prevMap = studio.map; Object.assign(cfg, s.cfg); setState('studio');
-        const who = s.couple ? ['bin', 'vy'] : [me];
+        const who = duo(s);
         if (prevMode === cfg.mode && (cfg.mode === 'photobooth' || prevMap === cfg.map) && studio.who.join() === who.join()) { if (cfg.mode === 'photobooth') studio.setCurtain(cfg.curtain); showShoot(); return; }
         clearUI(); await enterScene(who, null, false); return;
       }
@@ -317,5 +329,6 @@ export default {
     const prev = window.__vySpot;
     window.__vySpot = (id, d) => { if (id === 'photobooth' || id === 'PIN_photobooth') { setTimeout(openBooth, 700); return true; } return prev ? prev(id, d) : false; };
     window.__vyPhotobooth = {open: openBooth, close: closeBooth};
+    if (/[?&]pbtest\b/.test(location.search)) setTimeout(openBooth, 2500);   // link test: mở thẳng booth
   },
 };
