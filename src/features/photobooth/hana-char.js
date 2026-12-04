@@ -337,7 +337,7 @@ const SURF_FRAG = `
 ${NOISE}
 ${LIGHT}
 uniform sampler2D uPig, uData; uniform float uHasPig, uHasData; uniform vec3 uBase;
-uniform vec3 uMidC, uShadowC, uLightC, uHighC, uRimC; uniform vec3 uPal;
+uniform vec3 uMidC, uShadowC, uLightC, uHighC, uRimC; uniform vec3 uPal; uniform vec3 uPalC; uniform float uPalOn;
 uniform float uThr, uSoft, uShape, uShStr, uHThr, uHSoft, uHStr, uTexSh, uTexHi, uCap, uK, uWrap, uRimI, uRimW, uRimS, uRimAw;
 uniform float uHSunK, uHAmbK, uRimBoost; uniform vec3 uRimTint; uniform float uOpacity, uDbg, uAuto, uDataK;
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
@@ -350,7 +350,9 @@ void main() {
   vec3 hd = vec3( 0.5, 0.0, 0.0 );
   if ( uHasData > 0.5 ) hd = texture2D( uData, vHUv ).rgb;
   // bảng màu (preset rèm): xoay hue / bão hoà / sáng của pigment
-  if ( uPal.x != 0.0 || uPal.y != 1.0 || uPal.z != 1.0 ) { vec3 h = hRgb2hsv( loc ); h.x = fract( h.x + uPal.x ); h.y = clamp( h.y * uPal.y, 0.0, 1.0 ); h.z *= uPal.z; loc = hHsv2rgb( h ); }
+  bool pal = uPal.x != 0.0 || uPal.y != 1.0 || uPal.z != 1.0;
+  #define PAL(v) if ( pal ) { vec3 h_ = hRgb2hsv( v ); h_.x = fract( h_.x + uPal.x ); h_.y = clamp( h_.y * uPal.y, 0.0, 1.0 ); h_.z = min( h_.z * uPal.z, 1.0 ); v = hHsv2rgb( h_ ); }
+  if ( uPalOn > 0.5 ) { float pl = dot( loc, vec3( 0.2126, 0.7152, 0.0722 ) ); loc = uPalC * clamp( 0.75 + ( pl - 0.06 ) * 4.0, 0.55, 1.35 ); } else { PAL( loc ) }
   float offset = ( hd.r - 0.5 ) * 2.0 * uDataK, convex = hd.g * uDataK;
   // tone: lambert (key) trộn capture các đèn studio — như hanaShade()
   float ndl = dot( N, Lk );
@@ -362,6 +364,7 @@ void main() {
   float lit = mix( cont, stp, uShape );
   float shadow = 1.0 - lit, high = hSm( uHThr - uHSoft, uHThr + uHSoft, t ) * lit, lg = hSm( uThr, max( uHThr, uThr + 0.01 ), t );
   vec3 midC = uMidC, liC = uLightC, shC = uShadowC, hiC = uHighC;
+  if ( uPalOn > 0.5 ) { midC = uPalC; liC = min( uPalC * 1.3 + 0.02, vec3( 1.0 ) ); shC = uPalC * 0.38; hiC = mix( uPalC, vec3( 1.0, 0.97, 0.92 ), 0.5 ); }
   vec3 z = mix( midC, liC, lg ); z = mix( z, shC, shadow * uShStr ); z = mix( z, hiC, high * uHStr );
   float term = 1.0 - abs( stp * 2.0 - 1.0 );
   vec3 zh = hRgb2hsv( z ); zh.y = clamp( zh.y * ( 1.0 + 0.2 * term ), 0.0, 1.0 );
@@ -388,7 +391,7 @@ export function hanaSurfaceMaterial(params, {pig = null, data = null, base = nul
     uBase: {value: base ? linRaw(base) : c('Mid Color', [0.6, 0.6, 0.6])},
     uMidC: {value: c('Mid Color', [0.6, 0.6, 0.6])}, uShadowC: {value: c('Shadow Color', [0.15, 0.18, 0.22])}, uLightC: {value: c('Light Color', [0.8, 0.8, 0.8])},
     uHighC: {value: c('Highlight Color', [1, 1, 1])}, uRimC: {value: c('Rim Color', [0.9, 0.9, 0.9])},
-    uPal: {value: new THREE.Vector3(0, 1, 1)},
+    uPal: {value: new THREE.Vector3(0, 1, 1)}, uPalC: {value: new THREE.Color(1, 1, 1)}, uPalOn: {value: 0},
     uThr: {value: num(p.Threshold, 0.42)}, uSoft: {value: num(p.Softness, 0.12)}, uShape: {value: num(p['Light Response'], 0.7)},
     uShStr: {value: num(p['Shadow Strength'], 1)}, uHThr: {value: num(p['Highlight Threshold'], 0.66)}, uHSoft: {value: num(p['Highlight Softness'], 0.06)},
     uHStr: {value: num(p['Highlight Strength'], 0.85)}, uTexSh: {value: num(p['Texture In Shadow'], 0.55)}, uTexHi: {value: num(p['Texture In Light'], 0.6)},

@@ -19,19 +19,19 @@ import {applyLazyRigExpression} from './lazyrig-af.js';
 const BASE = 'assets/photobooth/';
 export const MAPS = {
   woodland: {name: 'Woodland room', fill: {pos: [1.9, 0.9, 4.2], col: [1.0, 0.55, 0.25], k: 0.55}, grade: {lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1.0, 0.965, 0.78], sat: 1.0, rim: [1, 1, 1], rimK: 1}},
-  emerald: {name: 'Emerald arch', fill: {pos: [-1.9, 0.9, 4.2], col: [1.0, 0.7, 0.35], k: 0.4}, grade: {lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1.0, 0.97, 0.8], sat: 1.0, rim: [1, 1, 1], rimK: 1}},
-  ginger: {name: 'Gingerbread room', fill: {pos: [1.8, 1.0, 4.2], col: [1.0, 0.6, 0.55], k: 0.45}, grade: {lift: [0.025, 0.008, 0.012], gamma: [1, 1, 1], gain: [1.0, 0.93, 0.84], sat: 1.03, rim: [1, 1, 1], rimK: 1}},
-  winter: {name: 'Winter lounge', fill: {pos: [1.8, 1.4, 4.4], col: [0.6, 0.78, 1.0], k: 0.5}, grade: {lift: [0.02, 0.03, 0.05], gamma: [1, 1, 1.02], gain: [0.93, 0.98, 1.04], sat: 0.85, rim: [1, 1, 1], rimK: 1}},
+  emerald: {name: 'Emerald arch', fill: {pos: [-1.9, 0.9, 4.2], col: [1.0, 0.7, 0.35], k: 0.4}, grade: {lift: [0.006, 0.003, 0], gamma: [0.97, 0.98, 1], gain: [1.02, 0.95, 0.78], sat: 1.05, rim: [1, 0.9, 0.7], rimK: 1}},
+  ginger: {name: 'Gingerbread room', fill: {pos: [1.8, 1.0, 4.2], col: [1.0, 0.6, 0.55], k: 0.45}, grade: {lift: [0.035, 0.012, 0.02], gamma: [0.98, 1, 1], gain: [1.0, 0.92, 0.86], sat: 1.05, rim: [1, 0.85, 0.85], rimK: 1}},
+  winter: {name: 'Winter lounge', fill: {pos: [1.8, 1.4, 4.4], col: [0.6, 0.78, 1.0], k: 0.5}, grade: {lift: [0.025, 0.035, 0.055], gamma: [1, 1, 1.02], gain: [0.93, 0.98, 1.04], sat: 0.86, rim: [0.85, 0.95, 1.1], rimK: 1}},
 };
 export const CURTAINS = [   // preset rèm: xoay hue / bão hoà / sáng của pigment rèm gốc (COBAN = xanh coban)
-  {id: 'cream', name: 'Kem sữa', pal: [0.13, 0.18, 1.7]},
-  {id: 'blush', name: 'Hồng phấn', pal: [-0.37, 0.35, 1.65]},
-  {id: 'rose', name: 'Hồng đào', pal: [-0.42, 0.75, 1.35]},
-  {id: 'red', name: 'Đỏ nhung', pal: [-0.6, 1.1, 0.95]},
-  {id: 'emerald', name: 'Lục bảo', pal: [-0.27, 0.9, 0.8]},
-  {id: 'navy', name: 'Xanh đêm', pal: [0.0, 0.95, 0.62]},
-  {id: 'lavender', name: 'Oải hương', pal: [0.12, 0.5, 1.25]},
-  {id: 'gold', name: 'Vàng mật', pal: [-0.51, 0.85, 1.4]},
+  {id: 'cream', col: '#efe2c8', name: 'Kem sữa', pal: [0.13, 0.18, 1.7]},
+  {id: 'blush', col: '#f2c9c4', name: 'Hồng phấn', pal: [-0.37, 0.35, 1.65]},
+  {id: 'rose', col: '#e59a9a', name: 'Hồng đào', pal: [-0.42, 0.75, 1.35]},
+  {id: 'red', col: '#a8242c', name: 'Đỏ nhung', pal: [-0.6, 1.1, 0.95]},
+  {id: 'emerald', col: '#3f7d62', name: 'Lục bảo', pal: [-0.27, 0.9, 0.8]},
+  {id: 'navy', col: '#2c3a64', name: 'Xanh đêm', pal: [0.0, 0.95, 0.62]},
+  {id: 'lavender', col: '#cdbfe0', name: 'Oải hương', pal: [0.12, 0.5, 1.25]},
+  {id: 'gold', col: '#e6c179', name: 'Vàng mật', pal: [-0.51, 0.85, 1.4]},
 ];
 // clip đi kèm (AnimationFlow: "Clips that play together" + Action Parts trong report) — clip không có trong GLB thì bỏ qua
 const LINK = {
@@ -55,7 +55,8 @@ const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 // ---------------------------------------------------------------------------- tóc: lò xo nhẹ cho chuỗi xương (sau intro)
 class HairSpring {
   constructor(bones, {stiff = 70, damp = 9, gravity = 0.25, amount = 0.6} = {}) {
-    this.items = bones.filter(b => b.children.some(c => c.isBone)).map(b => ({b, child: b.children.find(c => c.isBone), pos: null, vel: new THREE.Vector3()}));
+    // chỉ xương tóc con (bỏ xương gốc gắn đầu — xoay nó là xoay cả mảng tóc — và xương collider)
+    this.items = bones.filter(b => b.parent && b.parent.isBone && !/collider/i.test(b.name) && b.children.some(c => c.isBone && !/collider/i.test(c.name))).map(b => ({b, child: b.children.find(c => c.isBone), pos: null, vel: new THREE.Vector3()}));
     Object.assign(this, {stiff, damp, gravity, amount, on: false, w: 0});
     this._a = new THREE.Vector3(); this._t = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._qi = new THREE.Quaternion(); this._m = new THREE.Matrix4();
   }
@@ -72,6 +73,7 @@ class HairSpring {
       const tip = this._t.setFromMatrixPosition(child.matrixWorld);
       if (!it.pos) { it.pos = tip.clone(); continue; }
       const len = root.distanceTo(tip) || 1e-4;
+      if (it.pos.distanceTo(tip) > len * 0.8) { it.pos.copy(tip); it.vel.set(0, 0, 0); }   // nhân vật đổi dáng nhanh: bỏ trễ, không cho tóc văng
       // lò xo về vị trí animation + trọng lực nhẹ
       const f = tip.clone().sub(it.pos).multiplyScalar(this.stiff);
       f.y -= this.gravity * 9.8 * 0.05;
@@ -81,6 +83,8 @@ class HairSpring {
       const d = it.pos.clone().sub(root).normalize(); it.pos.copy(root).addScaledVector(d, len);
       // xoay bone: từ hướng animation (tip-root) sang hướng mô phỏng, theo tỉ lệ amount * w
       const from = tip.clone().sub(root).normalize(), to = d;
+      const ang = from.angleTo(to), MAX = 0.2;   // lệch tối đa ~11°: nhẹ, không overdo
+      if (ang > MAX) { to.lerp(from, 1 - MAX / ang).normalize(); it.pos.copy(root).addScaledVector(to, len); }
       const qw = new THREE.Quaternion().setFromUnitVectors(from, to);
       qw.slerp(new THREE.Quaternion(), 1 - this.amount * this.w);
       // đổi xoay world → local của bone
@@ -111,7 +115,7 @@ export class Studio {
     this.grade = {lift: new THREE.Vector3(), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1), sat: 1};
     this.anim = {cur: null, state: 'none'};
     this.charY = {bin: 0, vy: 0};
-    this._raf = null;
+    this._raf = null; this.aoOn = true;   // AO màn hình (node Ambient Occlusion của HANA) — chỉ giữ nếp gấp thật, mặt phẳng = 1
     addEventListener('resize', () => this.resize());
   }
 
@@ -185,6 +189,17 @@ export class Studio {
     this.clips = new Map(C.animations.map(c => [c.name, c]));
     // INTRO dời cả armature (object-level, vd rig.004 từ sau lưng camera vào chỗ đứng). Clip pose không có track này → khi intro tan,
     // armature bật về vị trí gốc (sát camera). Tách các track đó ra clip "__RIG" giữ nguyên frame cuối suốt phiên.
+    // Mặc định của node trong GLB = dáng lúc export (vd xương tóc Vy lệch hẳn khỏi đầu). Đặt mặc định = frame cuối của intro
+    // cho mọi track intro → thứ gì clip pose không điều khiển (tóc bake, face board…) sẽ giữ đúng dáng cuối intro.
+    for (const cn of [...LINK.INTRO, ...LINK.INTRO_VY]) {
+      const c = typeof cn === 'string' && this.clips.get(cn); if (!c) continue;
+      for (const t of c.tracks) {
+        const m = t.name.match(/^(.*)\.(position|quaternion|scale)$/); if (!m) continue;
+        const o = root.getObjectByName(m[1]); if (!o) continue;
+        const n = t.getValueSize(), v = t.values.slice(t.values.length - n);
+        if (m[2] === 'quaternion') o.quaternion.fromArray(v).normalize(); else o[m[2]].fromArray(v);
+      }
+    }
     this.rigHold = [];
     for (const nmc of ['INTRO', 'INTRO_VY']) {
       const c = this.clips.get(nmc); if (!c) continue;
@@ -216,10 +231,23 @@ export class Studio {
     this.curtain = S.scene; this.scene.add(this.curtain); this.curtain.visible = false;
     this.curtainMats = [];
     const cjobs = [];
-    this.curtain.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material, ex = m.userData || {};
+    this.curtain.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; { const ga = o.geometry.attributes; if (!ga._hana_uv && ga.uv) o.geometry.setAttribute('_hana_uv', ga.uv); } const m = o.material, ex = m.userData || {};
       let p = {}; try { p = JSON.parse(ex.hana_params_json || '{}'); } catch (e) {}
       cjobs.push(Promise.all([getTex('COBAN_pig.webp', true), getTex('COBAN_data.png', false)]).then(([pg, dt]) => { o.material = hanaSurfaceMaterial(p, {pig: pg || m.map, data: dt, name: 'Curtain'}); o.material.side = THREE.DoubleSide; this.curtainMats.push(o.material); })); });
     await Promise.all(cjobs);
+    // phông + sàn cho chế độ rèm: gradient theo màu rèm (không để nền đen trống)
+    {
+      this.root.updateMatrixWorld(true); this.curtain.updateMatrixWorld(true);
+      const cb = new THREE.Box3().setFromObject(this.curtain), cc = cb.getCenter(new THREE.Vector3());
+      const fy = this.chars.bin ? new THREE.Box3().setFromObject(this.chars.bin.root).min.y : cb.min.y;
+      const mk = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+      this._pbTex = {bg: mk(), fl: mk()};
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), new THREE.MeshBasicMaterial({map: this._pbTex.bg, toneMapped: false}));
+      bg.position.set(cc.x, fy + 6, cb.min.z - 0.4);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshBasicMaterial({map: this._pbTex.fl, toneMapped: false}));
+      fl.rotation.x = -Math.PI / 2; fl.position.set(cc.x, fy - 0.005, cb.min.z + 4.6);
+      this.pbSet = new THREE.Group(); this.pbSet.add(bg, fl); this.pbSet.visible = false; this.scene.add(this.pbSet);
+    }
     this._shRT = new THREE.WebGLRenderTarget(2048, 2048, {depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType)});
     this._shCam = new THREE.PerspectiveCamera(18, 1, 2, 20);
     this._depthMat = new THREE.MeshDepthMaterial({side: THREE.DoubleSide});
@@ -267,7 +295,7 @@ export class Studio {
       this._aoB && this._aoB.dispose(); this._aoB = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType});
       this._blurMat = this._blurMat || new THREE.ShaderMaterial({uniforms: {tA: {value: null}, tD: {value: null}, uTx: {value: new THREE.Vector2()}},
         vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
-        fragmentShader: 'uniform sampler2D tA,tD;uniform vec2 uTx;varying vec2 vUv;void main(){float d0=texture2D(tD,vUv).r;float s=0.0,w=0.0;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 o=vec2(i,j)*uTx;float d=texture2D(tD,vUv+o).r;float k=exp(-abs(d-d0)*4000.0);s+=texture2D(tA,vUv+o).r*k;w+=k;}gl_FragColor=vec4(vec3(s/max(w,1e-4)),1.0);}',
+        fragmentShader: 'uniform sampler2D tA,tD;uniform vec2 uTx;varying vec2 vUv;void main(){float d0=texture2D(tD,vUv).r;float s=0.0,w=0.0;for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){vec2 o=vec2(i,j)*uTx*1.5;float d=texture2D(tD,vUv+o).r;float k=exp(-abs(d-d0)*4000.0);s+=texture2D(tA,vUv+o).r*k;w+=k;}float o=1.0-s/max(w,1e-4);o=smoothstep(0.14,0.7,o);gl_FragColor=vec4(vec3(1.0-o),1.0);}',
         depthTest: false, depthWrite: false});
       this._aoMat = this._aoMat || new THREE.ShaderMaterial({uniforms: {tN: {value: null}, tD: {value: null}, uP: {value: new THREE.Matrix4()}, uPi: {value: new THREE.Matrix4()}, uR: {value: 0.35}},
         vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
@@ -286,7 +314,7 @@ export class Studio {
       this._aoCam = this._aoCam || new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this._nMat = this._nMat || new THREE.MeshNormalMaterial({side: THREE.DoubleSide});
     }
-    const hide = [this.paper, this.curtain].filter(Boolean), vis = hide.map(o => o.visible);
+    const hide = [this.paper, this.curtain, this.pbSet].filter(Boolean), vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
     const ov = this.scene.overrideMaterial; this.scene.overrideMaterial = this._nMat;
     const bg = R.getClearColor(new THREE.Color()), ba = R.getClearAlpha(); R.setClearColor(0x8080ff, 1);
@@ -299,7 +327,7 @@ export class Studio {
     SU.uAOTex.value = this._aoB.texture; SU.uAOOn.value = this.aoOn ? 1 : 0; SU.uRes.value.set(w || sz.x, h || sz.y);
   }
   _renderShadow() {
-    const R = this.renderer, hide = [this.paper, this.curtain].filter(Boolean), vis = hide.map(o => o.visible);
+    const R = this.renderer, hide = [this.paper, this.curtain, this.pbSet].filter(Boolean), vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
     this._shCam.updateMatrixWorld(true); SU.uShMat.value.multiplyMatrices(this._shCam.projectionMatrix, this._shCam.matrixWorldInverse);
     const ov = this.scene.overrideMaterial; this.scene.overrideMaterial = this._depthMat;
@@ -317,7 +345,7 @@ export class Studio {
     }
     // một mình: dời nhân vật vào giữa khung
     const solo = list.length === 1 ? list[0] : null;
-    for (const k in this.chars) { const r = this.chars[k].root; r.userData.x0 ??= r.position.x; r.position.x = r.userData.x0 + (solo === k ? (k === 'bin' ? 0.42 : -0.46) : 0); }
+    for (const k in this.chars) { const r = this.chars[k].root; r.userData.x0 ??= r.position.x; r.position.x = r.userData.x0 + (solo === k ? (k === 'bin' ? 0.277 : -0.285) : 0); }
   }
   setCharDrop(k01) {   // 0 = đứng đúng chỗ, 1 = chìm hẳn dưới khung (đổi map tạm: kéo position)
     for (const k in this.chars) { const c = this.chars[k]; c.root.position.y = c.y0 - ease(Math.min(1, Math.max(0, k01))) * 1.6; }
@@ -327,16 +355,22 @@ export class Studio {
   setMode(mode, {map = 'woodland', curtain = 'cream'} = {}) {
     this.mode = mode;
     const pb = mode === 'photobooth';
-    this.curtain.visible = pb; if (this.paper) this.paper.visible = !pb;
+    this.curtain.visible = pb; if (this.paper) this.paper.visible = !pb; if (this.pbSet) this.pbSet.visible = pb;
     if (pb) this.setCurtain(curtain);
     this._applyLights(pb ? {pos: [1.6, 1.3, 4.4], col: [1.0, 0.85, 0.7], k: 0.3} : MAPS[map].fill);
-    this.setGrade(pb ? {lift: [0.008, 0.004, 0.004], gamma: [1, 1.01, 1.02], gain: [1.04, 1.0, 0.96], sat: 1.04, rim: [1, 0.86, 0.72], rimK: 1.0} : MAPS[map].grade);
+    this.setGrade(pb ? {lift: [0.008, 0.004, 0.004], gamma: [1, 1.01, 1.02], gain: [0.96, 0.92, 0.86], sat: 1.04, rim: [1, 0.86, 0.72], rimK: 1.0} : MAPS[map].grade);
     this.map = map;
   }
   setCurtain(id) {
     const c = CURTAINS.find(x => x.id === id) || CURTAINS[0];
-    for (const m of this.curtainMats) m.uniforms.uPal.value.set(c.pal[0], c.pal[1], c.pal[2]);
+    for (const m of this.curtainMats) { m.uniforms.uPalOn.value = 1; m.uniforms.uPalC.value.set(c.col); }   // Color.set(hex) → linear
     this.curtainId = c.id;
+    if (this._pbTex) {
+      const col = new THREE.Color(c.col), hex = k => '#' + col.clone().multiplyScalar(k).getHexString();
+      const paint = (t, f) => { const g = t.image.getContext('2d'); f(g); t.needsUpdate = true; };
+      paint(this._pbTex.bg, g => { const r = g.createRadialGradient(128, 150, 10, 128, 150, 180); r.addColorStop(0, hex(0.42)); r.addColorStop(1, hex(0.08)); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+      paint(this._pbTex.fl, g => { const r = g.createRadialGradient(128, 128, 6, 128, 128, 128); r.addColorStop(0, hex(0.55)); r.addColorStop(0.55, hex(0.22)); r.addColorStop(1, hex(0.05)); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+    }
   }
   setGrade(g) {
     // grade nhân vật cho khớp nền (lift / gamma / gain + bão hoà + màu rim) — thực hiện ở pass cuối chỉ cho lớp nhân vật
