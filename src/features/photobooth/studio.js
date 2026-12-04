@@ -202,6 +202,7 @@ export class Studio {
         if (m[2] === 'quaternion') o.quaternion.fromArray(v).normalize(); else o[m[2]].fromArray(v);
       }
     }
+    this._setupFace(root);
     this.rigHold = [];
     for (const nmc of ['INTRO', 'INTRO_VY']) {
       const c = this.clips.get(nmc); if (!c) continue;
@@ -256,7 +257,8 @@ export class Studio {
     this._applyLights(MAPS.woodland.fill);
     this.setChars(['bin', 'vy']);
     // hậu kỳ dùng chung cho cả khung (nền video + nhân vật): glare / bloom nhẹ
-    this.composer = new EffectComposer(this.renderer);
+    // render target có MSAA 4x: vẽ qua composer thì antialias của canvas không còn tác dụng → viền tóc, viền lông, mép rèm bị răng cưa
+    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4}));
     this.composer.addPass(new RenderPass(this.scene, this.cam));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.45, 0.93);
     this.composer.addPass(this.bloom);
@@ -426,7 +428,7 @@ export class Studio {
     const prev = this.anim.cur ? this.anim.cur.acts : [];
     const first = !this.anim.cur || this.anim.cur.name === 'INTRO';
     const T1 = fast ? 0.14 : first ? 0.38 : 0.22, T2 = fast ? 0.16 : 0.26;
-    for (const a of next) { a.reset(); const lp = /blink/i.test(a.getClip().name); a.setLoop(lp ? THREE.LoopRepeat : THREE.LoopOnce, lp ? Infinity : 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(first ? 1 : 0); a.setEffectiveWeight(1); a.play(); }
+    for (const a of next) { a.reset(); const lp = false; a.setLoop(lp ? THREE.LoopRepeat : THREE.LoopOnce, lp ? Infinity : 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(first ? 1 : 0); a.setEffectiveWeight(1); a.play(); }
     for (const a of prev) if (!next.includes(a) && !/__RIG$/.test(a.getClip().name)) a.fadeOut(T1);
     for (const a of next) a.fadeIn(T1);
     if (!first) {
@@ -506,11 +508,95 @@ export class Studio {
     this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
   }
   setView(fov) { this.view.fov = fov; }
+  // ------------------------------------------------------------------ mặt: chớp mắt · mắt nhìn mục tiêu · chân mày LazyRig
+  // Trong Blender các phần này chạy bằng driver/constraint/modifier thứ hai — glTF không mang theo, nên dựng lại ở đây:
+  //  · shape key "Blink" = vị trí X của control Blink trên FaceBoard (0..1) — kèm chớp mắt ngẫu nhiên như người thật
+  //  · mắt (Sphere*) xoay theo LazyRig_EyeTarget / LazyRig_EyeTarget_rig (đang được các action gọi theo dáng)
+  //  · chân mày (Retopo_DATA*, lazyrig_browB) skin lại vào xương LZB_* của BrowRig để các action chân mày chạy được
+  _setupFace(root) {
+    root.updateMatrixWorld(true);
+    const W = o => o.getWorldPosition(new THREE.Vector3());
+    const heads = []; root.traverse(o => { if (/^c_headx/.test(o.name)) heads.push(o); });
+    const ctrls = []; root.traverse(o => { if (/^Blink(_\d+)?$/.test(o.name) && !o.isMesh) ctrls.push(o); });
+    const near = (list, p) => list.reduce((b, x) => (!b || W(x).distanceTo(p) < W(b).distanceTo(p) ? x : b), null);
+    const F = this.face = {chars: []};
+    for (const c of ctrls) F.chars.push({ctrl: c, meshes: [], next: 1 + Math.random() * 2, t0: -9, dbl: false});
+    root.traverse(o => {
+      if (!o.isMesh || !o.morphTargetDictionary || o.morphTargetDictionary.Blink === undefined) return;
+      const k = o.morphTargetDictionary.Blink; o.morphTargetInfluences[k] = 0;   // mặc định trong GLB = 1 (nhắm) vì driver không xuất
+      const ch = F.chars.length ? F.chars.reduce((b, x) => (W(x.ctrl).distanceTo(W(o)) < W(b.ctrl).distanceTo(W(o)) ? x : b)) : null;
+      if (ch) ch.meshes.push([o, k]);
+    });
+    // mắt nhìn mục tiêu
+    const targets = ['LazyRig_EyeTarget', 'LazyRig_EyeTarget_rig'].map(n => root.getObjectByName(n)).filter(Boolean);
+    F.eyes = [];
+    root.traverse(o => {
+      if (!o.isMesh || !o.userData || !o.userData.lazyrig_orig || !targets.length || !o.parent) return;
+      const tg = near(targets, W(o));
+      const pq = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const rest = W(tg).sub(W(o)).applyQuaternion(pq).normalize();
+      F.eyes.push({o, tg, rest, q0: o.quaternion.clone()});
+    });
+    // chân mày: skin lại vào xương LZB của BrowRig gần nhất
+    const rigs = []; root.traverse(o => { if (o.userData && o.userData.lazyrig_role === 'brow_rig') rigs.push(o); });
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.userData.lazyrig_browB || !/^Retopo_DATA/.test(o.name) || !rigs.length) return;
+      try {
+        const box = new THREE.Box3().setFromObject(o), cen = box.getCenter(new THREE.Vector3());
+        const rig = near(rigs, cen), bones = []; rig.traverse(b => { if (b.isBone && /^LZB_/.test(b.name)) bones.push(b); });
+        if (!bones.length) return;
+        o.skeleton.update();
+        const g = o.geometry.clone(), n = g.attributes.position.count, inv = o.matrixWorld.clone().invert();
+        const pos = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = new THREE.Vector3();
+        const bp = bones.map(W);
+        for (let i = 0; i < n; i++) {
+          o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld);
+          const d = bp.map((p, k) => [p.distanceToSquared(v) + 1e-8, k]).sort((a, b) => a[0] - b[0]).slice(0, 2);
+          const w0 = 1 / d[0][0], w1 = d[1] ? 1 / d[1][0] : 0, s = w0 + w1;
+          si[i * 4] = d[0][1]; sw[i * 4] = w0 / s; if (d[1]) { si[i * 4 + 1] = d[1][1]; sw[i * 4 + 1] = w1 / s; }
+          v.applyMatrix4(inv); pos.set([v.x, v.y, v.z], i * 3);
+        }
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+        g.morphAttributes = {}; g.computeVertexNormals(); g.computeBoundingSphere();
+        o.geometry = g;
+        const sk = new THREE.Skeleton(bones); sk.calculateInverses();
+        o.bind(sk, o.matrixWorld.clone());
+      } catch (e) { console.warn('[studio] brow', o.name, e); }
+    });
+  }
+  _updateFace(dt) {
+    const F = this.face; if (!F) return; const t = this._ft = (this._ft || 0) + dt;
+    for (const c of F.chars) {
+      // chớp ngẫu nhiên: 2–5.5 s một lần, ~0.16 s, đôi khi chớp đôi
+      if (t >= c.next) { c.t0 = t; c.dbl = Math.random() < 0.18; c.next = t + 2 + Math.random() * 3.5; }
+      const blinkAt = x => { const k = (t - x) / 0.16; return k < 0 || k > 1 ? 0 : k < 0.4 ? k / 0.4 : k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45; };
+      const r = Math.max(blinkAt(c.t0), c.dbl ? blinkAt(c.t0 + 0.24) : 0);
+      const w = Math.min(1, Math.max(r, THREE.MathUtils.clamp(c.ctrl.position.x, 0, 1)));
+      for (const [m, k] of c.meshes) m.morphTargetInfluences[k] = Math.max(w, m.userData._blA || 0);
+    }
+    const pq = new THREE.Quaternion(), d = new THREE.Vector3(), q = new THREE.Quaternion(), wp = new THREE.Vector3();
+    for (const e of F.eyes) {
+      e.o.parent.getWorldQuaternion(pq).invert();
+      d.copy(e.tg.getWorldPosition(wp)).sub(e.o.getWorldPosition(new THREE.Vector3())).applyQuaternion(pq).normalize();
+      q.setFromUnitVectors(e.rest, d); const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+      if (ang > 0.6) q.slerp(new THREE.Quaternion(), 1 - 0.6 / ang);
+      e.o.quaternion.copy(q).multiply(e.q0);
+    }
+  }
+  _faceBeforeMixer() {   // trọng số Blink do action đặt (nếu có) ghi nhận riêng, không cộng dồn với chớp ngẫu nhiên
+    const F = this.face; if (!F) return;
+    for (const c of F.chars) for (const [m, k] of c.meshes) m.morphTargetInfluences[k] = 0;
+  }
+  _faceAfterMixer() {
+    const F = this.face; if (!F) return;
+    for (const c of F.chars) for (const [m, k] of c.meshes) m.userData._blA = m.morphTargetInfluences[k];
+  }
+
   frame(dt, t) {
     dt *= window.__pbTimeScale || 1;
     SU.uTime.value = t;
-    this.mixer.update(dt); this.paperMix.update(dt);
-    this.root.updateMatrixWorld(true);
+    this._faceBeforeMixer(); this.mixer.update(dt); this._faceAfterMixer(); this.paperMix.update(dt);
+    this.root.updateMatrixWorld(true); this._updateFace(dt); this.root.updateMatrixWorld(true);
     // physic tóc tắt: tóc chạy theo key animation (người dùng tự key)
     this._renderShadow(); this._renderAO();
     const ae = this.anim.cur && this.anim.cur.acts.some(a => /vy_exp/.test(a.getClip().name));
