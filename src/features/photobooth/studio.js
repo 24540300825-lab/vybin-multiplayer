@@ -204,6 +204,14 @@ export class Studio {
       }
     }
     this._setupFace(root);
+    // trái tim (HEART_CP_3 / Heart_PTB_Vy_3): luôn hiện trước tay, không bị lồng vào — vẽ sau cùng trên nền depth đã xoá (chỉ lượt vẽ chính)
+    root.traverse(o => {
+      if (!o.isMesh || !(/^Cube_Material_0/.test(o.name) || /heart/i.test(o.name) || (o.parent && /heart|Cube_Material_0/i.test(o.parent.name)))) return;
+      o.renderOrder = 1e6; const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { m.transparent = true; m.depthWrite = true; });
+      const prev = o.onBeforeRender;
+      o.onBeforeRender = (r, sc, cam, ...a) => { if (prev) prev.call(o, r, sc, cam, ...a); if (cam === this.cam && this._hClr !== r.info.render.frame) { this._hClr = r.info.render.frame; r.clearDepth(); } };
+    });
     this.rigHold = [];
     for (const nmc of ['INTRO', 'INTRO_VY']) {
       const c = this.clips.get(nmc); if (!c) continue;
@@ -573,6 +581,12 @@ export class Studio {
       const drv = THREE.MathUtils.clamp(c.ctrl.position.getComponent(c.axis), 0, 1);   // p0 (custom prop "Blink" của Key) = 0
       for (const [m, k] of c.meshes) m.morphTargetInfluences[k] = Math.min(1, Math.max(r, drv, m.userData._blA || 0));
     }
+    // 2 mắt chạy chung shape key (Blink, Key 1…): action có thể chỉ key 1 bên (BIN_CP_6_SphereKeys) → đồng bộ theo giá trị lớn hơn
+    for (const g of F.eyes) {
+      const ms = []; for (const e of g.eyes) e.o.traverse(m => { if (m.isMesh && m.morphTargetInfluences) ms.push(m); });
+      if (ms.length < 2) continue; const n = Math.min(...ms.map(m => m.morphTargetInfluences.length));
+      for (let k = 0; k < n; k++) { let v = 0; for (const m of ms) v = Math.max(v, m.morphTargetInfluences[k]); for (const m of ms) m.morphTargetInfluences[k] = v; }
+    }
     const T = new THREE.Vector3(), M = new THREE.Vector3(), P = new THREE.Vector3(), A = new THREE.Vector3(), pq = new THREE.Quaternion(), wq = new THREE.Quaternion(), d0 = new THREE.Vector3(), q = new THREE.Quaternion();
     for (const g of F.eyes) {
       g.tg.getWorldPosition(T); M.set(0, 0, 0);
@@ -601,8 +615,12 @@ export class Studio {
   frame(dt, t) {
     dt *= window.__pbTimeScale || 1;
     SU.uTime.value = t;
-    this._faceBeforeMixer(); this.mixer.update(dt); this._faceAfterMixer(); this.paperMix.update(dt);
-    this.root.updateMatrixWorld(true); this._updateFace(dt); this.root.updateMatrixWorld(true);
+    // nhân vật chuyển động 24 fps (giật khung như hoạt hình); giấy cuộn, video, hậu kỳ vẫn chạy theo khung hình màn hình
+    this._acc = (this._acc || 0) + dt; let cdt = 0;
+    if (this._acc >= 1 / 24) { cdt = Math.floor(this._acc * 24) / 24; this._acc -= cdt; }
+    if (cdt > 0) { this._faceBeforeMixer(); this.mixer.update(cdt); this._faceAfterMixer(); }
+    this.paperMix.update(dt);
+    this.root.updateMatrixWorld(true); if (cdt > 0) { this._updateFace(cdt); this.root.updateMatrixWorld(true); }
     // physic tóc tắt: tóc chạy theo key animation (người dùng tự key)
     this._renderShadow(); this._renderAO();
     const ae = this.anim.cur && this.anim.cur.acts.some(a => /vy_exp/.test(a.getClip().name));

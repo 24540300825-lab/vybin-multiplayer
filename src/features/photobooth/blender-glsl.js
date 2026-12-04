@@ -64,10 +64,24 @@ float bPerlin( vec3 p ) {
   float x1 = 1.0 - u, y1 = 1.0 - v, z1 = 1.0 - w;
   return z1 * ( y1 * ( v0 * x1 + v1 * u ) + v * ( v2 * x1 + v3 * u ) ) + w * ( y1 * ( v4 * x1 + v5 * u ) + v * ( v6 * x1 + v7 * u ) );
 }
-// Perlin của Blender được tính sẵn 1 lần vào texture 3D (chu kỳ 32 ô, 4 mẫu/ô, half-float) → mỗi octave = 1 lần đọc texture
-// thay cho 8 lần hash lookup3 (~400 phép tính). Hàm gốc bPerlin giữ lại để sinh texture.
+// Perlin của Blender, đúng công thức (fade + gradient) — chỉ thay hash lookup3 bằng bảng gradient tính sẵn (texture 32³, tuần hoàn 32 ô)
+// → mỗi octave 8 lần texelFetch thay cho 8 lần hash (~400 phép tính). Không nội suy giá trị nên không có sọc.
 uniform highp sampler3D uNoise3D;
-float bSnoise( vec3 p ) { return ( texture( uNoise3D, ( p * 4.0 + 0.5 ) / 128.0 ).r * 2.0 - 1.0 ) * 0.9820; }
+vec3 bGT( ivec3 i ) { return round( texelFetch( uNoise3D, i & 31, 0 ).xyz * 2.0 - 1.0 ); }
+float bSnoise( vec3 p ) {
+  vec3 fl = floor( p ), f = p - fl; ivec3 i = ivec3( fl );
+  float u = bFade( f.x ), v = bFade( f.y ), w = bFade( f.z );
+  float v0 = dot( bGT( i ), f ), v1 = dot( bGT( i + ivec3( 1, 0, 0 ) ), f - vec3( 1.0, 0.0, 0.0 ) );
+  float v2 = dot( bGT( i + ivec3( 0, 1, 0 ) ), f - vec3( 0.0, 1.0, 0.0 ) ), v3 = dot( bGT( i + ivec3( 1, 1, 0 ) ), f - vec3( 1.0, 1.0, 0.0 ) );
+  float v4 = dot( bGT( i + ivec3( 0, 0, 1 ) ), f - vec3( 0.0, 0.0, 1.0 ) ), v5 = dot( bGT( i + ivec3( 1, 0, 1 ) ), f - vec3( 1.0, 0.0, 1.0 ) );
+  float v6 = dot( bGT( i + ivec3( 0, 1, 1 ) ), f - vec3( 0.0, 1.0, 1.0 ) ), v7 = dot( bGT( i + ivec3( 1, 1, 1 ) ), f - vec3( 1.0 ) );
+  float x1 = 1.0 - u, y1 = 1.0 - v, z1 = 1.0 - w;
+  return ( z1 * ( y1 * ( v0 * x1 + v1 * u ) + v * ( v2 * x1 + v3 * u ) ) + w * ( y1 * ( v4 * x1 + v5 * u ) + v * ( v6 * x1 + v7 * u ) ) ) * 0.9820;
+}
+// gradient của bGrad(h) dưới dạng vector: bGrad(h, x, y, z) = dot( bGradV(h), (x, y, z) )
+vec3 bGradV( uint h ) { h &= 15u; vec3 g = vec3( 0.0 );
+  int ui = h < 8u ? 0 : 1; int vi = h < 4u ? 1 : ( ( h == 12u || h == 14u ) ? 0 : 2 );
+  g[ ui ] += ( h & 1u ) != 0u ? -1.0 : 1.0; g[ vi ] += ( h & 2u ) != 0u ? -1.0 : 1.0; return g; }
 float bSnoiseExact( vec3 p ) { float r = bPerlin( p ) * 0.9820; return ( isinf( r ) || isnan( r ) ) ? 0.0 : r; }
 float bPerlinP( vec3 p ) {   // bPerlin tuần hoàn 32 ô (chỉ dùng để sinh texture)
   vec3 fl = floor( p ); vec3 f = p - fl; ivec3 i = ivec3( fl );

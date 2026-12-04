@@ -6,7 +6,7 @@ import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawCover, jpegToPdf} from './p
 
 // TẠM THỜI (giai đoạn test): Concept BG luôn có cả Bin + Vy; nếu người kia không online thì bot tự đồng ý dáng đôi
 const TEST_DUO = false;   // (đã thay bằng: chọn Cặp đôi khi người kia offline → tự có nhân vật kia + bot)
-const SHOTS = 6, COUNT = /[?&]pbfast/.test(location.search) ? 1 : 10, INVITE_MS = 20000;
+const SHOTS = 6, COUNT = /[?&]pbfast/.test(location.search) ? 1 : 5, INVITE_MS = 20000;
 const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Emerald arch'}, {id: 'ginger', name: 'Gingerbread room'}, {id: 'winter', name: 'Winter lounge'}];
 const CURT = [['cream', '#efe2c8', 'Kem sữa'], ['blush', '#f2c9c4', 'Hồng phấn'], ['lavender', '#cdbfe0', 'Oải hương'], ['gold', '#e6c179', 'Vàng mật'], ['rose', '#e59a9a', 'Hồng đào'], ['emerald', '#3f7d62', 'Lục bảo'], ['navy', '#2c3a64', 'Xanh đêm'], ['red', '#a8242c', 'Đỏ nhung']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
@@ -171,7 +171,8 @@ export default {
       studio.setChars([]);
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
       if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); }
-      if (concept) { await studio.playBackground(cfg.map, {unroll: first}); await wait(1000); }
+      studio.setView(studio.fovFor(innerWidth / innerHeight));   // intro: khung đầy đủ, chưa ngắm theo ô
+      if (concept) { await studio.playBackground(cfg.map, {unroll: true}); await wait(1000); }
       else await wait(500);
       studio.setChars(who); studio.setCharDrop(0);
       await studio.playIntro();
@@ -282,7 +283,7 @@ export default {
       const W = concept ? CARD.w * 2 : fr.w, H = concept ? CARD.h * 2 : fr.h;
       const out = document.createElement('canvas'); out.width = W; out.height = H;
       const P = el('div', 'glass pick fade', `<button class="x" title="Rời booth">✕</button><div class="prev"></div><div class="col">
-        <h1 class="serif" style="font-size:20px;margin:0">Chọn ảnh</h1><div style="font-size:12px;opacity:.65;margin-top:4px">Chọn ô, rồi chạm ảnh để đặt vào ô đó</div>
+        <h1 class="serif" style="font-size:20px;margin:0">Chọn ảnh</h1><div style="font-size:13px;color:#f3e6d2;margin-top:4px">Chọn ô, rồi chạm ảnh để đặt vào ô đó</div>
         <div class="lbl">Ô trong khung</div><div class="slots"></div>
         <div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div>
         <div class="lbl">Bộ lọc</div><div class="seg" style="flex-wrap:wrap;border-radius:18px">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div>
@@ -330,6 +331,5 @@ export default {
     const prev = window.__vySpot;
     window.__vySpot = (id, d) => { if (id === 'photobooth' || id === 'PIN_photobooth') { setTimeout(openBooth, 700); return true; } return prev ? prev(id, d) : false; };
     window.__vyPhotobooth = {open: openBooth, close: closeBooth};
-    if (/[?&]pbtest\b/.test(location.search)) setTimeout(openBooth, 2500);   // link test: mở thẳng booth
   },
 };

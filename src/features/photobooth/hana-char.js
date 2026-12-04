@@ -137,18 +137,51 @@ const VERT = `
 #include <logdepthbuf_pars_vertex>
 #include <clipping_planes_pars_vertex>
 attribute vec2 _hana_uv;
+#ifdef USE_SKINNING
+// Skinning Dual Quaternion = Armature modifier "Preserve Volume" của Blender (bật cho Bin/Vy) — giữ khối tay, chân, vai khi gập
+vec4 dqQ( mat3 m ) {
+  float m11 = m[0][0], m12 = m[1][0], m13 = m[2][0], m21 = m[0][1], m22 = m[1][1], m23 = m[2][1], m31 = m[0][2], m32 = m[1][2], m33 = m[2][2];
+  float tr = m11 + m22 + m33, s;
+  if ( tr > 0.0 ) { s = 0.5 / sqrt( tr + 1.0 ); return vec4( ( m32 - m23 ) * s, ( m13 - m31 ) * s, ( m21 - m12 ) * s, 0.25 / s ); }
+  if ( m11 > m22 && m11 > m33 ) { s = 2.0 * sqrt( 1.0 + m11 - m22 - m33 ); return vec4( 0.25 * s, ( m12 + m21 ) / s, ( m13 + m31 ) / s, ( m32 - m23 ) / s ); }
+  if ( m22 > m33 ) { s = 2.0 * sqrt( 1.0 + m22 - m11 - m33 ); return vec4( ( m12 + m21 ) / s, 0.25 * s, ( m23 + m32 ) / s, ( m13 - m31 ) / s ); }
+  s = 2.0 * sqrt( 1.0 + m33 - m11 - m22 ); return vec4( ( m13 + m31 ) / s, ( m23 + m32 ) / s, 0.25 * s, ( m21 - m12 ) / s );
+}
+void dqBone( mat4 M, out vec4 r, out vec4 d, out mat3 S ) {
+  vec3 sc = vec3( length( M[0].xyz ), length( M[1].xyz ), length( M[2].xyz ) ) + 1e-8;
+  mat3 R = mat3( M[0].xyz / sc.x, M[1].xyz / sc.y, M[2].xyz / sc.z );
+  r = dqQ( R ); vec3 t = M[3].xyz;
+  d = 0.5 * vec4( t * r.w + cross( t, r.xyz ), -dot( t, r.xyz ) );
+  S = transpose( R ) * mat3( M );
+}
+vec3 dqRot( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
+#endif
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
 void main() {
   #include <uv_vertex>
   #include <beginnormal_vertex>
   #include <morphnormal_vertex>
   #include <skinbase_vertex>
-  #include <skinnormal_vertex>
+  #ifdef USE_SKINNING
+  vec4 dR0, dD0, dR1, dD1, dR2, dD2, dR3, dD3; mat3 dS0, dS1, dS2, dS3;
+  dqBone( boneMatX, dR0, dD0, dS0 ); dqBone( boneMatY, dR1, dD1, dS1 ); dqBone( boneMatZ, dR2, dD2, dS2 ); dqBone( boneMatW, dR3, dD3, dS3 );
+  float dw1 = skinWeight.y * ( dot( dR0, dR1 ) < 0.0 ? -1.0 : 1.0 ), dw2 = skinWeight.z * ( dot( dR0, dR2 ) < 0.0 ? -1.0 : 1.0 ), dw3 = skinWeight.w * ( dot( dR0, dR3 ) < 0.0 ? -1.0 : 1.0 );
+  vec4 dBR = dR0 * skinWeight.x + dR1 * dw1 + dR2 * dw2 + dR3 * dw3, dBD = dD0 * skinWeight.x + dD1 * dw1 + dD2 * dw2 + dD3 * dw3;
+  mat3 dBS = dS0 * skinWeight.x + dS1 * skinWeight.y + dS2 * skinWeight.z + dS3 * skinWeight.w;
+  float dLn = max( length( dBR ), 1e-8 ); dBR /= dLn; dBD /= dLn;
+  objectNormal = ( bindMatrixInverse * vec4( dqRot( dBR, ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz ), 0.0 ) ).xyz;
+  #endif
   #include <defaultnormal_vertex>
   #include <begin_vertex>
   vObj = vec3( position.x, -position.z, position.y );       // toạ độ Object của Blender (Z lên) — bám theo bề mặt khi nhân vật cử động
   #include <morphtarget_vertex>
-  #include <skinning_vertex>
+  #ifdef USE_SKINNING
+  {
+    vec3 dp = dBS * ( bindMatrix * vec4( transformed, 1.0 ) ).xyz;
+    dp = dqRot( dBR, dp ) + 2.0 * ( dBR.w * dBD.xyz - dBD.w * dBR.xyz + cross( dBR.xyz, dBD.xyz ) );
+    transformed = ( bindMatrixInverse * vec4( dp, 1.0 ) ).xyz;
+  }
+  #endif
   vObjS = transformed;
   #include <project_vertex>
   #include <logdepthbuf_vertex>
@@ -486,7 +519,8 @@ void main() {
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
   ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
   if ( r.a < 0.5 ) discard;
-  gl_FragColor = vec4( hGrade( max( r.rgb, 0.0 ) ), 1.0 );
+  vec3 rc = max( r.rgb, 0.0 );
+  gl_FragColor = vec4( hGrade( rc ), 1.0 );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -509,13 +543,13 @@ export function graphMaterial(matName, texByImage = {}) {
   return m;
 }
 
-// sinh texture Perlin 3D (128³, R16F) trên GPU bằng chính hàm Perlin của Blender — chạy 1 lần lúc tải
+// bảng gradient Perlin 32³ (hash lookup3 của Blender) sinh trên GPU 1 lần lúc tải
 export function makeNoise3D(renderer) {
-  const N = 128, rt = new THREE.WebGL3DRenderTarget(N, N, N, {type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false});
-  const tx = rt.texture; tx.wrapS = tx.wrapT = tx.wrapR = THREE.RepeatWrapping; tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+  const N = 32, rt = new THREE.WebGL3DRenderTarget(N, N, N, {depthBuffer: false});
+  const tx = rt.texture; tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.generateMipmaps = false;
   const mat = new THREE.ShaderMaterial({uniforms: {uLayer: {value: 0}, uLZ: {value: 0}, uNoise3D: {value: null}},
     vertexShader: 'void main(){ gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
-    fragmentShader: BL_LIB + '\nuniform float uLayer;\nvoid main(){ vec3 p = vec3( floor( gl_FragCoord.xy ), uLayer ) / 4.0; gl_FragColor = vec4( bPerlinP( p ) * 0.5 + 0.5, 0.0, 0.0, 1.0 ); }',
+    fragmentShader: BL_LIB + '\nuniform float uLayer;\nvoid main(){ uvec3 c = uvec3( uint( gl_FragCoord.x ), uint( gl_FragCoord.y ), uint( uLayer ) ); gl_FragColor = vec4( bGradV( bHash3( c.x, c.y, c.z ) ) * 0.5 + 0.5, 1.0 ); }',
     depthTest: false, depthWrite: false});
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));

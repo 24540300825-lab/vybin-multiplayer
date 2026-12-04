@@ -58,8 +58,8 @@ export const CSS = `
 #pbUI{position:fixed;inset:0;z-index:9500;pointer-events:none;font-family:'Nunito Sans',Nunito,system-ui,sans-serif;color:#fbf3e6;--g:#e9c98f;--g2:rgba(233,201,143,.55);--ink:rgba(18,14,22,.55);--bin:#7fb4ff;--vy:#ff8fc0}
 #pbUI *{box-sizing:border-box}
 #pbUI .serif{font-family:'Noto Serif',Georgia,serif;letter-spacing:.06em}
-#pbUI .glass{pointer-events:auto;background:linear-gradient(160deg,rgba(255,250,240,.13),rgba(255,240,220,.05) 60%,rgba(255,230,200,.08));backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
-  border:1px solid rgba(255,236,200,.28);border-radius:22px;box-shadow:0 20px 60px rgba(10,6,14,.45),inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.04);position:relative}
+#pbUI .glass{pointer-events:auto;color:#fff8ee;background:linear-gradient(160deg,rgba(30,20,28,.86),rgba(16,11,18,.82));backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1);
+  border:1px solid rgba(255,236,200,.32);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #pbUI .glass::before{content:'';position:absolute;inset:7px;border-radius:16px;border:1px solid var(--g2);opacity:.35;pointer-events:none}
 #pbUI .glass::after{content:'';position:absolute;left:50%;top:-1px;width:120px;height:2px;translate:-50% 0;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:.9;pointer-events:none}
 #pbUI button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -69,9 +69,9 @@ export const CSS = `
 #pbUI .btn.pri:hover{filter:brightness(1.06);box-shadow:0 0 26px rgba(243,217,166,.7)}
 #pbUI .btn[disabled]{opacity:.4;pointer-events:none}
 #pbUI .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,236,200,.18)}
-#pbUI .seg button{flex:1;padding:8px 14px;border-radius:999px;font-weight:700;opacity:.75;transition:all .25s;white-space:nowrap}
-#pbUI .seg button.on{background:rgba(255,240,215,.92);color:#2a1a10;opacity:1;box-shadow:0 0 16px rgba(233,201,143,.5)}
-#pbUI .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.22em;opacity:.62;margin:16px 2px 8px}
+#pbUI .seg button{flex:1;padding:8px 14px;border-radius:999px;font-weight:700;opacity:.9;transition:all .25s;white-space:nowrap}
+#pbUI .seg button.on{background:rgba(255,240,215,.95);color:#2a1a10;opacity:1;box-shadow:0 0 16px rgba(233,201,143,.5);text-shadow:none}
+#pbUI .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:#e9c98f;margin:16px 2px 8px;font-weight:800}
 #pbUI .fade{animation:pbIn .55s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pbIn{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes pbOut{to{opacity:0;transform:translateY(-10px) scale(.98);filter:blur(6px)}}
@@ -135,25 +135,26 @@ export const CSS = `
 #pbUI .load .bar{width:220px;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 #pbUI .load .bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,var(--g));transition:width .3s}
 /* chọn ảnh */
-#pbUI .pick{position:absolute;inset:3vh 3vw;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:20px}
-#pbUI .pick .prev{display:flex;align-items:center;justify-content:center;min-height:0}
-#pbUI .pick canvas{max-width:100%;max-height:calc(94vh - 40px);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-#pbUI .pick .col{display:flex;flex-direction:column;min-height:0;overflow:auto}
-#pbUI .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#pbUI .thumbs button{position:relative;border-radius:10px;overflow:hidden;border:2px solid transparent;transition:all .2s}
-#pbUI .thumbs button img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
-#pbUI .thumbs button.used{border-color:var(--g)}
-#pbUI .thumbs button em{position:absolute;left:6px;top:4px;font-style:normal;font-weight:800;font-size:12px;background:var(--g);color:#2a1a10;border-radius:999px;padding:0 7px}
+#pbUI .pick{position:absolute;left:3vw;right:3vw;top:3vh;bottom:3vh;display:flex;gap:20px;padding:20px}
+#pbUI .pick .prev{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:14px;padding:12px}
+#pbUI .pick canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#pbUI .pick .col{flex:0 0 360px;width:360px;display:flex;flex-direction:column;min-height:0;overflow:auto;padding-right:4px}
+#pbUI .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pbUI .thumbs button{position:relative;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.15);transition:all .2s;min-width:0;padding:0;background:#000}
+#pbUI .thumbs button img{width:100%;height:72px;display:block;object-fit:cover}
+#pbUI .thumbs button:hover{border-color:#fff}
+#pbUI .thumbs button.used{border-color:var(--g);box-shadow:0 0 12px rgba(233,201,143,.5)}
+#pbUI .thumbs button em{position:absolute;left:5px;top:4px;font-style:normal;font-weight:800;font-size:12px;background:var(--g);color:#2a1a10;border-radius:999px;padding:0 7px;text-shadow:none}
 #pbUI .slots{display:flex;gap:6px;flex-wrap:wrap}
-#pbUI .slots button{padding:6px 10px;border-radius:999px;border:1px dashed rgba(255,236,200,.4);font-size:12px}
-#pbUI .slots button.on{border-style:solid;border-color:var(--g);background:rgba(233,201,143,.18)}
+#pbUI .slots button{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,236,200,.45);font-size:12px;font-weight:700;background:rgba(255,255,255,.06)}
+#pbUI .slots button.on{border-color:var(--g);background:var(--g);color:#2a1a10;text-shadow:none}
 /* lời mời */
 #pbUI .inv{position:absolute;left:50%;top:18px;translate:-50% 0;padding:16px 18px;display:flex;gap:14px;align-items:center;min-width:300px}
 #pbUI .inv .t{height:2px;position:absolute;left:18px;right:18px;bottom:8px;background:rgba(255,255,255,.12);overflow:hidden;border-radius:2px}
 #pbUI .inv .t i{display:block;height:100%;background:var(--g);transform-origin:left;animation:pbT linear both}
 @keyframes pbT{to{transform:scaleX(0)}}
 #pbUI .toast{position:absolute;left:50%;bottom:120px;translate:-50% 0;padding:10px 18px;font-size:13px;font-weight:700}
-@media (max-width:760px){#pbUI .pick{grid-template-columns:1fr;overflow:auto}#pbUI .pick canvas{max-height:56vh}#pbUI .tray{display:none}}
+@media (max-width:900px){#pbUI .pick{flex-direction:column;overflow:auto}#pbUI .pick .col{flex:0 0 auto;width:auto}#pbUI .tray{display:none}}
 #pbVeil{position:fixed;inset:0;z-index:9400;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(30,18,24,.15),rgba(10,6,10,.7));opacity:0;transition:opacity .7s}
 #pbStage{position:fixed;inset:0;z-index:9300;background:#000}
 #pbStage canvas{display:block;width:100%!important;height:100%!important}

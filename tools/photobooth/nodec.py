@@ -143,7 +143,8 @@ class Comp:
             E = {'ADD': '%s+%s' % (a, b), 'SUBTRACT': '%s-%s' % (a, b), 'MULTIPLY': '%s*%s' % (a, b),
                  'DIVIDE': 'bDiv3(%s,%s)' % (a, b), 'CROSS_PRODUCT': 'cross(%s,%s)' % (a, b),
                  'NORMALIZE': 'bNorm(%s)' % a, 'ABSOLUTE': 'abs(%s)' % a, 'MINIMUM': 'min(%s,%s)' % (a, b),
-                 'MAXIMUM': 'max(%s,%s)' % (a, b), 'FLOOR': 'floor(%s)' % a, 'FRACTION': 'fract(%s)' % a}.get(op)
+                 'MAXIMUM': 'max(%s,%s)' % (a, b), 'FLOOR': 'floor(%s)' % a, 'FRACTION': 'fract(%s)' % a,
+                 'REFLECT': 'reflect(%s,bNorm(%s))' % (a, b), 'PROJECT': '(dot(%s,%s)/max(dot(%s,%s),1e-12))*%s' % (a, b, b, b, b), 'SINE': 'sin(%s)' % a, 'COSINE': 'cos(%s)' % a}.get(op)
             if E is None: raise NotImplementedError('vmath ' + op)
             if oid == 'Value': return '0.0', 'f'
             return self.tmp('v', E), 'v'
@@ -177,22 +178,33 @@ class Comp:
         if T == 'ShaderNodeCombineXYZ':
             return self.tmp('v', 'vec3(%s,%s,%s)' % (I('X', 'f'), I('Y', 'f'), I('Z', 'f'))), 'v'
         if T == 'ShaderNodeSeparateColor':
-            c = self.tmp('c', I('Color', 'c'))
-            return '%s.%s' % (c, {'Red': 'r', 'Green': 'g', 'Blue': 'b'}[oid]), 'f'
+            mode = p.get('mode', 'RGB')
+            if mode == 'HSV': c = self.tmp('v', 'bRgb2Hsv((%s).rgb)' % I('Color', 'c'))
+            elif mode == 'HSL': c = self.tmp('v', 'bRgb2Hsl((%s).rgb)' % I('Color', 'c'))
+            else: c = self.tmp('c', I('Color', 'c'))
+            return '%s.%s' % (c, {'Red': 'x' if mode != 'RGB' else 'r', 'Green': 'y' if mode != 'RGB' else 'g', 'Blue': 'z' if mode != 'RGB' else 'b'}[oid]), 'f'
         if T == 'ShaderNodeRGBToBW':
             return self.tmp('f', 'bBW((%s).rgb)' % I('Color', 'c')), 'f'
         if T == 'ShaderNodeTexNoise':
             if p.get('noise_type', 'FBM') != 'FBM' or p.get('noise_dimensions', '3D') != '3D': raise NotImplementedError('noise')
             e = 'bNoiseFac(%s*%s,%s,%s,%s,%s,%s)' % (I('Vector', 'v') if (n['name'], 'Vector') in G['links'] else 'bO', I('Scale', 'f'), I('Detail', 'f'), I('Roughness', 'f'), I('Lacunarity', 'f'), I('Distortion', 'f'), 'true' if p.get('normalize', True) else 'false')
             if oid == 'Fac': return self.tmp('f', e), 'f'
-            raise NotImplementedError('noise color')
+            return self.tmp('c', e.replace('bNoiseFac(', 'bNoiseCol(', 1)), 'c'
         if T == 'ShaderNodeTexVoronoi':
-            if p.get('feature') != 'F1' or p.get('distance') != 'EUCLIDEAN': raise NotImplementedError('voronoi')
+            feat = p.get('feature')
+            if feat not in ('F1', 'SMOOTH_F1', 'DISTANCE_TO_EDGE') or p.get('distance') != 'EUCLIDEAN' or p.get('voronoi_dimensions', '3D') != '3D': raise NotImplementedError('voronoi %s %s %s' % (p.get('feature'), p.get('distance'), p.get('voronoi_dimensions')))
+            dsock = self.sock(n, 'Detail')
+            if dsock and not dsock['linked'] and float(dsock.get('default', 0) or 0) > 0: raise NotImplementedError('voronoi detail')
             key = (n['name'], '_vor')
             if key not in G['memo']:
                 vin = I('Vector', 'v') if (n['name'], 'Vector') in G['links'] else 'bO'
                 self.n += 1; nm = 'vor%d' % self.n
-                self.lines.append('  float %s_d; vec3 %s_c, %s_p; bVoronoiF1(%s*%s,%s,%s_d,%s_c,%s_p);' % (nm, nm, nm, vin, I('Scale', 'f'), I('Randomness', 'f'), nm, nm, nm))
+                if feat == 'DISTANCE_TO_EDGE':
+                    self.lines.append('  float %s_d = bVoronoiEdge(%s*%s,%s); vec3 %s_c = vec3(0.0), %s_p = vec3(0.0);' % (nm, vin, I('Scale', 'f'), I('Randomness', 'f'), nm, nm))
+                elif feat == 'F1':
+                    self.lines.append('  float %s_d; vec3 %s_c, %s_p; bVoronoiF1(%s*%s,%s,%s_d,%s_c,%s_p);' % (nm, nm, nm, vin, I('Scale', 'f'), I('Randomness', 'f'), nm, nm, nm))
+                else:
+                    self.lines.append('  float %s_d; vec3 %s_c, %s_p; bVoronoiSmoothF1(%s*%s,%s,%s,%s_d,%s_c,%s_p);' % (nm, nm, nm, vin, I('Scale', 'f'), I('Smoothness', 'f'), I('Randomness', 'f'), nm, nm, nm))
                 G['memo'][key] = nm
             nm = G['memo'][key]
             if oid == 'Distance': return nm + '_d', 'f'
@@ -233,13 +245,53 @@ class Comp:
                 return self.tmp('v', 'bNorm(%s*%s)' % (Mn, v)), 'v'
             return self.tmp('v', '%s*%s' % (M, v)), 'v'
         if T == 'ShaderNodeBsdfDiffuse':
-            return 'vec4(%s)' % 'bCapture(bN)', 's'   # only ever feeds Shader to RGB
+            nrm = I('Normal', 'v') if (n['name'], 'Normal') in G['links'] else 'bN'
+            c = I('Color', 'c')
+            return self.tmp('s', 'vec4((%s).rgb*bCapture(%s),1.0)' % (c, nrm)), 's'
+        if T == 'ShaderNodeBsdfPrincipled':
+            nrm = I('Normal', 'v') if (n['name'], 'Normal') in G['links'] else 'bN'
+            c = I('Base Color', 'c')
+            return self.tmp('s', 'vec4((%s).rgb*bCapture(%s),1.0)' % (c, nrm)), 's'
+        if T == 'ShaderNodeBsdfTranslucent':
+            nrm = I('Normal', 'v') if (n['name'], 'Normal') in G['links'] else 'bN'
+            c = I('Color', 'c')
+            return self.tmp('s', 'vec4((%s).rgb*bCapture(-(%s)),1.0)' % (c, nrm)), 's'
+        if T == 'ShaderNodeAddShader':
+            a = I('Shader', 's'); b = I('Shader_001', 's')
+            return self.tmp('s', 'vec4((%s).rgb+(%s).rgb,max((%s).a,(%s).a))' % (a, b, a, b)), 's'
+        if T == 'ShaderNodeMapping':
+            vt = p.get('vector_type', 'POINT'); v = I('Vector', 'v'); sc = I('Scale', 'v'); rot = I('Rotation', 'v')
+            loc = I('Location', 'v') if vt in ('POINT',) else 'vec3(0.0)'
+            if vt in ('POINT', 'VECTOR'):
+                return self.tmp('v', 'bEuler(%s)*((%s)*(%s))+%s' % (rot, v, sc, loc)), 'v'
+            if vt == 'TEXTURE':
+                return self.tmp('v', 'bDiv3(transpose(bEuler(%s))*((%s)-(%s)),%s)' % (rot, v, I('Location', 'v'), sc)), 'v'
+            return self.tmp('v', 'bNorm(bEuler(%s)*bDiv3(%s,%s))' % (rot, v, sc)), 'v'
+        if T == 'ShaderNodeHueSaturation':
+            return self.tmp('c', 'bHueSat(%s,%s,%s,%s,%s)' % (I('Hue', 'f'), I('Saturation', 'f'), I('Value', 'f'), I('Fac', 'f'), I('Color', 'c'))), 'c'
+        if T == 'ShaderNodeCombineColor':
+            mode = p.get('mode', 'RGB'); v3 = 'vec3(%s,%s,%s)' % (I('Red', 'f'), I('Green', 'f'), I('Blue', 'f'))
+            if mode == 'HSV': return self.tmp('c', 'vec4(bHsv2Rgb(%s),1.0)' % v3), 'c'
+            if mode == 'HSL': return self.tmp('c', 'vec4(bHsl2Rgb(%s),1.0)' % v3), 'c'
+            return self.tmp('c', 'vec4(%s,1.0)' % v3), 'c'
+        if T == 'ShaderNodeLayerWeight':
+            nrm = I('Normal', 'v') if (n['name'], 'Normal') in G['links'] else 'bN'
+            key = (n['name'], '_lw')
+            if oid == 'Facing': return self.tmp('f', 'bLayerFacing(%s,%s)' % (I('Blend', 'f'), nrm)), 'f'
+            return self.tmp('f', 'bLayerFresnel(%s,%s)' % (I('Blend', 'f'), nrm)), 'f'
+        if T == 'ShaderNodeCameraData':
+            return {'View Vector': ('normalize(bCam)', 'v'), 'View Z Depth': ('(-bCam.z)', 'f'), 'View Distance': ('length(bCam)', 'f')}[oid]
+        if T == 'ShaderNodeBump':
+            nrm = I('Normal', 'v') if (n['name'], 'Normal') in G['links'] else 'bN'
+            h = self.tmp('f', I('Height', 'f'))
+            return self.tmp('v', 'bBump(%s,%s,%s,%s,%s)' % (I('Strength', 'f'), I('Distance', 'f'), h, nrm, 'true' if p.get('invert') else 'false')), 'v'
         if T == 'ShaderNodeShaderToRGB':
             s = I('Shader', 's')
             if oid == 'Color': return self.tmp('c', 'vec4(vec3((%s).x),1.0)' % s), 'c'
             return '1.0', 'f'
         if T == 'ShaderNodeAmbientOcclusion':
-            return ('1.0', 'f') if oid == 'AO' else (I('Color', 'c'), 'c')
+            if oid == 'AO': return 'bAO()', 'f'
+            return self.tmp('c', '(%s)*bAO()' % I('Color', 'c')), 'c'
         if T == 'ShaderNodeEmission':
             c = I('Color', 'c'); s = I('Strength', 'f')
             return self.tmp('s', 'vec4((%s).rgb*%s,1.0)' % (c, s)), 's'
@@ -285,3 +337,51 @@ if __name__ == '__main__':
         out[m] = {'glsl': src, 'images': sorted(c.used_imgs)}
         print(m, len(src), 'chars', src.count('\n'), 'lines', sorted(c.used_imgs))
     json.dump(out, open(sys.argv[2], 'w'))
+
+
+# ---------------------------------------------------------------------------------------------- grouped build
+def build_all(rep, mats, images):
+    """One shared GLSL function per (group, output socket); per material: a short prelude (linked inputs, e.g. textures)
+    + a vec4 value per group input (uniform array)."""
+    groups = {}; out = {}
+    for m in mats:
+        t = rep['materials'][m]['tree']
+        outn = next(n for n in t['nodes'] if n['type'] == 'ShaderNodeOutputMaterial' and n['props'].get('is_active_output', True))
+        lk = next((l for l in t['links'] if l['to'] == outn['name'] and l['to_socket'] == 'Surface'), None)
+        gn = next((n for n in t['nodes'] if lk and n['name'] == lk['from'] and n['type'] == 'ShaderNodeGroup'), None)
+        if gn is None:
+            c = Comp(rep, images); src = c.compile(m)
+            out[m] = {'inline': src.replace('bl_' + sid(m), 'BLFN'), 'images': sorted(c.used_imgs)}
+            continue
+        sub = rep['groups'][gn['group']]
+        ins = [it for it in sub['interface'] if it['in_out'] == 'INPUT']
+        TT = {'NodeSocketFloat': 'f', 'NodeSocketVector': 'v', 'NodeSocketColor': 'c', 'NodeSocketShader': 's'}
+        key = sid(gn['group']) + '__' + sid(lk['from_socket'])
+        if key not in groups:
+            c = Comp(rep, images)
+            gin = {}
+            for k, it in enumerate(ins):
+                st = TT.get(it['socket_type'], 'f')
+                gin[it['id']] = ({'f': 'bGI[%d].x' % k, 'v': 'bGI[%d].xyz' % k, 'c': 'bGI[%d]' % k, 's': 'vec4(0.0)'}[st], st)
+            G = c.graph(sub, gin, 'g_')
+            go = next(x for x in sub['nodes'] if x['type'] == 'NodeGroupOutput')
+            e = c.inp(G, go['name'], lk['from_socket'], 's')
+            groups[key] = {'src': 'vec4 BLG_%s() {\n%s\n  return %s;\n}\n' % (key, '\n'.join(c.lines), e), 'n': len(ins), 'images': sorted(c.used_imgs)}
+        # prelude: linked inputs
+        c = Comp(rep, images); G = c.graph(t, {}, 'm_')
+        vals = []; pre = []
+        for k, it in enumerate(ins):
+            st = TT.get(it['socket_type'], 'f')
+            if (gn['name'], it['id']) in G['links'] and st != 's':
+                e = c.inp(G, gn['name'], it['id'], st)
+                pre.append('  bGI[%d] = %s;' % (k, {'f': 'vec4(%s)' % e, 'v': 'vec4(%s,0.0)' % e, 'c': e}[st]))
+                vals.append([0, 0, 0, 0])
+            else:
+                s = c.sock(gn, it['id'])
+                d = s.get('default') if s else it.get('default_value', 0.0)
+                if isinstance(d, bool): d = 1.0 if d else 0.0
+                if isinstance(d, (list, tuple)): v = list(d) + [0.0] * (4 - len(d))
+                else: v = [float(d or 0.0)] * 3 + [0.0]
+                vals.append([round(float(x), 7) for x in v[:4]])
+        out[m] = {'group': key, 'prelude': '\n'.join(c.lines + pre), 'values': vals, 'images': sorted(c.used_imgs | set(map(tuple, groups[key]['images'])))}
+    return groups, out
