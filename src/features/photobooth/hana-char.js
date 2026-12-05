@@ -145,11 +145,30 @@ attribute vec2 _hana_uv;
 // Skinning Dual Quaternion = Armature modifier "Preserve Volume" của Blender. Mỗi xương: DQ phần cứng + ma trận scale quanh đầu xương
 // (đúng mat4_to_dquat của Blender, tính trên CPU → uDQTex: 6 texel/xương: quat, dual, 3 hàng scale, cờ scale)
 uniform highp sampler2D uDQTex;
+// trọng số đầy đủ từ .blend (tới 16 influence/đỉnh — glTF chỉ giữ 4, cape/cổ áo lông bị răng cưa khi gập)
+#if HANA_SKIN_K > 1
+attribute vec4 skinIndex1, skinWeight1;
+#endif
+#if HANA_SKIN_K > 2
+attribute vec4 skinIndex2, skinWeight2;
+#endif
+#if HANA_SKIN_K > 3
+attribute vec4 skinIndex3, skinWeight3;
+#endif
 void dqFetch( float b, out vec4 q, out vec4 d, out mat4 S, out float sw ) {
   int y = int( b );
   q = texelFetch( uDQTex, ivec2( 0, y ), 0 ); d = texelFetch( uDQTex, ivec2( 1, y ), 0 );
   S = transpose( mat4( texelFetch( uDQTex, ivec2( 2, y ), 0 ), texelFetch( uDQTex, ivec2( 3, y ), 0 ), texelFetch( uDQTex, ivec2( 4, y ), 0 ), vec4( 0.0, 0.0, 0.0, 1.0 ) ) );
   sw = texelFetch( uDQTex, ivec2( 5, y ), 0 ).x;
+}
+void dqAdd( vec4 ix, vec4 wt, inout vec4 dQ, inout vec4 dD, inout vec4 q0, inout mat4 dSS, inout float dSW, inout float dTot ) {
+  for ( int k = 0; k < 4; k++ ) {
+    float w = wt[ k ]; if ( w <= 0.0 ) continue;
+    vec4 q, d; mat4 S; float sw; dqFetch( ix[ k ], q, d, S, sw );
+    if ( dTot == 0.0 ) q0 = q; else if ( dot( q0, q ) < 0.0 ) { q = -q; d = -d; }
+    dQ += w * q; dD += w * d; dTot += w;
+    if ( sw > 0.5 ) { dSS += w * S; dSW += w; }
+  }
 }
 vec3 dqRot( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
 #endif
@@ -160,14 +179,17 @@ void main() {
   #include <morphnormal_vertex>
   #include <skinbase_vertex>
   #if defined( USE_SKINNING ) && defined( HANA_DQ )
-  vec4 dQ = vec4( 0.0 ), dD = vec4( 0.0 ), q0; mat4 dSS = mat4( 0.0 ); float dSW = 0.0, dTot = 0.0;
-  for ( int k = 0; k < 4; k++ ) {
-    float w = skinWeight[ k ]; if ( w <= 0.0 ) continue;
-    vec4 q, d; mat4 S; float sw; dqFetch( skinIndex[ k ], q, d, S, sw );
-    if ( dTot == 0.0 ) q0 = q; else if ( dot( q0, q ) < 0.0 ) { q = -q; d = -d; }
-    dQ += w * q; dD += w * d; dTot += w;
-    if ( sw > 0.5 ) { dSS += w * S; dSW += w; }
-  }
+  vec4 dQ = vec4( 0.0 ), dD = vec4( 0.0 ), q0 = vec4( 0.0 ); mat4 dSS = mat4( 0.0 ); float dSW = 0.0, dTot = 0.0;
+  dqAdd( skinIndex, skinWeight, dQ, dD, q0, dSS, dSW, dTot );
+  #if HANA_SKIN_K > 1
+  dqAdd( skinIndex1, skinWeight1, dQ, dD, q0, dSS, dSW, dTot );
+  #endif
+  #if HANA_SKIN_K > 2
+  dqAdd( skinIndex2, skinWeight2, dQ, dD, q0, dSS, dSW, dTot );
+  #endif
+  #if HANA_SKIN_K > 3
+  dqAdd( skinIndex3, skinWeight3, dQ, dD, q0, dSS, dSW, dTot );
+  #endif
   if ( dSW > 0.0 ) { float a = dTot - dSW; dSS[0][0] += a; dSS[1][1] += a; dSS[2][2] += a; dSS[3][3] += a; dSS *= 1.0 / dTot; } else dSS = mat4( 1.0 );
   { float ln = max( length( dQ ), 1e-8 ); dQ /= ln; dD /= ln; }
   objectNormal = ( bindMatrixInverse * vec4( dqRot( dQ, transpose( inverse( mat3( dSS ) ) ) * ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz ), 0.0 ) ).xyz;
@@ -499,7 +521,7 @@ const GRAPH_FRAG = (def, samplers) => {
 ${BL_LIB}
 ${NOISE}
 ${LIGHT}
-uniform mat4 uModel; uniform float uObjRand; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
+uniform mat4 uModel; uniform float uObjRand, uNoGrade; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
 // Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
 float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
 ${grp ? 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + ']; uniform int uMat;' : ''}
@@ -523,15 +545,15 @@ void main() {
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
   ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  #ifdef ROLL_AXIS
+  // giấy cuộn: phần phẳng (mặt trước) do shader video vẽ; graph chỉ vẽ phần cuộn + toàn bộ mặt sau
+  if ( gl_FrontFacing && abs( vObjS[ ROLL_AXIS ] - ROLL_C ) < ROLL_EPS ) discard;
+  #endif
   #ifndef NO_CLIP
   if ( r.a < 0.5 ) discard;
   #endif
   vec3 rc = max( r.rgb, 0.0 );
-  #ifdef NO_GRADE
-  gl_FragColor = vec4( rc, 1.0 );
-  #else
-  gl_FragColor = vec4( hGrade( rc ), 1.0 );
-  #endif
+  gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -539,7 +561,7 @@ void main() {
 // vật liệu chạy nguyên graph shader của Blender (HANA_Surface / HANA_NPR_Surface …) — tên vật liệu như trong .blend
 export function graphMaterial(matName, texByImage = {}) {
   const def = BL_MATS[matName]; if (!def) return null;
-  const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}};
+  const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}, uNoGrade: {value: 0}};
   const samplers = def.images.map(([u]) => u);
   if (def.group) {
     const gi = groupInfo(def.group), me = gi.slotOf[matName];

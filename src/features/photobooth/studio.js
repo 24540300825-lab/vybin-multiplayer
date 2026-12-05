@@ -66,8 +66,8 @@ const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot loa
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');   // PBR_Custom.N ↔ HANA_Custom.N (material_conversions của report)
 
 const PAPER_FRONT = {
-  vertexShader: `#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec2 vUv;void main(){vUv=uv;\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <project_vertex>\n}`,
-  fragmentShader: `uniform sampler2D uA,uB;uniform float uMix,uFade,uFlipU;varying vec2 vUv;void main(){vec2 u=vec2(mix(vUv.x,1.0-vUv.x,uFlipU),vUv.y);vec3 c=mix(texture2D(uA,u).rgb,texture2D(uB,u).rgb,uMix)*uFade;c=mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}`,
+  vertexShader: `#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec2 vUv;varying vec3 vP;void main(){vUv=uv;\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvP=transformed;\n#include <project_vertex>\n}`,
+  fragmentShader: `uniform sampler2D uA,uB;uniform float uMix,uFade,uFlipU;varying vec2 vUv;varying vec3 vP;void main(){\n#ifdef ROLL_AXIS\nif(abs(vP[ROLL_AXIS]-ROLL_C)>=ROLL_EPS)discard;\n#endif\nvec2 u=vec2(mix(vUv.x,1.0-vUv.x,uFlipU),vUv.y);vec3 c=mix(texture2D(uA,u).rgb,texture2D(uB,u).rgb,uMix)*uFade;c=mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(0.04045,c));gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}`,
 };
 
 // ---------------------------------------------------------------------------- Studio
@@ -104,8 +104,9 @@ export class Studio {
     const gl = u => new Promise((res, rej) => L.load(this.url(BASE + u), g => { step(); res(g); }, undefined, rej));
     const texCache = {};
     const getTex = f => (texCache[f] ||= new Promise(res => T.load(this.url(BASE + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; res(t); }, undefined, () => res(null))));
-    const [C, S, lzData, lzCtrl, lzDrv] = await Promise.all([gl('studio_chars.glb'), gl('studio_set.glb'),
-      getJSON(this.url(BASE + 'LazyRig_Data.json')), getJSON(this.url(BASE + 'LazyRig_Controls.json')), getJSON(this.url(BASE + 'LazyRig_ShapeDrivers.json'))]);
+    const [C, S, lzData, lzCtrl, lzDrv, skW, skB] = await Promise.all([gl('studio_chars.glb'), gl('studio_set.glb'),
+      getJSON(this.url(BASE + 'LazyRig_Data.json')), getJSON(this.url(BASE + 'LazyRig_Controls.json')), getJSON(this.url(BASE + 'LazyRig_ShapeDrivers.json')),
+      getJSON(this.url(BASE + 'studio_weights.json')).catch(() => null), fetch(this.url(BASE + 'studio_weights.bin')).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]);
     step();
     const root = this.root = C.scene;
     this.scene.add(root);
@@ -129,7 +130,7 @@ export class Studio {
         jobs.push(Promise.all(def.images.map(([, img]) => IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null]))).then(list => {
           const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
           const g = graphMaterial(bn, tx); if (!g) return;
-          if (set) g.defines = {...(g.defines || {}), NO_GRADE: 1};   // grade màu chỉ cho nhân vật
+          if (set) g.uniforms.uNoGrade.value = 1;   // grade màu chỉ cho nhân vật
           g.uniforms.uObjRand.value = Math.random(); o.material = g;
           const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
         }));
@@ -181,10 +182,29 @@ export class Studio {
     });
     await Promise.all(jobs); step();
     // skinning Preserve Volume (DQ kiểu Blender) cho mọi mesh skin của nhân vật — LBS thường làm cổ áo lông / cape của Vy bị lẹm, răng cưa
+    // + trọng số skin ĐẦY ĐỦ lấy thẳng từ .blend (studio_weights.*, tools/photobooth/weights.py): glTF cắt còn 4 influence/đỉnh,
+    //   cape / cổ áo lông của Vy có đỉnh tới 14 xương → mất tới 40% trọng số → lẹm, răng cưa khi gập. Chỉ mesh bật Preserve Volume mới dùng DQ.
     this.dqSk = new Set();
-    if (!(window.__pbLBS || /[?&]pblbs/.test(location.search))) root.traverse(o => {
+    const useDQ = !(window.__pbLBS || /[?&]pblbs/.test(location.search));
+    root.traverse(o => {
       if (!o.isSkinnedMesh || !o.material || !o.material.uniforms) return;
-      const m = o.material; m.defines = {...(m.defines || {}), HANA_DQ: 1}; m.uniforms.uDQTex = {value: dqTexture(o.skeleton)}; m.needsUpdate = true; this.dqSk.add(o.skeleton);
+      const holder = o.userData.sourceName ? o : o.parent, name = src(holder), info = skW && skW.meshes[name];
+      const pi = holder === o ? 0 : holder.children.filter(c => c.isMesh).indexOf(o);
+      const pr = info && info.prims[pi];
+      const dq = useDQ && (!info || info.dq);
+      if (pr && skB && pr.count === o.geometry.attributes.position.count && dq) {
+        const J = new Uint16Array(skB, pr.j, pr.count * pr.k), Wt = new Float32Array(skB, pr.w, pr.count * pr.k);
+        for (let s4 = 0; s4 < 4; s4++) {
+          const ji = new Uint16Array(pr.count * 4), wi = new Float32Array(pr.count * 4);
+          if (s4 * 4 < pr.k) for (let v = 0; v < pr.count; v++) for (let c = 0; c < 4; c++) { ji[v * 4 + c] = J[v * pr.k + s4 * 4 + c]; wi[v * 4 + c] = Wt[v * pr.k + s4 * 4 + c]; }
+          o.geometry.setAttribute(s4 ? 'skinIndex' + s4 : 'skinIndex', new THREE.Uint16BufferAttribute(ji, 4));
+          o.geometry.setAttribute(s4 ? 'skinWeight' + s4 : 'skinWeight', new THREE.Float32BufferAttribute(wi, 4));
+        }
+      } else if (dq) {   // không có dữ liệu .blend: 4 influence của glTF, 3 bộ còn lại = 0
+        for (let s4 = 1; s4 < 4; s4++) { o.geometry.setAttribute('skinIndex' + s4, new THREE.Uint16BufferAttribute(new Uint16Array(o.geometry.attributes.position.count * 4), 4)); o.geometry.setAttribute('skinWeight' + s4, new THREE.Float32BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); }
+      }
+      if (!dq) return;
+      const m = o.material; m.defines = {...(m.defines || {}), HANA_DQ: 1, HANA_SKIN_K: 4}; m.uniforms.uDQTex = {value: dqTexture(o.skeleton)}; m.needsUpdate = true; this.dqSk.add(o.skeleton);
     });
     this._shRT = new THREE.WebGLRenderTarget(2048, 2048, {depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType)});
     this._shCam = new THREE.PerspectiveCamera(18, 1, 2, 20);
@@ -220,13 +240,25 @@ export class Studio {
         back = new THREE.Mesh(paper.geometry, g); back.name = 'Paper__back'; back.frustumCulled = false;
         back.morphTargetInfluences = paper.morphTargetInfluences; back.morphTargetDictionary = paper.morphTargetDictionary;   // chung morph cuộn
         back.position.copy(paper.position); back.quaternion.copy(paper.quaternion); back.scale.copy(paper.scale);
-        g.side = THREE.BackSide; g.defines = {...(g.defines || {}), NO_CLIP: 1, NO_GRADE: 1};
+        g.side = THREE.BackSide; g.defines = {...(g.defines || {}), NO_CLIP: 1}; g.uniforms.uNoGrade.value = 1;
         back.onBeforeRender = () => { g.uniforms.uModel.value.copy(back.matrixWorld); };
         paper.parent.add(back); mats.push(g);
       }
     }
     const mixer = new THREE.AnimationMixer(node), act = clip ? mixer.clipAction(clip) : null;
     if (act) { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
+    // mặt phẳng của tờ giấy khi đã mở hết (frame cuối) → phần lệch khỏi mặt phẳng = cuộn giấy: vẽ bằng chất liệu giấy trắng HANA (có bóng), không phải video
+    if (paper && act) {
+      act.reset(); act.play(); act.time = clip.duration; mixer.update(0); node.updateMatrixWorld(true);
+      const bb = new THREE.Box3(), v = new THREE.Vector3(), n = paper.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += 3) bb.expandByPoint(paper.getVertexPosition(i, v));
+      const sz = bb.getSize(new THREE.Vector3()), ax = sz.x <= sz.y && sz.x <= sz.z ? 0 : sz.y <= sz.z ? 1 : 2;
+      const c = bb.getCenter(new THREE.Vector3()).getComponent(ax), eps = Math.max(sz.getComponent(ax) * 0.5, Math.max(sz.x, sz.y, sz.z) * 0.002);
+      const def = {ROLL_AXIS: ax, ROLL_C: c.toFixed(6), ROLL_EPS: eps.toFixed(6)};
+      for (const m of mats) { m.defines = {...(m.defines || {}), ...def}; m.needsUpdate = true; }
+      if (back) back.material.side = THREE.DoubleSide;
+      act.stop(); mixer.update(0);
+    }
     return {node, paper, back, vid, vtex, mat, mats, mixer, act, clip, map: null};
   }
   _setTop(Ly) {
@@ -356,6 +388,8 @@ export class Studio {
     for (const a of acts) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); if (fade) a.fadeIn(fade); }
     for (const a of prev) if (!acts.includes(a)) { if (fade) a.fadeOut(fade); else a.stop(); }
     clearTimeout(this._pt);
+    // áp frame đầu của clip mới NGAY (mixer + mặt + DQ) — không để lộ 1 khung dáng cũ khi nhân vật vừa hiện lại
+    this.mixer.update(0); this.scene.updateMatrixWorld(true); try { this.face.update(); } catch (e) {} this._dqDirty = true;
     let main = null; for (const a of acts) if (bodies.includes(a.getClip().name) && (!main || a.getClip().duration > main.getClip().duration)) main = a;
     this.anim.cur = {acts, name: bodies[0], kind: 'run', t0: this._ft}; this.anim.state = 'run';
     this._heart(false);
@@ -368,9 +402,12 @@ export class Studio {
     return new Promise(r => { const iv = setInterval(() => { if (!main || main.time >= dur - 1e-3 || !main.isRunning()) { clearInterval(iv); this.anim.state = 'held'; r(); } }, 40); });
   }
   // nhân vật vào khung: đôi + concept lần đầu = INTRO / INTRO_VY; đôi còn lại = RUNIN + VY_IN AGAIN; một mình = bản SHOOTALONE
-  runIn({intro = false} = {}) {
-    const set = this.who.length === 2 ? (intro ? RUN.intro : RUN.in2) : RUN.in1;
-    return this._playOnce(this.who.map(k => set[k]));
+  runIn({intro = false, who = this.who} = {}) {
+    const set = who.length === 2 ? (intro ? RUN.intro : RUN.in2) : RUN.in1;
+    this.who = who.slice();
+    const p = this._playOnce(who.map(k => set[k]));   // tư thế frame 0 (ngoài khung) đã áp xong
+    this.setChars(who);
+    return p;
   }
   runOut() {
     if (!this.who.length) return Promise.resolve();
@@ -508,27 +545,40 @@ export class Studio {
   }
 
   // ------------------------------------------------------------------ vòng lặp
-  // biên dịch trước toàn bộ shader lúc màn hình tải — tránh khựng/treo khi nhân vật xuất hiện
-  async warm() {
-    if (this._warm) return; this._warm = true;
+  // biên dịch shader lúc màn hình tải — CHỈ phần cần cho cảnh đầu (nhân vật + nền của chế độ đang vào), chỉ cho RT của composer
+  // (trước đây biên dịch cả bản cho canvas → gấp đôi số chương trình). Phần còn lại biên dịch ngầm sau khi cảnh đã chạy (warmRest).
+  async warm(mode = 'concept', onProgress = () => {}) {
+    // màn hình tải chỉ chờ nền của chế độ này (giấy hoặc rèm — ít chương trình); shader nhân vật biên dịch song song lúc giấy cuộn + video intro
+    await this.warmGroup(mode === 'photobooth' ? 'curtain' : 'paper');
+    onProgress(1);
+    try { this._renderShadow(); if (this.composer) this.composer.render(); } catch (e) { console.warn('[studio] warm frame', e); }
+  }
+  warmChars() { return this.warmGroup('chars'); }
+  warmGroup(k) {
+    this._warmP = this._warmP || {};
+    const get = {chars: () => Object.values(this.chars).map(c => c.root).filter(Boolean), paper: () => this.layers.map(l => l.node),
+      curtain: () => [this.curtain]}[k];
+    return (this._warmP[k] ||= this._compile(get()));
+  }
+  warmRest() { return ['chars', 'paper', 'curtain'].reduce((p, k) => p.then(() => this.warmGroup(k)), Promise.resolve()); }
+  async _compile(nodes) {
     const keep = [];
     const vis = o => { keep.push([o, o.visible]); o.visible = true; };
-    for (const k in this.chars) if (this.chars[k].root) vis(this.chars[k].root);
-    this._bgNodes().forEach(vis);
-    for (const o of Object.values(this.curtainVariants)) vis(o);
+    // chỉ bật đúng nhóm cần biên dịch; ẩn các nhóm khác để không biên dịch thừa
+    const others = [...Object.values(this.chars).map(c => c.root), ...this.layers.map(l => l.node), this.curtain].filter(o => o && !nodes.includes(o));
+    others.forEach(o => { keep.push([o, o.visible]); o.visible = false; });
+    const helper = o => o.userData.engineHelper || o.userData.sourceHiddenInRender || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET' || src(o) === 'CTRL_Rail';
+    nodes.forEach(n => n.traverse(o => { if (!o.visible && !helper(o)) vis(o); }));
     this.scene.updateMatrixWorld(true);
-    // QUAN TRỌNG: tham số chương trình shader phụ thuộc render target đang gắn → biên dịch đúng với RT của composer
     const R = this.renderer, prevRT = R.getRenderTarget();
-    try {
-      for (const rt of [this.composer ? this.composer.readBuffer : null, null]) {
-        R.setRenderTarget(rt);
-        if (R.compileAsync) await R.compileAsync(this.scene, this.cam); else R.compile(this.scene, this.cam);
-      }
-    } catch (e) { console.warn('[studio] warm', e); }
+    let p = null;
+    try { R.setRenderTarget(this.composer ? this.composer.readBuffer : null); p = R.compileAsync ? R.compileAsync(this.scene, this.cam) : (R.compile(this.scene, this.cam), null); }
+    catch (e) { console.warn('[studio] compile', e); }
     R.setRenderTarget(prevRT);
-    try { this._renderShadow(); if (this.composer) this.composer.render(); } catch (e) { console.warn('[studio] warm frame', e); }
-    keep.forEach(([o, v]) => { o.visible = v; });
+    keep.reverse().forEach(([o, v]) => { o.visible = v; });   // khôi phục ngay (lệnh biên dịch đã gửi xong) → không lộ ra màn hình
+    if (p) { try { await p; } catch (e) {} }
   }
+
   start() {
     if (this._raf) return;
     document.body.appendChild(this.layer);
@@ -582,7 +632,7 @@ export class Studio {
     }
     for (const l of this.layers) if (l.node.visible) l.mixer.update(dt);
     this.scene.updateMatrixWorld(true);
-    if (cdt > 0 || !this._dqInit) { this._dqInit = true; for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } }
+    if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } }
     this._renderShadow(); this._renderAO();
     // fov tiến dần về khung đang ngắm ("ống kính thu lại")
     this.cam.fov += (this.view.fov - this.cam.fov) * Math.min(1, dt * 7); this.cam.updateProjectionMatrix();

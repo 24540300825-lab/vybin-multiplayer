@@ -151,11 +151,12 @@ export default {
       clearUI();
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
-      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(8 + p * 92) + '%'; }); }
+      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; }); }
       catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && e.message || e).replace(/</g, '&lt;').slice(0, 200) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; }; };
-      L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…'; L.querySelector('i').style.width = '100%';
-      await studio.warm();
+      L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
+      // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này); phần còn lại biên dịch ngầm sau khi cảnh chạy
+      await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; });
       window.__vyHold = true;
       const black = el('div', 'black'); ui.appendChild(black); L.remove();
       if (veil) veil.style.opacity = '0';   // lớp tối chỉ dành cho game phía sau — trong studio giữ màu video nguyên bản
@@ -168,6 +169,8 @@ export default {
     async function enterScene(who, black, first) {
       const concept = cfg.mode === 'concept';
       if (studio.who.length) { await studio.runOut(); }
+      await studio.warm(cfg.mode);   // nền của chế độ này (thường đã xong nhờ warmRest)
+      const charsReady = studio.warmChars();   // shader nhân vật: biên dịch trong lúc giấy cuộn / video intro chạy
       studio.setChars([]);
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
       studio.setView(studio.fovFor(innerWidth / innerHeight));   // khung đầy đủ trong lúc vào cảnh
@@ -175,10 +178,11 @@ export default {
       if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(950); }   // hiện hẳn rồi mới cuộn
       if (concept) await studio.playBackground(cfg.map);        // cuộn hết → intro video → (hết intro) idle
       else await wait(300);
-      studio.setChars(who);
-      await studio.runIn({intro: concept && first && who.length === 2});
+      await charsReady;
+      await studio.runIn({who, intro: concept && first && who.length === 2});   // bật hiện nhân vật sau khi frame đầu của clip chạy vào đã áp
       curPose = null; taps = {me: null, them: null};
       showShoot();
+      studio.warmRest();   // biên dịch ngầm nền của chế độ còn lại
     }
     // đổi map (concept): khung về full màn hình → nhân vật chạy ra → lớp giấy mới cuộn đè lên lớp cũ (idle cũ vẫn chạy bên dưới) → intro → chạy vào → khung
     async function changeScene() {
