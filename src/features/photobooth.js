@@ -140,7 +140,8 @@ export default {
     }
     async function ensureStudio(onP) {
       if (studio) return studio;
-      if (!Studio) Studio = (await import('./photobooth/studio.js')).Studio;
+      // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
+      if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
       studio = new Studio({assetUrl: u => u + '?v=pb2'}); window.__pbStudio = studio;
       await studio.load(onP);
       return studio;
@@ -152,7 +153,7 @@ export default {
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
       try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; }); }
-      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && e.message || e).replace(/</g, '&lt;').slice(0, 200) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
+      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && (e.message + ' · ' + String(e.stack || '').split('\n').slice(0, 2).join(' · ')) || e).replace(/</g, '&lt;').slice(0, 300) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
       // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này)
