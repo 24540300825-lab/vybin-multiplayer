@@ -243,14 +243,21 @@ export class Studio {
     let back = null;
     if (paper) {
       paper.frustumCulled = false; paper.material = mat;
-      // mặt trước = video; mặt sau + phần cuộn = giấy trắng trơn (sáng tối nhẹ theo pháp tuyến để thấy ống cuộn), không dính video
-      const g = new THREE.ShaderMaterial({
-        vertexShader: `#include <common>\n#include <morphtarget_pars_vertex>\nvarying vec3 vP;varying vec3 vN;void main(){\n#include <beginnormal_vertex>\n#include <morphnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\nvP=transformed;vN=normalize(normalMatrix*objectNormal);\n#include <project_vertex>\n}`,
-        fragmentShader: `varying vec3 vP;varying vec3 vN;void main(){\n#ifdef ROLL_AXIS\nif(gl_FrontFacing&&abs(vP[ROLL_AXIS]-ROLL_C)<ROLL_EPS)discard;\n#endif\nvec3 n=normalize(vN);float k=0.72+0.28*abs(n.z);gl_FragColor=vec4(vec3(0.93,0.915,0.88)*k,1.0);\n#include <colorspace_fragment>\n}`,
-        side: THREE.DoubleSide});
+      // mặt trước = video. Mặt sau + phần cuộn = nhánh giấy HANA của Paper_Mat (texture giấy của HANA, giữ nguyên graph),
+      // bỏ phần trộn trong suốt (Mix với Transparent) và luôn lấy nhánh mặt sau → không còn lẫn video / bị trong
+      if (!BL_MATS.Paper_Mat__paper && BL_MATS.Paper_Mat) {
+        const d = BL_MATS.Paper_Mat; let src = d.inline;
+        const m1 = src.match(/vec4 (t\d+) = mix\(t\d+,(t\d+),clamp\(bBack,0\.0,1\.0\)\);/); let r = m1 ? m1[2] : null;
+        const m2 = r && src.match(new RegExp('vec4 ' + r + ' = mix\\(vec4\\(0\\.0\\),(t\\d+),')); if (m2) r = m2[1];
+        if (r) src = src.replace(/return t\d+;\s*}\s*$/, 'return vec4(' + r + '.rgb, 1.0);\n}');
+        BL_MATS.Paper_Mat__paper = {...d, inline: src};
+      }
+      const g = graphMaterial(BL_MATS.Paper_Mat__paper ? 'Paper_Mat__paper' : 'Paper_Mat', {video: vtex.a});
+      g.side = THREE.DoubleSide; g.defines = {...(g.defines || {}), NO_CLIP: 1}; g.uniforms.uNoGrade.value = 1;
       back = new THREE.Mesh(paper.geometry, g); back.name = 'Paper__back'; back.frustumCulled = false;
       back.morphTargetInfluences = paper.morphTargetInfluences; back.morphTargetDictionary = paper.morphTargetDictionary;   // chung morph cuộn
       back.position.copy(paper.position); back.quaternion.copy(paper.quaternion); back.scale.copy(paper.scale);
+      back.onBeforeRender = () => { g.uniforms.uModel.value.copy(back.matrixWorld); };
       paper.parent.add(back); mats.push(g);
     }
     const mixer = new THREE.AnimationMixer(node), act = clip ? mixer.clipAction(clip) : null;
