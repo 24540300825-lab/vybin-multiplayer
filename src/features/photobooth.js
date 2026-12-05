@@ -11,7 +11,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb1';
+const A = p => 'assets/photobooth/' + p + '?v=pb2';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -141,7 +141,7 @@ export default {
     async function ensureStudio(onP) {
       if (studio) return studio;
       if (!Studio) Studio = (await import('./photobooth/studio.js')).Studio;
-      studio = new Studio({assetUrl: u => u + '?v=pb1'}); window.__pbStudio = studio;
+      studio = new Studio({assetUrl: u => u + '?v=pb2'}); window.__pbStudio = studio;
       await studio.load(onP);
       return studio;
     }
@@ -152,7 +152,7 @@ export default {
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
       try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(8 + p * 92) + '%'; }); }
-      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
+      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && e.message || e).replace(/</g, '&lt;').slice(0, 200) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…'; L.querySelector('i').style.width = '100%';
       await studio.warm();
