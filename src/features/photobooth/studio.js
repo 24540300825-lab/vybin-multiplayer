@@ -153,6 +153,18 @@ export class Studio {
     };
     this.mixer = new THREE.AnimationMixer(root);
     this.clips = new Map(C.animations.map(c => [c.name, c]));
+    // VY_IN AGAIN (bản export): key ở frame 1 là Vy đứng GIỮA khung (frame 0 và 2 đều ở ngoài khung) → nháy 1 khung trước khi chạy vào.
+    // Sửa dữ liệu: thay key frame 1 bằng nội suy giữa frame 0 và 2 cho mọi track của clip.
+    for (const name of ['VY_IN AGAIN']) {
+      const c = this.clips.get(name); if (!c) continue;
+      for (const t of c.tracks) {
+        const T = t.times, V = t.values, n = V.length / T.length, i = T.findIndex(x => Math.abs(x - 1 / 30) < 0.004);
+        if (i < 1 || i + 1 >= T.length) continue;
+        const k = (T[i] - T[i - 1]) / (T[i + 1] - T[i - 1]);
+        for (let j = 0; j < n; j++) V[i * n + j] = V[(i - 1) * n + j] * (1 - k) + V[(i + 1) * n + j] * k;
+        if (t.ValueTypeName === 'quaternion') { let l = 0; for (let j = 0; j < 4; j++) l += V[i * 4 + j] ** 2; l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) V[i * 4 + j] /= l; }
+      }
+    }
     // "đủ kênh" = mọi track của clip thân (RUNIN / VY_IN AGAIN). Clip PTB_* cũ thiếu track (gốc rig…) → giữ giá trị hiện tại cho phần thiếu
     // props FX bay lên lúc Bin té (ghép từ bản cũ): chỉ hiện + chạy trong intro đôi
     this.fx = []; root.traverse(o => { if (/^FX_(Coin|Star|Ball)_/.test(src(o))) { this.fx.push(o); o.visible = false; } });
