@@ -64,7 +64,7 @@ const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Mater
 
 const src = o => (o.userData && (o.userData.sourceName || o.userData.sourceCollection)) || o.name;
 const findSrc = (root, n) => { let f = null; root.traverse(o => { if (!f && src(o) === n) f = o; }); return f; };
-function tick(fn) { let raf = 0, last = performance.now(); const loop = t => { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = Math.max(last, t); fn(dt, t / 1000); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }
+function tick(fn) { let raf = 0, last = performance.now(); const loop = t => { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (t - last) / 1000));   // khung chậm (≥10 fps) vẫn đúng tốc độ thật, không slow-mo last = Math.max(last, t); fn(dt, t / 1000); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot load ' + u); return r.json(); });
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');   // PBR_Custom.N ↔ HANA_Custom.N (material_conversions của report)
 

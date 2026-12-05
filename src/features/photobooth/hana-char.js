@@ -536,6 +536,10 @@ vec3 bWorldToCamP( vec3 p ) { return bW2C * ( p - toB( cameraPosition ) ); }
 float bCapture( vec3 N ) { return bBW( hCaptureB( vec3( N.x, N.z, -N.y ), vWP ) ); }
 ${grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
 void main() {
+  #ifdef ROLL_AXIS
+  // giấy cuộn: phần phẳng (mặt trước) do shader video vẽ → bỏ NGAY đầu shader (không chạy graph cho cả tờ giấy full màn hình)
+  if ( gl_FrontFacing && abs( vObjS[ ROLL_AXIS ] - ROLL_C ) < ROLL_EPS ) discard;
+  #endif
   vec3 Nw = normalize( vWN ); if ( dot( Nw, cameraPosition - vWP ) < 0.0 ) Nw = -Nw;
   bN = toB( Nw ); bP = toB( vWP ); bI = normalize( toB( cameraPosition ) - bP );
   bO = vObj; bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bCam = vVP;
@@ -546,10 +550,6 @@ void main() {
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
   ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
-  #ifdef ROLL_AXIS
-  // giấy cuộn: phần phẳng (mặt trước) do shader video vẽ; graph chỉ vẽ phần cuộn + toàn bộ mặt sau
-  if ( gl_FrontFacing && abs( vObjS[ ROLL_AXIS ] - ROLL_C ) < ROLL_EPS ) discard;
-  #endif
   #ifndef NO_CLIP
   if ( r.a < 0.5 ) discard;
   #endif
