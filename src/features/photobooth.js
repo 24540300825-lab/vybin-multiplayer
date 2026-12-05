@@ -193,6 +193,17 @@ export default {
       await enterScene(who, null, false);
     }
 
+    function syncView(pp) {
+      if (pp._sync) return; pp._sync = true;
+      const loop = () => {
+        if (!pp.isConnected || !inStudio) { pp._sync = false; return; }
+        const r = pp.getBoundingClientRect(), H = innerHeight, h = Math.max(1, Math.min(r.height, H));
+        const fs = studio.fovFor(pp._slotAspect ? pp._slotAspect() : innerWidth / H) * Math.PI / 180;
+        studio.setViewNow(2 * Math.atan(Math.tan(fs / 2) * H / h) * 180 / Math.PI);
+        requestAnimationFrame(loop);
+      };
+      loop();
+    }
     // ------------------------------------------------------------ giao diện chụp
     function slotAspects() {
       if (cfg.mode === 'concept') return [CARD.slot[2] / CARD.slot[3]];
@@ -205,6 +216,10 @@ export default {
       const pp = el('div', 'pp', '<i></i><i></i><i></i><i></i>'); ui.appendChild(pp);
       Object.assign(pp.style, {transition: 'none', left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'});   // khung ngắm luôn bắt đầu full màn hình
       void pp.offsetWidth; pp.style.transition = '';
+      // góc camera bám theo KHUNG ĐANG HIỂN THỊ của passepartout (kể cả lúc nó đang co/giãn): trong khung luôn = đúng ảnh chụp
+      // (nằm trọn trong tờ giấy / rèm), ngoài khung là passepartout đặc → không bao giờ lộ chân / phần ngoài giấy
+      pp._slotAspect = () => { try { return asp[si % asp.length]; } catch (e) { return asp[0]; } };
+      syncView(pp);
       const flash = el('div', 'flash'); ui.appendChild(flash);
       const top = el('div', 'glass top fade', `<span class="serif" style="font-size:13px">${cfg.mode === 'concept' ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span><div class="shots">${'<b></b>'.repeat(SHOTS)}</div>`);
       ui.appendChild(top);
@@ -231,7 +246,7 @@ export default {
       const cd = el('div', 'cd'); ui.appendChild(cd);
       let si = 0;
       function frameTo(i) {
-        const a = asp[i % asp.length], f = studio.frameFor(a); studio.setView(f.fov);
+        const a = asp[i % asp.length], f = studio.frameFor(a);
         Object.assign(pp.style, {left: f.rect.x + 'px', top: f.rect.y + 'px', width: f.rect.w + 'px', height: f.rect.h + 'px'});
         top.querySelectorAll('.shots b').forEach((b, k) => { b.classList.toggle('on', k < shots.length); b.classList.toggle('cur', k === i); });
       }
@@ -280,7 +295,7 @@ export default {
     ctx.on('scene', d => { if (session && session.couple && inStudio) { Object.assign(cfg, d); if (studio.mode === cfg.mode && cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } });
 
     function showScenePicker() {
-      clearUI();
+      [...ui.children].forEach(c => { if (!c.classList.contains('pp')) c.remove(); });   // giữ khung ngắm khi mở bảng đổi bối cảnh
       const P = el('div', 'glass panel fade');
       if (cfg.mode === 'concept') {
         P.innerHTML = '<button class="x">✕</button><h1 class="serif" style="font-size:20px">Đổi bối cảnh</h1><div class="lbl">Bối cảnh</div><div class="cards">' + MAPS.map(m => `<div class="card${m.id === cfg.map ? ' on' : ''}" data-m="${m.id}"><video muted loop playsinline autoplay src="${A('video/' + m.id + '_idle.mp4')}"></video><span>${m.name}</span></div>`).join('') + '</div>';

@@ -618,6 +618,7 @@ export class Studio {
     this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
   }
   setView(fov) { this.view.fov = fov; }
+  setViewNow(fov) { this.view.fov = fov; this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   // ------------------------------------------------------------------ mặt (LazyRig runtime) + chớp ngẫu nhiên
   // Chớp ngẫu nhiên CHỈ khi không còn clip nào đang chạy (intro / chạy vào / pose + clip blink đi kèm đều hết duration).
   // Trong lúc clip chạy: chớp do bạn key trong clip, không chen vào.
