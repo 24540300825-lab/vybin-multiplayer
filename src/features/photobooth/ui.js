@@ -91,6 +91,14 @@ export const CSS = `
 #pbUI .sw{display:flex;gap:8px;flex-wrap:wrap}
 #pbUI .sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);transition:all .25s}
 #pbUI .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--g),0 0 16px rgba(233,201,143,.6);transform:scale(1.08)}
+#pbUI .pbo{position:absolute;left:14px;top:70px;width:220px;max-height:calc(100vh - 240px);overflow:auto;padding:4px 14px 14px;pointer-events:auto;transition:opacity .3s}
+#pbUI .pbo.busy{opacity:.35;pointer-events:none}
+#pbUI .pbo .lbl{margin-top:12px}
+#pbUI .pbo .sw button{width:28px;height:28px}
+#pbUI .pbo .frs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pbUI .pbo .frs button{padding:0;height:78px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);overflow:hidden;cursor:pointer}
+#pbUI .pbo .frs button.on{border-color:var(--g);box-shadow:0 0 12px rgba(233,201,143,.55)}
+#pbUI .pbo .frs img{width:100%;height:100%;object-fit:contain;display:block}
 #pbUI .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 #pbUI .peer{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid rgba(255,236,200,.14);font-size:13px}
 #pbUI .dot{width:9px;height:9px;border-radius:50%;background:#777;box-shadow:0 0 8px currentColor}

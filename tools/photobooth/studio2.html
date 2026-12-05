@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0;background:#000;overflow:hidden">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {Studio} from '/repo/src/features/photobooth/studio.js';
+const q=new URLSearchParams(location.search);
+const S=new Studio({assetUrl:u=>'/repo/'+u});window.S=S;
+try{const T0=performance.now();const L=m=>console.log('INFO t '+((performance.now()-T0)/1000).toFixed(1)+' '+m);
+await S.load(p=>L('prog '+p.toFixed(2)));L('loaded');
+
+const who=(q.get('who')||'bin,vy').split(',');
+S.setMode(q.get('mode')||'concept',{map:q.get('map')||'woodland',curtain:q.get('curtain')||'CREAMY'});
+S.setChars(who);if(q.get("mw")){for(const kv of q.get("mw").split(";")){const [n,v]=kv.split("=");S.root.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences&&(o.name===n||o.parent.name===n))o.morphTargetInfluences.fill(+v)})}}
+S.start();if(S._raf){S._raf();S._raf=null;}
+if((q.get('mode')||'concept')==='concept'){const l=await S.prepBackground(q.get('map')||'woodland');l.act.paused=false;l.act.time=l.clip.duration;l.mixer.update(0);l.mat.uniforms.uMix.value=1;const v=l.vid.b;await new Promise(r=>{v.onseeked=r;v.currentTime=1.0;setTimeout(r,3000)});}
+const run=q.get('run')||'intro';
+const pr=S.runIn({intro:run==='intro'});
+const t=q.get('t');const dur=S.anim.cur.acts[0].getClip().duration;
+S.mixer.update(t?+t:dur+0.01);
+const p=q.get('pose');if(p){const [k,n]=p.split(':');S.pose(k,+n,{fast:true});S.mixer.update(+(q.get('pt')||2.0));}
+if(q.get('out')){S.runOut();S.mixer.update(+q.get('out'));}
+console.log('INFO acts '+S.mixer._actions.filter(a=>a.getEffectiveWeight()>0&&a.enabled).map(a=>a.getClip().name+':'+a.time.toFixed(2)).join(' | '));
+S.frame(0.042,1);if(q.get("bind")){S.mixer.stopAllAction();S.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.pose()});S.root.updateMatrixWorld(true);S.face.update=()=>{};}S.frame(0.001,1);if(q.get("look")){const [x,y,z]=q.get("look").split(",").map(Number);S.cam.lookAt(x,y,z);S.view.fov=S.cam.fov=+(q.get("zf")||6);S.cam.updateProjectionMatrix();S.frame(0.001,1);}
+if(q.get('fov')){S.cam.fov=+q.get('fov');S.view.fov=S.cam.fov;S.cam.updateProjectionMatrix();}
+S.frame(0.001,1);
+console.log('INFO programs '+S.renderer.info.programs.length);
+L('final');document.title='READY';
+}catch(e){console.log('INFO ERR '+e.message+' '+e.stack);document.title='READY';}
+</script></body></html>

@@ -10,7 +10,7 @@ import {BL_GROUPS, BL_MATS} from './npr-graphs.js';
 import {BL_LIB} from './blender-glsl.js';
 
 export const BLU = {
-  uBLPos: {value: [new THREE.Vector3(0.0243, -10.7317, 3.4091), new THREE.Vector3(-1.4083, -4.5799, 0.6359)]},
+  uBLPos: {value: [new THREE.Vector3(-0.3072, -10.7317, 2.7652), new THREE.Vector3(-1.4083, -4.5799, 0.6359)]},
   uBLPow: {value: [new THREE.Vector3(1, 0.4818725, 0.3729922).multiplyScalar(14481.546875), new THREE.Vector3(250, 250, 250)]},
   uBLSpotDir: {value: new THREE.Vector3(-0.0062, 0.9998, -0.0179).normalize()},
   uBLSpot: {value: new THREE.Vector2(Math.cos(0.6377432 / 2), 1.0)},
@@ -141,22 +141,15 @@ const VERT = `
 #include <logdepthbuf_pars_vertex>
 #include <clipping_planes_pars_vertex>
 attribute vec2 _hana_uv;
-#ifdef USE_SKINNING
-// Skinning Dual Quaternion = Armature modifier "Preserve Volume" của Blender (bật cho Bin/Vy) — giữ khối tay, chân, vai khi gập
-vec4 dqQ( mat3 m ) {
-  float m11 = m[0][0], m12 = m[1][0], m13 = m[2][0], m21 = m[0][1], m22 = m[1][1], m23 = m[2][1], m31 = m[0][2], m32 = m[1][2], m33 = m[2][2];
-  float tr = m11 + m22 + m33, s;
-  if ( tr > 0.0 ) { s = 0.5 / sqrt( tr + 1.0 ); return vec4( ( m32 - m23 ) * s, ( m13 - m31 ) * s, ( m21 - m12 ) * s, 0.25 / s ); }
-  if ( m11 > m22 && m11 > m33 ) { s = 2.0 * sqrt( 1.0 + m11 - m22 - m33 ); return vec4( 0.25 * s, ( m12 + m21 ) / s, ( m13 + m31 ) / s, ( m32 - m23 ) / s ); }
-  if ( m22 > m33 ) { s = 2.0 * sqrt( 1.0 + m22 - m11 - m33 ); return vec4( ( m12 + m21 ) / s, 0.25 * s, ( m23 + m32 ) / s, ( m13 - m31 ) / s ); }
-  s = 2.0 * sqrt( 1.0 + m33 - m11 - m22 ); return vec4( ( m13 + m31 ) / s, ( m23 + m32 ) / s, 0.25 * s, ( m21 - m12 ) / s );
-}
-void dqBone( mat4 M, out vec4 r, out vec4 d, out mat3 S ) {
-  vec3 sc = vec3( length( M[0].xyz ), length( M[1].xyz ), length( M[2].xyz ) ) + 1e-8;
-  mat3 R = mat3( M[0].xyz / sc.x, M[1].xyz / sc.y, M[2].xyz / sc.z );
-  r = dqQ( R ); vec3 t = M[3].xyz;
-  d = 0.5 * vec4( t * r.w + cross( t, r.xyz ), -dot( t, r.xyz ) );
-  S = transpose( R ) * mat3( M );
+#if defined( USE_SKINNING ) && defined( HANA_DQ )
+// Skinning Dual Quaternion = Armature modifier "Preserve Volume" của Blender. Mỗi xương: DQ phần cứng + ma trận scale quanh đầu xương
+// (đúng mat4_to_dquat của Blender, tính trên CPU → uDQTex: 6 texel/xương: quat, dual, 3 hàng scale, cờ scale)
+uniform highp sampler2D uDQTex;
+void dqFetch( float b, out vec4 q, out vec4 d, out mat4 S, out float sw ) {
+  int y = int( b );
+  q = texelFetch( uDQTex, ivec2( 0, y ), 0 ); d = texelFetch( uDQTex, ivec2( 1, y ), 0 );
+  S = transpose( mat4( texelFetch( uDQTex, ivec2( 2, y ), 0 ), texelFetch( uDQTex, ivec2( 3, y ), 0 ), texelFetch( uDQTex, ivec2( 4, y ), 0 ), vec4( 0.0, 0.0, 0.0, 1.0 ) ) );
+  sw = texelFetch( uDQTex, ivec2( 5, y ), 0 ).x;
 }
 vec3 dqRot( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
 #endif
@@ -166,25 +159,33 @@ void main() {
   #include <beginnormal_vertex>
   #include <morphnormal_vertex>
   #include <skinbase_vertex>
-  #ifdef USE_SKINNING
-  vec4 dR0, dD0, dR1, dD1, dR2, dD2, dR3, dD3; mat3 dS0, dS1, dS2, dS3;
-  dqBone( boneMatX, dR0, dD0, dS0 ); dqBone( boneMatY, dR1, dD1, dS1 ); dqBone( boneMatZ, dR2, dD2, dS2 ); dqBone( boneMatW, dR3, dD3, dS3 );
-  float dw1 = skinWeight.y * ( dot( dR0, dR1 ) < 0.0 ? -1.0 : 1.0 ), dw2 = skinWeight.z * ( dot( dR0, dR2 ) < 0.0 ? -1.0 : 1.0 ), dw3 = skinWeight.w * ( dot( dR0, dR3 ) < 0.0 ? -1.0 : 1.0 );
-  vec4 dBR = dR0 * skinWeight.x + dR1 * dw1 + dR2 * dw2 + dR3 * dw3, dBD = dD0 * skinWeight.x + dD1 * dw1 + dD2 * dw2 + dD3 * dw3;
-  mat3 dBS = dS0 * skinWeight.x + dS1 * skinWeight.y + dS2 * skinWeight.z + dS3 * skinWeight.w;
-  float dLn = max( length( dBR ), 1e-8 ); dBR /= dLn; dBD /= dLn;
-  objectNormal = ( bindMatrixInverse * vec4( dqRot( dBR, ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz ), 0.0 ) ).xyz;
+  #if defined( USE_SKINNING ) && defined( HANA_DQ )
+  vec4 dQ = vec4( 0.0 ), dD = vec4( 0.0 ), q0; mat4 dSS = mat4( 0.0 ); float dSW = 0.0, dTot = 0.0;
+  for ( int k = 0; k < 4; k++ ) {
+    float w = skinWeight[ k ]; if ( w <= 0.0 ) continue;
+    vec4 q, d; mat4 S; float sw; dqFetch( skinIndex[ k ], q, d, S, sw );
+    if ( dTot == 0.0 ) q0 = q; else if ( dot( q0, q ) < 0.0 ) { q = -q; d = -d; }
+    dQ += w * q; dD += w * d; dTot += w;
+    if ( sw > 0.5 ) { dSS += w * S; dSW += w; }
+  }
+  if ( dSW > 0.0 ) { float a = dTot - dSW; dSS[0][0] += a; dSS[1][1] += a; dSS[2][2] += a; dSS[3][3] += a; dSS *= 1.0 / dTot; } else dSS = mat4( 1.0 );
+  { float ln = max( length( dQ ), 1e-8 ); dQ /= ln; dD /= ln; }
+  objectNormal = ( bindMatrixInverse * vec4( dqRot( dQ, transpose( inverse( mat3( dSS ) ) ) * ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz ), 0.0 ) ).xyz;
+  #else
+  #include <skinnormal_vertex>
   #endif
   #include <defaultnormal_vertex>
   #include <begin_vertex>
   vObj = vec3( position.x, -position.z, position.y );       // toạ độ Object của Blender (Z lên) — bám theo bề mặt khi nhân vật cử động
   #include <morphtarget_vertex>
-  #ifdef USE_SKINNING
+  #if defined( USE_SKINNING ) && defined( HANA_DQ )
   {
-    vec3 dp = dBS * ( bindMatrix * vec4( transformed, 1.0 ) ).xyz;
-    dp = dqRot( dBR, dp ) + 2.0 * ( dBR.w * dBD.xyz - dBD.w * dBR.xyz + cross( dBR.xyz, dBD.xyz ) );
+    vec3 dp = ( dSS * ( bindMatrix * vec4( transformed, 1.0 ) ) ).xyz;
+    dp = dqRot( dQ, dp ) + 2.0 * ( dQ.w * dD.xyz - dD.w * dQ.xyz + cross( dQ.xyz, dD.xyz ) );
     transformed = ( bindMatrixInverse * vec4( dp, 1.0 ) ).xyz;
   }
+  #else
+  #include <skinning_vertex>
   #endif
   vObjS = transformed;
   #include <project_vertex>
@@ -526,7 +527,11 @@ void main() {
   if ( r.a < 0.5 ) discard;
   #endif
   vec3 rc = max( r.rgb, 0.0 );
+  #ifdef NO_GRADE
+  gl_FragColor = vec4( rc, 1.0 );
+  #else
   gl_FragColor = vec4( hGrade( rc ), 1.0 );
+  #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -564,4 +569,46 @@ export function makeNoise3D(renderer) {
   renderer.setRenderTarget(prev); mat.dispose();
   SU.uNoise3D.value = tx;
   return tx;
+}
+
+// ---- DQ skinning kiểu Blender (Preserve Volume): dựng texture DQ cho 1 skeleton (gọi sau skeleton.update mỗi khung nhân vật)
+const _m = new THREE.Matrix4(), _base = new THREE.Matrix4(), _rs = new THREE.Matrix4(), _r = new THREE.Matrix4(), _ri = new THREE.Matrix4(), _S = new THREE.Matrix4(), _sc = new THREE.Matrix4(), _R = new THREE.Matrix4();
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _s3 = new THREE.Vector3();
+export function dqTexture(sk) {
+  const n = sk.bones.length;
+  if (!sk.userData) sk.userData = {};
+  let D = sk.userData.dq;
+  if (!D) {
+    const data = new Float32Array(6 * n * 4), tex = new THREE.DataTexture(data, 6, n, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+    D = sk.userData.dq = {data, tex, base: sk.boneInverses.map(m => m.clone().invert())};
+  }
+  const out = D.data, bm = sk.boneMatrices;
+  for (let i = 0; i < n; i++) {
+    _m.fromArray(bm, i * 16);                         // mat = pose × rest⁻¹ (không gian world lúc bind)
+    const base = D.base[i], binv = sk.boneInverses[i];
+    _rs.multiplyMatrices(_m, base);                   // baseRS
+    _rs.extractBasis(_x, _y, _z);
+    const sx = _x.length(), sy = _y.length(), sz = _z.length(), det = _m.determinant();
+    const o = i * 24;
+    let sw = 0;
+    if (det < 0 || (sx - 1) ** 2 + (sy - 1) ** 2 + (sz - 1) ** 2 > 1e-8) {
+      // tách R / S; trực giao hoá quanh trục Y (trục xương) như Blender — tránh lật với xương bị kéo giãn
+      _y.normalize(); _z.crossVectors(_x, _y).normalize(); _x.crossVectors(_y, _z).normalize();
+      _r.makeBasis(_x, _y, _z); _t.setFromMatrixPosition(_rs); _r.setPosition(_t);      // baseR
+      _R.multiplyMatrices(_r, binv);                                                       // R = baseR · baseinv
+      _ri.copy(_r).invert(); _S.multiplyMatrices(_ri, _rs);                                // S = baseR⁻¹ · baseRS
+      _sc.multiplyMatrices(base, _S).multiply(binv);                                       // scale = basemat · S · baseinv
+      sw = 1;
+    } else { _R.copy(_m); _sc.identity(); }
+    _R.decompose(_t, _q, _s3);
+    out[o] = _q.x; out[o + 1] = _q.y; out[o + 2] = _q.z; out[o + 3] = _q.w;
+    const tx = _t.x, ty = _t.y, tz = _t.z, qx = _q.x, qy = _q.y, qz = _q.z, qw = _q.w;
+    out[o + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); out[o + 5] = 0.5 * (-tx * qz + ty * qw + tz * qx); out[o + 6] = 0.5 * (tx * qy - ty * qx + tz * qw); out[o + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
+    const e = _sc.elements;   // hàng 0..2 của ma trận 4×4 (column-major)
+    for (let r = 0; r < 3; r++) { out[o + 8 + r * 4] = e[r]; out[o + 9 + r * 4] = e[4 + r]; out[o + 10 + r * 4] = e[8 + r]; out[o + 11 + r * 4] = e[12 + r]; }
+    out[o + 20] = sw;
+  }
+  D.tex.needsUpdate = true;
+  return D.tex;
 }
