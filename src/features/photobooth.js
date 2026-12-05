@@ -11,7 +11,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb2';
+const A = p => 'assets/photobooth/' + p + '?v=pb3';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -142,7 +142,7 @@ export default {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      studio = new Studio({assetUrl: u => u + '?v=pb2'}); window.__pbStudio = studio;
+      studio = new Studio({assetUrl: u => u + '?v=pb3'}); window.__pbStudio = studio;
       await studio.load(onP);
       return studio;
     }
@@ -173,7 +173,7 @@ export default {
       await studio.warm(cfg.mode);   // đổi chế độ lần đầu: biên dịch nền chế độ mới (lúc nhân vật đã chạy ra, màn hình đứng yên)
       studio.setChars([]);
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
-      studio.setView(studio.fovFor(innerWidth / innerHeight));   // khung đầy đủ trong lúc vào cảnh
+      studio.setView(studio.coverFov(innerWidth / innerHeight));   // khung đầy đủ trong lúc vào cảnh
       if (concept) await studio.prepBackground(cfg.map);          // lớp giấy mới: cuộn tròn + video đứng ở frame đầu (đè lên lớp cũ nếu có)
       if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(950); }   // hiện hẳn rồi mới cuộn
       if (concept) await studio.playBackground(cfg.map);        // cuộn hết → intro video → (hết intro) idle
@@ -187,8 +187,8 @@ export default {
       const pp = ui && ui.querySelector('.pp');
       if (pp) { Object.assign(pp.style, {left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'}); }
       [...ui.children].forEach(c => { if (c !== pp) c.remove(); });
-      studio.setView(studio.fovFor(innerWidth / innerHeight));
-      await wait(700); if (pp) pp.remove();
+      studio.setView(studio.coverFov(innerWidth / innerHeight));
+      await wait(700);   // khung ngắm giữ ở full màn hình (không tắt) trong lúc nhân vật chạy ra / giấy mới cuộn
       const who = studio.who.slice();
       await enterScene(who, null, false);
     }
@@ -292,7 +292,7 @@ export default {
 
     // ------------------------------------------------------------ chọn ảnh vào ô + lọc + xuất
     function showPick() {
-      clearUI(); studio.setView(studio.fovFor(innerWidth / innerHeight));
+      clearUI(); studio.setView(studio.coverFov(innerWidth / innerHeight));
       const concept = cfg.mode === 'concept', fr = FRAMES.find(f => f.id === cfg.frame) || FRAMES[0];
       const nSlots = concept ? 4 : fr.slots.length;
       const pick = Array(nSlots).fill(null); let filter = 'none', cur = 0;

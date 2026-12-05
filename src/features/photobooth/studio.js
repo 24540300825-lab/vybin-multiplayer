@@ -35,7 +35,7 @@ export const CURTAINS = [
 ];
 // clip đi kèm theo Animation Flow report (flow_groups) — clip không có trong GLB thì bỏ qua
 const COMP = {
-  INTRO: ['INTRO_FaceBoard_CHAR_GEO_Retopo_Object_2', 'INTRO_LazyRig_EyeTarget', 'INTRO_VY_GLASSES'],
+  INTRO: ['INTRO_FaceBoard_CHAR_GEO_Retopo_Object_2', 'INTRO_LazyRig_EyeTarget', 'INTRO_VY_GLASSES', 'geometry_0.001Action', 'mesh.034Action', 'Retopo_geometry_0.003Action'],
   INTRO_VY: ['INTRO_VY_FaceBoard_GEO_Retopo_Object_2.002', 'INTRO_VY_LazyRig_BrowRig_rig_003.001', 'INTRO_VY_LazyRig_EyeTarget_rig'],
   'RUNOUT ( SHOOTALONE)': ['RUNOUT ( SHOOTALONE)_FaceBoard_CHAR_GEO_Retopo_Object_2'],
   'VY_IN AGAIN': ['VY_IN AGAIN_FaceBoard_GEO_Retopo_Object_2.002'],
@@ -154,6 +154,9 @@ export class Studio {
     this.mixer = new THREE.AnimationMixer(root);
     this.clips = new Map(C.animations.map(c => [c.name, c]));
     // "đủ kênh" = mọi track của clip thân (RUNIN / VY_IN AGAIN). Clip PTB_* cũ thiếu track (gốc rig…) → giữ giá trị hiện tại cho phần thiếu
+    // props FX bay lên lúc Bin té (ghép từ bản cũ): chỉ hiện + chạy trong intro đôi
+    this.fx = []; root.traverse(o => { if (/^FX_(Coin|Star|Ball)_/.test(src(o))) { this.fx.push(o); o.visible = false; } });
+    this.fxClips = C.animations.filter(c => /^FX_/.test(c.name)).map(c => c.name);
     this.fullTracks = {bin: (this.clips.get('RUNIN') || {tracks: []}).tracks.map(t => t.name), vy: (this.clips.get('VY_IN AGAIN') || {tracks: []}).tracks.map(t => t.name)};
     // trái tim (HEART_CP_3/6, Heart_PTB_Vy_3): luôn hiện trước tay — vẽ sau cùng trên nền depth đã xoá (chỉ lượt vẽ chính)
     const heart = this.heart = findSrc(root, 'Cube_Material_0_Rig');
@@ -397,6 +400,8 @@ export class Studio {
   // phát 1 lần các clip thân + clip đi kèm, chuyển thẳng (clip thân đủ kênh); xong khi clip thân dài nhất chạy hết (theo thời gian animation)
   _playOnce(bodies, fade = 0) {
     const names = []; for (const b of bodies) names.push(b, ...(COMP[b] || []));
+    const fxOn = bodies.includes('INTRO') && bodies.includes('INTRO_VY'); if (fxOn) names.push(...this.fxClips);
+    this.fx.forEach(o => { o.visible = fxOn; });
     const acts = this._group(names);
     const prev = this.anim.cur ? this.anim.cur.acts : [];
     for (const a of acts) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); if (fade) a.fadeIn(fade); }
@@ -413,7 +418,7 @@ export class Studio {
     if (da) { da.reset(); da.setLoop(THREE.LoopOnce, 1); da.clampWhenFinished = false; da.startAt(this.mixer.time + (189 / 30)); da.play(); this._dropAct = da; }
     this._mouthAct = null;
     const dur = main ? main.getClip().duration : 0;
-    return new Promise(r => { const iv = setInterval(() => { if (!main || main.time >= dur - 1e-3 || !main.isRunning()) { clearInterval(iv); this.anim.state = 'held'; r(); } }, 40); });
+    return new Promise(r => { const iv = setInterval(() => { if (!main || main.time >= dur - 1e-3 || !main.isRunning()) { clearInterval(iv); this.anim.state = 'held'; if (fxOn) this.fx.forEach(o => { o.visible = false; }); r(); } }, 40); });
   }
   // nhân vật vào khung: đôi + concept lần đầu = INTRO / INTRO_VY; đôi còn lại = RUNIN + VY_IN AGAIN; một mình = bản SHOOTALONE
   runIn({intro = false, who = this.who} = {}) {
@@ -530,6 +535,11 @@ export class Studio {
 
   // ------------------------------------------------------------------ khung ngắm
   // aspect của ô ảnh; fov dọc tự nới cho khung hẹp để 2 nhân vật vẫn vừa (bề ngang tối thiểu ~ 70% khung 16:9 gốc)
+  // khung full màn hình: phủ kín (crop) khung 16:9 của UnrollCam → không lộ phần ngoài tờ giấy / dưới chân
+  coverFov(aspect) {
+    const base = this.baseFov * Math.PI / 180;
+    return (aspect >= 16 / 9 ? 2 * Math.atan(Math.tan(base / 2) * (16 / 9) / aspect) : base) * 180 / Math.PI;
+  }
   fovFor(aspect) {
     const base = this.baseFov * Math.PI / 180, hHalf = Math.atan(Math.tan(base / 2) * (16 / 9)) * (this.who && this.who.length === 1 ? 0.52 : 0.74);
     const need = 2 * Math.atan(Math.tan(hHalf) / aspect);
@@ -632,7 +642,18 @@ export class Studio {
       for (let i = 0; i < n; i++) { const v = Math.max(a.morphTargetInfluences[i], b.morphTargetInfluences[i]); a.morphTargetInfluences[i] = b.morphTargetInfluences[i] = v; } }
   }
 
+  // độ phân giải động: khi nhân vật áp sát camera (shader HANA phủ cả màn hình) fps tụt → hạ pixel ratio, khi nhẹ lại thì nâng dần
+  _adapt(dt) {
+    if (!(dt > 0) || dt > 0.25) return;
+    this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt; this._adT = (this._adT || 0) + dt;
+    if (this._adT < 0.5) return; this._adT = 0;
+    const R = this.renderer, pr = R.getPixelRatio(); let np = pr;
+    if (this._ema > 1 / 40 && pr > 0.55) np = Math.max(0.55, pr - 0.1);
+    else if (this._ema < 1 / 55 && pr < 1) np = Math.min(1, pr + 0.05);
+    if (np !== pr && !window.__pbFixedRes) { R.setPixelRatio(np); if (this.composer) this.composer.setPixelRatio(np); this.resize(); }
+  }
   frame(dt, t) {
+    this._adapt(dt);
     dt *= window.__pbTimeScale || 1;
     SU.uTime.value = t;
     // nhân vật chuyển động 24 fps (giật khung như hoạt hình); giấy cuộn, video, hậu kỳ vẫn chạy theo khung hình màn hình

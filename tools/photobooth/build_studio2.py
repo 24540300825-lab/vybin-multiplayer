@@ -6,9 +6,33 @@ OUT = '/home/claude/24540300825-lab/vybin-multiplayer/assets/photobooth'
 g = GLB('/home/claude/pb/full/GLB/ROLL_PAPER_2_FULL_RIG.glb'); J = g.j
 Z = GLB('/tmp/old_studio_chars.glb'); zn = Z.j['nodes']
 have = {a['name'] for a in J['animations']}; added = []
+# props FX bay lên lúc Bin té (FX_Coin_* / FX_Star_*): owner ẩn nên FULL_RIG không xuất — ghép mesh + vật liệu + node từ studio_chars cũ
+matmap = {}
+def copy_mat(mi):
+    if mi in matmap: return matmap[mi]
+    m = json.loads(json.dumps(Z.j['materials'][mi])); m.pop('extensions', None)
+    pbr = m.get('pbrMetallicRoughness', {}); pbr.pop('baseColorTexture', None); pbr.pop('metallicRoughnessTexture', None); m.pop('normalTexture', None); m.pop('emissiveTexture', None)
+    J['materials'].append(m); matmap[mi] = len(J['materials']) - 1; return matmap[mi]
+for zi, zn_ in enumerate(zn):
+    if not zn_.get('name', '').startswith('FX_') or 'mesh' not in zn_ or g.node(zn_['name']) is not None: continue
+    zm = Z.j['meshes'][zn_['mesh']]; prims = []
+    for p in zm['primitives']:
+        at = {}
+        for k, ai in p['attributes'].items():
+            if k.startswith(('JOINTS', 'WEIGHTS')): continue
+            arr = Z.read(ai, raw=True); a0 = Z.j['accessors'][ai]
+            at[k] = g.add_accessor(arr, a0['type'], target=34962, minmax=(k == 'POSITION'), normalized=a0.get('normalized', False))
+        np_ = {'attributes': at, 'mode': p.get('mode', 4)}
+        if 'indices' in p: np_['indices'] = g.add_accessor(Z.read(p['indices'], raw=True).reshape(-1), 'SCALAR', target=34963)
+        if 'material' in p: np_['material'] = copy_mat(p['material'])
+        prims.append(np_)
+    J['meshes'].append({'name': zm.get('name', zn_['name']), 'primitives': prims})
+    nn = {k: v for k, v in zn_.items() if k in ('name', 'translation', 'rotation', 'scale')}; nn['mesh'] = len(J['meshes']) - 1; nn['extras'] = {'sourceName': zn_['name']}
+    J['nodes'].append(nn); J['scenes'][J.get('scene', 0)]['nodes'].append(len(J['nodes']) - 1)
+print('FX nodes', sum(1 for n in J['nodes'] if n.get('name', '').startswith('FX_')))
 for a in Z.j['animations']:
     nm = a['name']
-    if not (nm.startswith('PTB_') or nm in ('Heart_PTB_Vy_3', 'CAPE_11')) or nm in have: continue
+    if not (nm.startswith('PTB_') or nm.startswith('FX_') or nm in ('Heart_PTB_Vy_3', 'CAPE_11', 'geometry_0.001Action', 'mesh.034Action', 'Retopo_geometry_0.003Action')) or nm in have: continue
     chans, samps, miss = [], [], 0
     for c in a['channels']:
         tn = zn[c['target']['node']].get('name'); di = g.node(tn)
