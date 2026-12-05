@@ -6,6 +6,23 @@ OUT = '/home/claude/24540300825-lab/vybin-multiplayer/assets/photobooth'
 g = GLB('/home/claude/pb/full/GLB/ROLL_PAPER_2_FULL_RIG.glb'); J = g.j
 Z = GLB('/tmp/old_studio_chars.glb'); zn = Z.j['nodes']
 have = {a['name'] for a in J['animations']}; added = []
+# tên xương Bin và Vy TRÙNG nhau (arm_stretch.l…): map theo (nhân vật, tên) — trước đây lấy node đầu tiên trùng tên → PTB_BIN chạy vào xương của Vy
+def owners(j, roots):
+    par = {}
+    for i, n in enumerate(j['nodes']):
+        for c in n.get('children', []): par[c] = i
+    out = {}
+    for i in range(len(j['nodes'])):
+        k = i
+        while k in par: k = par[k]
+        out[i] = roots.get(j['nodes'][k].get('name'))
+    return out
+zo = owners(Z.j, {'char_grp.001': 'bin', 'char_grp': 'vy'}); no = owners(J, {'rig.004': 'bin', 'rig.003': 'vy'})
+nidx = {}
+for i, n in enumerate(J['nodes']): nidx.setdefault((no[i], n.get('name')), i); nidx.setdefault((None, n.get('name')), i)
+def map_node(zi):
+    nm = zn[zi].get('name'); o = zo.get(zi)
+    return nidx.get((o, nm)) if o else g.node(nm)
 # props FX bay lên lúc Bin té (FX_Coin_* / FX_Star_*): owner ẩn nên FULL_RIG không xuất — ghép mesh + vật liệu + node từ studio_chars cũ
 matmap = {}
 def copy_mat(mi):
@@ -35,7 +52,7 @@ for a in Z.j['animations']:
     if not (nm.startswith('PTB_') or nm.startswith('FX_') or nm in ('Heart_PTB_Vy_3', 'CAPE_11', 'geometry_0.001Action', 'mesh.034Action', 'Retopo_geometry_0.003Action')) or nm in have: continue
     chans, samps, miss = [], [], 0
     for c in a['channels']:
-        tn = zn[c['target']['node']].get('name'); di = g.node(tn)
+        di = map_node(c['target']['node'])
         if di is None: miss += 1; continue
         s = a['samplers'][c['sampler']]
         if c['target']['path'] == 'weights':

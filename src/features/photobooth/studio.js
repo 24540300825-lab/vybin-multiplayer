@@ -398,13 +398,13 @@ export class Studio {
     return a;
   }
   // phát 1 lần các clip thân + clip đi kèm, chuyển thẳng (clip thân đủ kênh); xong khi clip thân dài nhất chạy hết (theo thời gian animation)
-  _playOnce(bodies, fade = 0) {
+  _playOnce(bodies, fade = 0, skip = 0) {
     const names = []; for (const b of bodies) names.push(b, ...(COMP[b] || []));
     const fxOn = bodies.includes('INTRO') && bodies.includes('INTRO_VY'); if (fxOn) names.push(...this.fxClips);
     this.fx.forEach(o => { o.visible = fxOn; });
     const acts = this._group(names);
     const prev = this.anim.cur ? this.anim.cur.acts : [];
-    for (const a of acts) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); if (fade) a.fadeIn(fade); }
+    for (const a of acts) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); if (skip) a.time = skip; if (fade) a.fadeIn(fade); }
     for (const a of prev) if (!acts.includes(a)) { if (fade) a.fadeOut(fade); else a.stop(); }
     clearTimeout(this._pt);
     // áp frame đầu của clip mới NGAY (mixer + mặt + DQ) — không để lộ 1 khung dáng cũ khi nhân vật vừa hiện lại
@@ -424,7 +424,8 @@ export class Studio {
   runIn({intro = false, who = this.who} = {}) {
     const set = who.length === 2 ? (intro ? RUN.intro : RUN.in2) : RUN.in1;
     this.who = who.slice();
-    const p = this._playOnce(who.map(k => set[k]));   // tư thế frame 0 (ngoài khung) đã áp xong
+    // frame 0 của VY_IN AGAIN (bản export) là Vy đứng giữa khung, frame 1 mới ra ngoài → bỏ frame đầu của clip chạy vào
+    const p = this._playOnce(who.map(k => set[k]), 0, set === RUN.intro ? 0 : 1.5 / 30);   // tư thế đầu (ngoài khung) đã áp xong
     this.setChars(who);
     return p;
   }
@@ -540,18 +541,18 @@ export class Studio {
     const base = this.baseFov * Math.PI / 180;
     return (aspect >= 16 / 9 ? 2 * Math.atan(Math.tan(base / 2) * (16 / 9) / aspect) : base) * 180 / Math.PI;
   }
-  fovFor(aspect) {
-    const base = this.baseFov * Math.PI / 180, hHalf = Math.atan(Math.tan(base / 2) * (16 / 9)) * (this.who && this.who.length === 1 ? 0.52 : 0.74);
-    const need = 2 * Math.atan(Math.tan(hHalf) / aspect);
-    return Math.max(base, need) * 180 / Math.PI;
-  }
+  // góc chụp của 1 ô ảnh: luôn NẰM TRONG khung 16:9 của UnrollCam (ô dọc: cao bằng khung, cắt 2 bên; ô ngang dài: rộng bằng khung, cắt trên dưới)
+  // → ảnh không bao giờ có phần ngoài tờ giấy / rèm, không lộ chân dưới mép
+  fovFor(aspect) { return this.coverFov(aspect); }
   frameFor(aspect, k = 1) { // trả về {fov, rect} cho màn hình hiện tại
+    // ô ngắm giữa màn hình = đúng ảnh sẽ chụp (fovFor của ô); ngoài ô là passepartout ĐẶC (như Blender, alpha 1) → không lộ ngoài giấy / chân
     const W = innerWidth, H = innerHeight;
     let h = Math.max(120, Math.min(H * 0.72, H - 2 * 128)), w = h * aspect; const mw = Math.max(200, W - 2 * 180); if (w > mw) { w = mw; h = w / aspect; }
-    // ô ngắm nằm giữa màn hình: fov màn hình sao cho phần trong ô = đúng ảnh sẽ chụp (fovFor của ô)
     const fs = this.fovFor(aspect) * Math.PI / 180, fov = 2 * Math.atan(Math.tan(fs / 2) * H / h) * 180 / Math.PI;
     return {fov, rect: {x: (W - w) / 2, y: (H - h) / 2, w, h}, aspect};
   }
+
+
 
   // ------------------------------------------------------------------ chụp: render ô ảnh ở độ phân giải thật (×2)
   capture(aspect, pxW, pxH, scale = 2) {

@@ -108,7 +108,7 @@ export const CSS = `
 #pbUI .x:hover{opacity:1;background:rgba(255,255,255,.1)}
 /* sân khấu chụp */
 #pbUI .black{position:absolute;inset:0;background:#000;transition:opacity .8s;pointer-events:auto}
-#pbUI .pp{position:absolute;outline:200vmax solid rgba(6,4,8,.62);border-radius:4px;box-shadow:0 0 0 1px rgba(255,240,215,.7),0 0 30px rgba(233,201,143,.25);transition:all .7s cubic-bezier(.65,0,.25,1);pointer-events:none}
+#pbUI .pp{position:absolute;outline:200vmax solid rgb(8,6,10);border-radius:4px;box-shadow:0 0 0 1px rgba(255,240,215,.7),0 0 30px rgba(233,201,143,.25);transition:all .7s cubic-bezier(.65,0,.25,1);pointer-events:none}
 #pbUI .pp i{position:absolute;width:18px;height:18px;border:2px solid var(--g)}
 #pbUI .pp i:nth-child(1){left:-6px;top:-6px;border-right:0;border-bottom:0}#pbUI .pp i:nth-child(2){right:-6px;top:-6px;border-left:0;border-bottom:0}
 #pbUI .pp i:nth-child(3){left:-6px;bottom:-6px;border-right:0;border-top:0}#pbUI .pp i:nth-child(4){right:-6px;bottom:-6px;border-left:0;border-top:0}
