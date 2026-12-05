@@ -192,7 +192,8 @@ void main() {
   #endif
   if ( dSW > 0.0 ) { float a = dTot - dSW; dSS[0][0] += a; dSS[1][1] += a; dSS[2][2] += a; dSS[3][3] += a; dSS *= 1.0 / dTot; } else dSS = mat4( 1.0 );
   { float ln = max( length( dQ ), 1e-8 ); dQ /= ln; dD /= ln; }
-  objectNormal = ( bindMatrixInverse * vec4( dqRot( dQ, transpose( inverse( mat3( dSS ) ) ) * ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz ), 0.0 ) ).xyz;
+  { vec3 nW = ( bindMatrix * vec4( objectNormal, 0.0 ) ).xyz; if ( dSW > 0.0 ) nW = transpose( inverse( mat3( dSS ) ) ) * nW;
+    objectNormal = ( bindMatrixInverse * vec4( dqRot( dQ, nW ), 0.0 ) ).xyz; }
   #else
   #include <skinnormal_vertex>
   #endif
