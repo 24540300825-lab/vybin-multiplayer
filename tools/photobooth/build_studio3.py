@@ -43,7 +43,20 @@ def copy_tree(zi):
 graft_roots = [i for i, n in enumerate(zn) if (n.get('name', '').startswith('FX_') or n.get('name') == 'Cube.002_Rig')]
 par = {c: i for i, n in enumerate(zn) for c in n.get('children', [])}
 graft_roots = [i for i in graft_roots if par.get(i) not in graft_roots]
-for zi in graft_roots: J['scenes'][J.get('scene', 0)]['nodes'].append(copy_tree(zi))
+def _top(i, P):
+    while i in P: i = P[i]
+    return i
+_npar = {c: i for i, n in enumerate(J['nodes']) for c in n.get('children', [])}
+for zi in graft_roots:
+    ni = copy_tree(zi)
+    # giữ nguyên cha cũ (giọt nước Cube.002_Rig là con xương c_head.x của Vy rig.003): tìm xương cùng tên trong rig cùng tên ở file mới
+    pz = par.get(zi); host = None
+    if pz is not None:
+        rig = zn[_top(pz, par)].get('name')
+        host = next((i for i, n in enumerate(J['nodes'][:ni]) if n.get('name') == zn[pz].get('name') and J['nodes'][_top(i, _npar)].get('name') == rig), None)
+        assert host is not None, ('graft: không thấy cha', zn[zi].get('name'), zn[pz].get('name'), rig)
+    if host is None: J['scenes'][J.get('scene', 0)]['nodes'].append(ni)
+    else: J['nodes'][host].setdefault('children', []).append(ni); print('graft', zn[zi].get('name'), '→ con của', zn[pz].get('name'), '(', rig, ')')
 for zi, n0 in enumerate(zn):   # skin sau khi có đủ node
     if zi in nodemap and 'skin' in n0:
         s0 = ZJ['skins'][n0['skin']]
@@ -86,6 +99,21 @@ for i, n in enumerate(J['nodes']):
     if 'NORMAL' in at: Nn = g.read(at['NORMAL']).astype(np.float64) @ R.T; at['NORMAL'] = g.add_accessor((Nn / np.linalg.norm(Nn, axis=1, keepdims=True)).astype(np.float32), 'VEC3', target=34962)
     if 'TANGENT' in at: T4 = g.read(at['TANGENT']).astype(np.float64); T4[:, :3] = T4[:, :3] @ R.T; at['TANGENT'] = g.add_accessor(T4.astype(np.float32), 'VEC4', target=34962)
     print('brow rest fix', nm, 'xoay', round(float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))), 2), 'độ')
+
+# ---------------------------------------------------------------- tim HEART 1: file lưu lúc HEART 1 scale ≈ 0 (CP6 frame 27) → exporter nướng mesh skin về
+# 1 điểm (648 đỉnh trùng nhau, IBM ×1e8) = tim không bao giờ hiện. Cube_Material_0 và Cube_Material_0.001 (HEART 2) cùng dữ liệu đỉnh trong .blend
+# (sai số 0, cùng thứ tự, cùng quan hệ mesh ↔ armature ↔ xương root) → đỉnh HEART 1 = toạ độ trong không gian xương root lấy từ HEART 2 (IBM2 · đỉnh2), IBM1 = I.
+def _nd(nm): return next(i for i, n in enumerate(J['nodes']) if n.get('name') == nm)
+_h1, _h2 = J['nodes'][_nd('Cube_Material_0')], J['nodes'][_nd('Cube_Material_0.001')]
+_a1, _a2 = J['meshes'][_h1['mesh']]['primitives'][0]['attributes'], J['meshes'][_h2['mesh']]['primitives'][0]['attributes']
+_P1 = g.read(_a1['POSITION']); assert np.ptp(_P1, 0).max() < 1e-6, 'HEART 1 không còn bị dồn 1 điểm?'
+_I2 = g.read(J['skins'][_h2['skin']]['inverseBindMatrices']).reshape(4, 4).T.astype(np.float64)
+_P2 = g.read(_a2['POSITION']).astype(np.float64); _V = (_I2 @ np.c_[_P2, np.ones(len(_P2))].T).T[:, :3]
+_N2 = g.read(_a2['NORMAL']).astype(np.float64) @ _I2[:3, :3].T; _N2 /= np.linalg.norm(_N2, axis=1, keepdims=True)
+_a1['POSITION'] = g.add_accessor(_V.astype(np.float32), 'VEC3', target=34962, minmax=True)
+_a1['NORMAL'] = g.add_accessor(_N2.astype(np.float32), 'VEC3', target=34962)
+J['skins'][_h1['skin']]['inverseBindMatrices'] = g.add_accessor(np.eye(4, dtype=np.float32).T.reshape(1, 16), 'MAT4')
+print('HEART 1 mesh dựng lại từ HEART 2 (không gian xương root)')
 
 # ---------------------------------------------------------------- action tóc có layer trên HAIR PHYSIC' nhưng chưa có link trong file đã lưu
 # (người dùng xác nhận mọi dáng đều gọi tóc): nối theo tên — HAIR CPn ↔ dáng đôi n (BIN_CP_n), INTRO HAIR ↔ INTRO / INTRO_VY.

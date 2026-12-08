@@ -165,6 +165,10 @@ export class Studio {
     for (const c of Object.values(this.chars)) if (c.root) c.root.traverse(o => { if (!c.head && src(o) === 'head.x') c.head = o; });   // điểm mặt = xương đầu + 10 cm dọc xương
     this.mixer = new THREE.AnimationMixer(root);
     for (const c of Object.values(this.chars)) if (c.root) c.rootDef = c.root.position.clone();
+    // tim HEART 1 / 2: armature đặt theo toạ độ world, dựng trong Blender khi Bin đứng ở chỗ mặc định (rig.004 x −0.553).
+    // Chụp một mình Bin chạy vào giữa khung (RUNIN ( SHOOTALONE) → x −0.303) → tim dời theo đúng độ lệch đó của rig để vẫn nằm trên tay.
+    this.heartFollow = new THREE.Group(); this.heartFollow.name = '__heartFollow'; root.add(this.heartFollow);
+    for (const n of ['HEART 1', 'HEART 2']) { const h = findSrc(root, n); if (h) this.heartFollow.add(h); }
     // PTB_BIN_11: kính đỏ (GLASSES, mesh skin) thu nhỏ về 0 = tháo ra; three bỏ qua transform node của mesh skin → áp riêng scale quanh tâm kính (trước skin).
     // Kính đen đeo lên mặt Bin: đặt đúng chỗ kính đỏ trên mặt (2 kính cùng cỡ, cùng trục), bám xương đầu; scale theo action (hiện dần frame 5–10).
     this.glassFit = null;
@@ -843,6 +847,7 @@ export class Studio {
     if (cur && cur.groups) for (const g of cur.groups) for (const m of g.mouth) { try { F.applyMouthAction(m.c, m.a, Math.max(0, g.act.time - m.o)); } catch (e) {} }
   }
   _follow() {
+    { const c = this.chars.bin; if (this.heartFollow && c && c.root && c.rootDef) this.heartFollow.position.copy(c.root.position).sub(c.rootDef); }
     const G = this.glassFit; if (!G) return;
     // kính đỏ: scale của node (action) quanh tâm kính, trước skin
     const k = G.red.scale.x / (G.redDef.x || 1), M = new THREE.Matrix4();
