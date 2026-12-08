@@ -882,10 +882,11 @@ export class Studio {
   _adapt(dt) {
     if (!(dt > 0) || dt > 0.25) return;
     this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt; this._adT = (this._adT || 0) + dt;
-    if (this._adT < 0.5) return; this._adT = 0;
+    // đổi độ phân giải = cấp phát lại RT MSAA (khựng 1 nhịp) → chỉ đổi khi chậm/nhanh kéo dài, tối đa 1 lần / 3 s, không dao động lên xuống
+    if (this._adT < 3) return; this._adT = 0;
     const R = this.renderer, pr = R.getPixelRatio(); let np = pr;
-    if (this._ema > 1 / 40 && pr > 0.55) np = Math.max(0.55, pr - 0.1);
-    else if (this._ema < 1 / 55 && pr < 1) np = Math.min(1, pr + 0.05);
+    if (this._ema > 1 / 32 && pr > 0.6) np = Math.max(0.6, +(pr - 0.15).toFixed(2));
+    else if (this._ema < 1 / 58 && pr < 1 && (this._adUp = (this._adUp || 0) + 1) >= 2) { np = Math.min(1, +(pr + 0.1).toFixed(2)); this._adUp = 0; }
     if (np !== pr && !window.__pbFixedRes) { R.setPixelRatio(np); if (this.composer) this.composer.setPixelRatio(np); this.resize(); }
   }
   // chỉ vẽ khi có gì đổi: nhân vật bước (24 fps), camera / khung ngắm đổi, giấy đang cuộn, video có khung mới, mờ chuyển video…
@@ -895,7 +896,10 @@ export class Studio {
     dt *= window.__pbTimeScale || 1;
     SU.uTime.value = t;
     dt = Math.max(0, dt || 0); this._acc = Math.max(0, this._acc || 0) + dt; let cdt = 0;
-    if (this._acc >= 1 / 24) { cdt = Math.floor(this._acc * 24) / 24; this._acc -= cdt; }   // nhân vật chuyển động 24 fps
+    // nhân vật bước đúng fps của file Blender (30): mỗi lần vẽ = 1 frame của timeline như khi play trong Blender
+    // (trước đây 24 fps → lấy mẫu lệch nhịp với key 30 fps, frame bị nhảy cóc → giật)
+    const FPS = (this.flow && this.flow.fps) || 30;
+    if (this._acc >= 1 / FPS - 1e-4) { cdt = Math.max(1, Math.floor(this._acc * FPS + 1e-3)) / FPS; this._acc = Math.max(0, this._acc - cdt); }
     let draw = this._dirty > 0 || window.__pbAlwaysDraw;
     if (cdt > 0) {
       this.mixer.update(cdt);
@@ -915,6 +919,10 @@ export class Studio {
     if (Math.abs(this.zoom - this._zoom) > 1e-4) { this._zoom += (this.zoom - this._zoom) * Math.min(1, dt * 10); draw = true; } else this._zoom = this.zoom;
     if (this._applyCam()) draw = true;
     if (!draw) return;
+    // trần 60 lần vẽ / giây: màn 120–144 Hz không vẽ lại toàn bộ HANA + bóng + MSAA mỗi khung (GPU quá tải → tụt khung, giật khi nhân vật sát camera)
+    const now = performance.now();
+    if (this._lastDraw && now - this._lastDraw < 1000 / 62 && !window.__pbAlwaysDraw) { this._dirty = Math.max(this._dirty, 1); if (cdt > 0) this._shDirty = this._dqDirty = true; return; }
+    this._lastDraw = now;
     if (this._dirty > 0) this._dirty--;
     this._follow();
     this.scene.updateMatrixWorld(true);
