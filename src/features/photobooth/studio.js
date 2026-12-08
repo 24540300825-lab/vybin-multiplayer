@@ -12,7 +12,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {graphMaterial, flatMaterial, SU, makeNoise3D, dqTexture} from './hana-char.js';
+import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs} from './hana-char.js';
+import {LITE} from './hana-lite.js';
 import {LazyRigThree} from './lazyrig-three.js';
 import {BL_MATS} from './npr-graphs.js';
 
@@ -62,6 +63,8 @@ const src = o => (o.userData && (o.userData.sourceName || o.userData.sourceColle
 const findSrc = (root, n) => { let f = null; root.traverse(o => { if (!f && src(o) === n) f = o; }); return f; };
 function tick(fn) { let raf = 0, last = performance.now(); const loop = t => { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)); /* khung chậm (≥10 fps) vẫn đúng tốc độ thật, không slow-mo */ last = Math.max(last, t); fn(dt, t / 1000); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot load ' + u); return r.json(); });
+// cùng hàm băm với bộ nướng (uObjRand cố định theo tên mesh → phần tĩnh đã nướng khớp phần động)
+const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');   // PBR_Custom.N ↔ HANA_Custom.N (material_conversions của report)
 
 const PAPER_FRONT = {
@@ -111,6 +114,8 @@ export class Studio {
     const gl = u => new Promise((res, rej) => L.load(this.url(BASE + u), g => { step(); res(g); }, undefined, rej));
     const texCache = {};
     const getTex = f => (texCache[f] ||= new Promise(res => T.load(this.url(BASE + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; res(t); }, undefined, () => res(null))));
+    // texture dữ liệu nướng HANA (tuyến tính, không sRGB)
+    const getBk = f => (texCache['bk:' + f] ||= new Promise(res => T.load(this.url(BASE + 'lite/' + f), t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
     const [C, S, lzData, lzCtrl, lzDrv, flow, skW, skB] = await Promise.all([gl('studio_chars.glb'), gl('studio_set.glb'),
       getJSON(this.url(BASE + 'LazyRig_Data.json')), getJSON(this.url(BASE + 'LazyRig_Controls.json')), getJSON(this.url(BASE + 'LazyRig_ShapeDrivers.json')),
       getJSON(this.url(BASE + 'studio_flow.json')),
@@ -118,6 +123,7 @@ export class Studio {
     step();
     this.flow = flow;
     const root = this.root = C.scene;
+    dequantMorphs(root);
     this.scene.add(root);
     root.updateMatrixWorld(true);
     // ---- camera của file: UnrollCam (phối cảnh 50 mm) + PTB CAM / PTB CAM 2 (phối cảnh) + PTB CAM 3 (trực giao) — đều nhìn thẳng -Z
@@ -145,8 +151,18 @@ export class Studio {
       let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn];
       if (def && !/^FX_/.test(bn)) {
         if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }   // mắt Bin + Vy chung 1 vật liệu
-        jobs.push(Promise.all(def.images.map(([, img]) => IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null]))).then(list => {
+        const L = LITE[bn], lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length) && !/[?&]pbgraph/.test(location.search);
+        jobs.push(Promise.all([Promise.all(def.images.map(([, img]) => IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null]))),
+          lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
           const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
+          if (lite) {
+            const g = liteMaterial(bn, L, tx, bk); if (set) g.uniforms.uNoGrade.value = 1;
+            g.uniforms.uObjRand.value = hashStr(o.name); o.material = g;
+            { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && NO_RECV_SHADOW.has(src(p))) g.uniforms.uShOn = {value: 0}; }
+            { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && DEPTH_PUSH[src(p)]) g.defines = {...g.defines, HANA_DPUSH: DEPTH_PUSH[src(p)].toFixed(4)}; }
+            const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
+            return;
+          }
           // shader bản nướng: thông số graph thành hằng → trình biên dịch gập hằng, bỏ hẳn các nhánh tắt (pattern, nét cọ…) — cùng hình, nhẹ hơn nhiều mỗi pixel
           // bỏ hatch (Pattern A/B của HANA_NPR_Surface) trên vùng tối của da / tóc / mặt Bin, Vy (chỉ nhân vật)
           const g = graphMaterial(bn, tx, BAKE ? {bake: true, zero: set ? null : NPR_PATTERN[def.group]} : null); if (!g) return;
@@ -359,7 +375,11 @@ export class Studio {
         if (r) s = s.replace(/return t\d+;\s*}\s*$/, 'return vec4(' + r + '.rgb, 1.0);\n}');
         BL_MATS.Paper_Mat__paper = {...d, inline: s};
       }
-      const g = graphMaterial(BL_MATS.Paper_Mat__paper ? 'Paper_Mat__paper' : 'Paper_Mat', {video: vtex.a});
+      // bản nướng (phần tĩnh của nhánh giấy ra texture) nếu có — nhẹ hơn nhiều khi tờ giấy phủ cả màn hình ở intro
+      const PL = LITE.Paper_Mat, useL = PL && paper.geometry.attributes._bakeuv && !/[?&]pbgraph/.test(location.search);
+      const bkT = useL ? [...PL.files.pos, ...PL.files.uv].map(f => { const t = new THREE.TextureLoader().load(this.url(BASE + 'lite/' + f)); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; return t; }) : null;
+      const g = useL ? liteMaterial('Paper_Mat', PL, {video: vtex.a}, bkT) : graphMaterial(BL_MATS.Paper_Mat__paper ? 'Paper_Mat__paper' : 'Paper_Mat', {video: vtex.a});
+      if (useL) g.uniforms.uObjRand.value = hashStr(paper.name);
       g.side = THREE.DoubleSide; g.defines = {...(g.defines || {}), NO_CLIP: 1}; g.uniforms.uNoGrade.value = 1;
       back = new THREE.Mesh(paper.geometry, g); back.name = 'Paper__back'; back.frustumCulled = false;
       back.morphTargetInfluences = paper.morphTargetInfluences; back.morphTargetDictionary = paper.morphTargetDictionary;   // chung morph cuộn

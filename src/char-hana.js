@@ -2,7 +2,8 @@
 // mặt LazyRig (mắt / chớp / miệng / lông mày) như photobooth — nhưng shader bản "nướng" (thông số graph thành hằng, chỉ nhánh của vật liệu đó)
 // và ánh sáng lấy từ mặt trời / trời / đèn đêm của game thay cho đèn studio.
 import * as THREE from 'three';
-import {graphMaterial, SU, makeNoise3D, dqTexture} from './features/photobooth/hana-char.js';
+import {graphMaterial, liteMaterial, SU, makeNoise3D, dqTexture, dequantMorphs} from './features/photobooth/hana-char.js';
+import {LITE as LITE_VY} from './features/photobooth/hana-lite-vy.js';
 import {LazyRigThree} from './features/photobooth/lazyrig-three.js';
 import {BL_MATS} from './features/photobooth/npr-graphs.js';
 
@@ -10,6 +11,7 @@ const PB = 'assets/photobooth/';
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};          // tắt gạch bóng (Pattern A / B) trên da, tóc, mặt — như photobooth
 const EYE_MAT = 'EYE.003';
 const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex.png'};
+const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };   // = bộ nướng
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');
 const src = o => (o.userData && o.userData.sourceName) || o.name;
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot load ' + u); return r.json(); });
@@ -28,8 +30,10 @@ export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};
 
 export async function setupHanaChar(root, renderer, {assets = 'assets/', weights = 'char-vy_weights', url = u => u} = {}) {
   if (!OU.uNoise3D.value) makeNoise3D(renderer, OU);
+  dequantMorphs(root);
   const T = new THREE.TextureLoader(), texCache = {};
   const getTex = f => (texCache[f] ||= new Promise(res => T.load(url(PB + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  const getBk = f => (texCache['bk:' + f] ||= new Promise(res => T.load(url(assets + 'lite/' + f), t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
   const [lzData, lzCtrl, lzDrv, skW, skB] = await Promise.all([
     getJSON(url(assets + 'vy/LazyRig_Data.json')), getJSON(url(assets + 'vy/LazyRig_Controls.json')), getJSON(url(assets + 'vy/LazyRig_ShapeDrivers.json')),
     getJSON(url(assets + weights + '.json')).catch(() => null), fetch(url(assets + weights + '.bin')).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]);
@@ -43,11 +47,14 @@ export async function setupHanaChar(root, renderer, {assets = 'assets/', weights
     const m = o.material; if (!m || Array.isArray(m) || /^LazyRig_/.test(m.name)) return;
     let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn]; if (!def || /^FX_/.test(bn)) return;
     if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }
-    jobs.push(Promise.all(def.images.map(([, img]) => (IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null])))).then(list => {
+    // HANA "lite": phần tĩnh của graph đã nướng ra texture (tools/hana-bake), phần ánh sáng / rim / gloss chạy y nguyên
+    const L = LITE_VY[bn], lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length);
+    jobs.push(Promise.all([Promise.all(def.images.map(([, img]) => (IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null])))),
+      lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
       const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
-      const g = graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
+      const g = lite ? liteMaterial(bn, L, tx, bk, {outdoor: true, shared: OU}) : graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
       g.toneMapped = false;   // như View "Standard" của Blender (photobooth) — không qua ACES của map
-      g.uniforms.uObjRand.value = Math.random(); o.material = g; o.castShadow = true;
+      g.uniforms.uObjRand.value = lite ? hashStr(o.name) : Math.random(); o.material = g; o.castShadow = true;
       const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
     }));
   });

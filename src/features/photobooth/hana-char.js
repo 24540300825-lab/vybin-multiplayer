@@ -117,6 +117,13 @@ float hShadow( vec3 P, vec3 N ) {
     float d = texture2D( uShMap, b + vec2( i, j ) * uShTexel ).r; sum += wx * wy * step( q.z - 0.0003, d ); wsum += wx * wy; }
   return sum / wsum;
 }
+#ifdef HANA_LITE
+// graph gọi Shader-to-RGB nhiều lần / pixel (N, −N, pháp tuyến bump…) → bóng đổ PCF 16 mẫu chỉ lấy 1 lần
+float gShC = -1.0; vec3 gShN = vec3( 0.0, 1.0, 0.0 );   // gShN = pháp tuyến hình học (hướng về camera), đặt trong main
+float hShadowC( vec3 P, vec3 N ) { if ( gShC < 0.0 ) gShC = hShadow( P, gShN ); return gShC; }
+#else
+#define hShadowC hShadow
+#endif
 uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform vec2 uBLSpot; uniform float uBLExpo;
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
 #ifdef HANA_OUT
@@ -134,7 +141,7 @@ vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   for ( int i = 0; i < 2; i++ ) {
     vec3 d = uBLPos[ i ] - P; float r2 = max( dot( d, d ), 1e-4 ); vec3 L = d * inversesqrt( r2 );
     float k = max( dot( N, L ), 0.0 ) / ( 39.4784176 * r2 );
-    if ( i == 0 ) { float c = dot( -L, uBLSpotDir ); k *= smoothstep( 0.0, 1.0, ( c - uBLSpot.x ) / max( ( 1.0 - uBLSpot.x ) * uBLSpot.y, 1e-4 ) ); k *= hShadow( Pw, Nw ); }
+    if ( i == 0 ) { float c = dot( -L, uBLSpotDir ); k *= smoothstep( 0.0, 1.0, ( c - uBLSpot.x ) / max( ( 1.0 - uBLSpot.x ) * uBLSpot.y, 1e-4 ) ); k *= hShadowC( Pw, Nw ); }
     s += uBLPow[ i ] * k;
   }
   return s * uBLExpo;
@@ -152,6 +159,9 @@ const VERT = `
 #include <logdepthbuf_pars_vertex>
 #include <clipping_planes_pars_vertex>
 attribute vec2 _hana_uv;
+#ifdef HANA_LITE
+attribute vec2 _bakeuv; varying vec2 vBk;   // UV atlas nướng HANA (phần tĩnh của graph)
+#endif
 #if defined( USE_SKINNING ) && defined( HANA_DQ )
 // Skinning Dual Quaternion = Armature modifier "Preserve Volume" của Blender. Mỗi xương: DQ phần cứng + ma trận scale quanh đầu xương
 // (đúng mat4_to_dquat của Blender, tính trên CPU → uDQTex: 6 texel/xương: quat, dual, 3 hàng scale, cờ scale)
@@ -235,6 +245,9 @@ void main() {
   vVP = mvPosition.xyz;
   vOrgV = ( modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
   vUv0 = uv;
+  #ifdef HANA_LITE
+  vBk = _bakeuv;
+  #endif
   #ifdef HANA_UV
    vHUv = _hana_uv;
   #else
@@ -532,7 +545,8 @@ function groupInfo(g) {
 }
 const f6 = x => (Number.isFinite(+x) ? (+x).toPrecision(7) : '0.0').replace(/^(-?\d+)$/, '$1.0');
 const GRAPH_FRAG = (def, samplers, opt = null) => {
-  const grp = def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1, gi = grp ? groupInfo(def.group) : null;
+  const lite = opt && opt.lite;
+  const grp = lite ? null : def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1, gi = grp ? groupInfo(def.group) : null;
   const bake = !!(opt && opt.bake && grp);
   if (gi && !bake) samplers = [...gi.shared, ...Array.from({length: gi.nS}, (_, i) => 'uS' + i)];
   // bản "nướng": thông số graph thành hằng (trình biên dịch gập hằng + bỏ nhánh tắt), chỉ nhánh của chính vật liệu — cùng kết quả, nhẹ hơn nhiều
@@ -556,13 +570,16 @@ vec3 bWorldToObjP( vec3 p ) { return bW2O * ( p - bObjLoc ); }
 vec3 bWorldToCamP( vec3 p ) { return bW2C * ( p - toB( cameraPosition ) ); }
 // Shader to RGB của Diffuse (EEVEE) với 2 đèn của scene — N theo Blender
 float bCapture( vec3 N ) { return bBW( hCaptureB( vec3( N.x, N.z, -N.y ), vWP ) ); }
-${grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
+${lite ? 'varying vec2 vBk;\n' + lite.fn : grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
 void main() {
   #ifdef ROLL_AXIS
   // giấy cuộn: phần phẳng (mặt trước) do shader video vẽ → bỏ NGAY đầu shader (không chạy graph cho cả tờ giấy full màn hình)
   if ( gl_FrontFacing && abs( vObjS[ ROLL_AXIS ] - ROLL_C ) < ROLL_EPS ) discard;
   #endif
   vec3 Nw = normalize( vWN ); if ( dot( Nw, cameraPosition - vWP ) < 0.0 ) Nw = -Nw;
+  #ifdef HANA_LITE
+  gShN = Nw;
+  #endif
   bN = toB( Nw ); bP = toB( vWP ); bI = normalize( toB( cameraPosition ) - bP );
   bO = vObj; bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bCam = vVP;
   mat3 C = mat3( 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0 ); mat3 Ci = transpose( C );
@@ -571,7 +588,7 @@ void main() {
   bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand; bBack = gl_FrontFacing ? 0.0 : 1.0;
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
-  ${grp ? giInit + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  ${lite ? 'vec4 r = BLG_LITE();' : grp ? giInit + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
   #ifndef NO_CLIP
   if ( r.a < 0.5 ) discard;
   #endif
@@ -605,6 +622,37 @@ export function graphMaterial(matName, texByImage = {}, opt = null) {
   const m = new THREE.ShaderMaterial({name: matName, uniforms: {...SU, ...U}, vertexShader: VERT, fragmentShader: GRAPH_FRAG(def, samplers), side: THREE.DoubleSide});
   m.userData.graph = true;
   return m;
+}
+
+// morph target nén int16/int8 (tools/hana-bake/quant.py): nhân lại biên độ từng target (extras.morphScale của mesh) → Float32 như cũ
+export function dequantMorphs(root) {
+  const done = new WeakSet();
+  root.traverse(o => {
+    const ms = o.isMesh && o.userData.morphScale; if (!ms || !o.geometry.morphAttributes) return;
+    const sib = o.parent ? o.parent.children.filter(c => c.isMesh && c.userData.morphScale === ms) : [o];
+    const e = ms[Math.max(0, sib.indexOf(o))] || ms[0];
+    for (const [key, sc] of [['position', e.p], ['normal', e.n]]) {
+      const arr = o.geometry.morphAttributes[key]; if (!arr) continue;
+      arr.forEach((a, i) => {
+        if (!a || !a.normalized || done.has(a)) return;
+        const k = sc[i] || 1, src = a.array, d = a.array.constructor === Int8Array ? 127 : 32767, f = new Float32Array(src.length);
+        for (let j = 0; j < src.length; j++) f[j] = Math.max(src[j] / d, -1) * k;
+        const b = new THREE.BufferAttribute(f, a.itemSize); b.name = a.name; done.add(b); arr[i] = b;
+      });
+    }
+  });
+}
+
+// HANA "lite": graph đã nướng (tools/hana-bake) — phần tĩnh (pigment, nét cọ, mảng màu theo vị trí rest / UV) đọc từ texture,
+// phần động (capture ánh sáng, rim, gloss, AO, bóng đổ, hạt giấy màn hình) chạy y nguyên graph → cùng hình, nhẹ hơn hàng chục lần
+export function liteMaterial(matName, lite, texByImage = {}, bkTex = [], opt = {}) {
+  const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}, uNoGrade: {value: 0}};
+  const samplers = [...new Set([...lite.images.map(([u]) => u), ...lite.samplers])];
+  lite.images.forEach(([u, img]) => { U[u] = {value: texByImage[img] || null}; });
+  lite.samplers.forEach((u, i) => { U[u] = {value: bkTex[i] || null}; });
+  const m = new THREE.ShaderMaterial({name: matName, uniforms: {...(opt.shared || SU), ...U}, vertexShader: VERT, fragmentShader: GRAPH_FRAG({images: lite.images}, samplers, {...opt, lite}),
+    defines: {HANA_LITE: 1}, side: THREE.DoubleSide});
+  m.userData.graph = true; m.userData.lite = true; return m;
 }
 
 // bảng gradient Perlin 32³ (hash lookup3 của Blender) sinh trên GPU 1 lần lúc tải

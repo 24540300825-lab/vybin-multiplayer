@@ -1,0 +1,186 @@
+<!doctype html><html><body style="margin:0;background:#222">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Nướng phần TĨNH của graph HANA (frontier) ra texture: atlas (_bakeuv, theo vị trí rest) + không gian UV (chỉ phụ thuộc UV)
+// → PCA (giữ sai số < ~1.5/255 mỗi kênh) → nén 3 thành phần / ảnh PNG (RGB) + JSON hệ số dựng lại.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {BL_LIB} from '/repo/src/features/photobooth/blender-glsl.js';
+import {makeNoise3D, SU} from '/repo/src/features/photobooth/hana-char.js';
+const q = new URLSearchParams(location.search);
+const log = (...a) => console.log('INFO ' + a.join(' '));
+const getJSON = u => fetch(u).then(r => r.json());
+const R = new THREE.WebGLRenderer({antialias: false, preserveDrawingBuffer: false});
+R.setSize(64, 64);
+makeNoise3D(R);
+const spec = await getJSON(q.get('spec')), man = await getJSON(q.get('man'));
+const only = q.get('only') ? q.get('only').split(',') : null, UVRES = +(q.get('uvres') || 1024);
+const joint = q.get('joint') ? q.get('joint').split(',') : null, jname = q.get('jname') || 'JOINT';
+const gltf = await new Promise((res, rej) => new GLTFLoader().load(q.get('glb'), res, undefined, rej));
+const root = gltf.scene; root.updateMatrixWorld(true);
+const hanaName = n => { n = n.replace(/@.*$/, '').replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.'); if (/^EYE\./.test(n)) n = 'EYE.003'; return n; };
+const IMG = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex.png'};
+const texL = new THREE.TextureLoader();
+const loadTex = f => new Promise(res => texL.load(f, t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; res(t); }, undefined, () => res(null)));
+const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
+// lưới đối tượng theo vật liệu
+const byMat = {};
+root.traverse(o => { if (!o.isMesh || !o.geometry.attributes._bakeuv) return; const h = hanaName(o.material.name); (byMat[h] ||= []).push(o); });
+
+const VS_POS = `attribute vec2 _bakeuv; varying vec3 vObj; varying vec2 vUv0;
+void main(){ vObj = vec3( position.x, -position.z, position.y ); vUv0 = uv; gl_Position = vec4( _bakeuv * 2.0 - 1.0, 0.0, 1.0 ); }`;
+const VS_UV = `varying vec3 vObj; varying vec2 vUv0; void main(){ vObj = vec3( 0.0 ); vUv0 = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
+const FS = (n, fn, samplers) => `${BL_LIB}
+uniform mat4 uModel; uniform float uObjRand; uniform int uPass, uCover;
+${samplers.map(s => 'uniform sampler2D ' + s + ';').join('\n')}
+varying vec3 vObj; varying vec2 vUv0;
+#define BAKE_N ${n}
+${fn}
+void main() {
+  if ( uCover == 1 ) { gl_FragColor = vec4( 1.0 ); return; }
+  bO = vObj; bUV = vec3( vUv0.x, 1.0 - vUv0.y, 0.0 ); bObjRand = uObjRand;
+  mat3 C = mat3( 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0 ); mat3 Ci = transpose( C );
+  bO2W = C * mat3( uModel ) * Ci; bW2O = inverse( bO2W );
+  bN = vec3( 0.0, 0.0, 1.0 ); bP = bO; bI = bN; bCam = vec3( 0.0 ); bT = vec3( 1.0, 0.0, 0.0 ); bObjLoc = vec3( 0.0 ); bBack = 0.0;
+  float F[ BAKE_N ]; for ( int i = 0; i < BAKE_N; i++ ) F[ i ] = 0.0;
+  BAKE_FN( F );
+  vec4 o = vec4( 0.0 );
+  for ( int k = 0; k < 4; k++ ) { int j = uPass * 4 + k; if ( j < BAKE_N ) o[ k ] = F[ j ]; }
+  gl_FragColor = o;
+}`;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// ---- đại số: trị riêng ma trận đối xứng (Jacobi)
+function eigSym(A, n) {
+  const a = A.map(r => r.slice()), V = Array.from({length: n}, (_, i) => Array.from({length: n}, (_, j) => +(i === j)));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += a[i][j] * a[i][j];
+    if (off < 1e-22) break;
+    for (let p = 0; p < n; p++) for (let r = p + 1; r < n; r++) {
+      if (Math.abs(a[p][r]) < 1e-30) continue;
+      const th = (a[r][r] - a[p][p]) / (2 * a[p][r]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const akp = a[k][p], akr = a[k][r]; a[k][p] = c * akp - s * akr; a[k][r] = s * akp + c * akr; }
+      for (let k = 0; k < n; k++) { const apk = a[p][k], ark = a[r][k]; a[p][k] = c * apk - s * ark; a[r][k] = s * apk + c * ark; }
+      for (let k = 0; k < n; k++) { const vkp = V[k][p], vkr = V[k][r]; V[k][p] = c * vkp - s * vkr; V[k][r] = s * vkp + c * vkr; }
+    }
+  }
+  const idx = [...Array(n).keys()].sort((x, y) => a[y][y] - a[x][x]);
+  return {val: idx.map(i => a[i][i]), vec: idx.map(i => V.map(r => r[i]))};   // vec[k] = vector riêng k (độ dài n)
+}
+
+async function bakeRaw(h, set, n, fn, S, meshes) {
+  const d = spec[h], samplers = [...new Set(d.images.map(x => x[0]))];
+  const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0.5}, uPass: {value: 0}, uCover: {value: 0}, uLZ: {value: 0}, uNoise3D: SU.uNoise3D, uHash3D: SU.uHash3D};
+  for (const [u, img] of d.images) {
+    let t = null;
+    if (IMG[img]) t = await loadTex('/repo/assets/photobooth/hana/' + IMG[img]);
+    else if (img === 'eye' && meshes[0] && meshes[0].material.map) t = meshes[0].material.map;
+    U[u] = {value: t};
+  }
+  const mat = new THREE.ShaderMaterial({uniforms: U, vertexShader: set === 'pos' ? VS_POS : VS_UV, fragmentShader: FS(n, fn, samplers), side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.NoBlending});
+  const sc = new THREE.Scene();
+  if (set === 'pos') for (const o of meshes) { const m = new THREE.Mesh(o.geometry, mat); m.frustumCulled = false; const mw = o.matrixWorld.clone(), rnd = hashStr(o.name);
+    const eyeU = d.images.filter(x => x[1] === 'eye').map(x => x[0]);
+    m.onBeforeRender = () => { U.uModel.value.copy(mw); U.uObjRand.value = rnd; for (const u of eyeU) U[u].value = o.material.map || null; mat.uniformsNeedUpdate = true; }; sc.add(m); }
+  else sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  const rt = new THREE.WebGLRenderTarget(S, S, {type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false});
+  R.setRenderTarget(rt); R.setClearColor(0x000000, 0);
+  const px = new Float32Array(S * S * 4);
+  // phủ
+  U.uCover.value = 1; R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, S, S, px);
+  const N = S * S, mask = new Uint8Array(N); let nv = 0; for (let i = 0; i < N; i++) if (px[i * 4 + 3] > 0.5) { mask[i] = 1; nv++; }
+  U.uCover.value = 0;
+  const X = new Float32Array(N * n);
+  for (let p = 0; p * 4 < n; p++) {
+    U.uPass.value = p; R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, S, S, px);
+    for (let i = 0; i < N; i++) for (let k = 0; k < 4 && p * 4 + k < n; k++) X[i * n + p * 4 + k] = px[i * 4 + k];
+  }
+  R.setRenderTarget(null); rt.dispose(); mat.dispose();
+  return {X, mask, n, N, S};
+}
+// PCA chung cho 1 hay nhiều bản nướng cùng atlas (vd 8 màu rèm cùng hình học → 1 bộ ảnh, mỗi vật liệu 1 lát hệ số)
+async function encode(raws, set) {
+  const S = raws[0].S, N = raws[0].N, mask = raws[0].mask; let nv = 0; for (let i = 0; i < N; i++) nv += mask[i];
+  const n = raws.reduce((a, r) => a + r.n, 0), X = new Float32Array(N * n);
+  { let o = 0; for (const r of raws) { for (let i = 0; i < N; i++) for (let c = 0; c < r.n; c++) X[i * n + o + c] = r.X[i * r.n + c]; o += r.n; } }
+  // ---- chuẩn hoá kênh
+  const lo = new Float64Array(n).fill(Infinity), hi = new Float64Array(n).fill(-Infinity); let bad = 0;
+  for (let i = 0; i < N; i++) if (mask[i]) for (let c = 0; c < n; c++) { let v = X[i * n + c]; if (!isFinite(v)) { v = 0; X[i * n + c] = 0; bad++; } if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+  const rng = [...lo].map((l, c) => Math.max(hi[c] - l, 1e-6)), live = [...Array(n).keys()].filter(c => hi[c] - lo[c] > 1e-5);
+  const m = live.length;
+  const res = {S, n, lo: [...lo], hi: [...hi], live, cover: nv / N, nanfix: bad};
+  if (!m) { res.K = 0; return {res, images: []}; }
+  // ---- PCA trên mẫu
+  const step = Math.max(1, Math.floor(nv / 200000)); const mean = new Float64Array(m); let cnt = 0;
+  for (let i = 0, s = 0; i < N; i++) if (mask[i] && (s++ % step === 0)) { cnt++; for (let a = 0; a < m; a++) mean[a] += (X[i * n + live[a]] - lo[live[a]]) / rng[live[a]]; }
+  for (let a = 0; a < m; a++) mean[a] /= cnt;
+  const Cv = Array.from({length: m}, () => new Float64Array(m)); const row = new Float64Array(m);
+  for (let i = 0, s = 0; i < N; i++) if (mask[i] && (s++ % step === 0)) {
+    for (let a = 0; a < m; a++) row[a] = (X[i * n + live[a]] - lo[live[a]]) / rng[live[a]] - mean[a];
+    for (let a = 0; a < m; a++) for (let b = a; b < m; b++) Cv[a][b] += row[a] * row[b];
+  }
+  for (let a = 0; a < m; a++) for (let b = a; b < m; b++) { Cv[a][b] /= cnt; Cv[b][a] = Cv[a][b]; }
+  const E = eigSym(Cv.map(r => [...r]), m);
+  // chọn K: sai số dựng lại (p99.9 của max |lỗi| / kênh) < 1.6/255
+  let K = m;
+  const errAt = K => { const errs = []; for (let i = 0, s = 0; i < N; i++) if (mask[i] && (s++ % (step * 4) === 0)) {
+      for (let a = 0; a < m; a++) row[a] = (X[i * n + live[a]] - lo[live[a]]) / rng[live[a]] - mean[a];
+      let mx = 0; const y = []; for (let k = 0; k < K; k++) { let t = 0; for (let a = 0; a < m; a++) t += E.vec[k][a] * row[a]; y.push(t); }
+      for (let a = 0; a < m; a++) { let r = 0; for (let k = 0; k < K; k++) r += E.vec[k][a] * y[k]; mx = Math.max(mx, Math.abs(r - row[a])); }
+      errs.push(mx); }
+    errs.sort((x, y) => x - y); return errs[Math.floor(errs.length * 0.999)] || 0; };
+  for (let k = 1; k < m; k++) { const e = errAt(k); if (e < 1.6 / 255) { K = k; break; } }
+  res.K = K; res.eig = E.val.slice(0, m); res.err = K < m ? errAt(K) : 0;
+  // ---- chiếu + giãn biên (dilate) + lượng tử 8 bit
+  const Y = new Float32Array(N * K), ok = new Uint8Array(mask);
+  const PAD = 8;
+  const ylo = new Float64Array(K).fill(Infinity), yhi = new Float64Array(K).fill(-Infinity);
+  for (let i = 0; i < N; i++) if (mask[i]) {
+    for (let a = 0; a < m; a++) row[a] = (X[i * n + live[a]] - lo[live[a]]) / rng[live[a]] - mean[a];
+    for (let k = 0; k < K; k++) { let t = 0; for (let a = 0; a < m; a++) t += E.vec[k][a] * row[a]; Y[i * K + k] = t; if (t < ylo[k]) ylo[k] = t; if (t > yhi[k]) yhi[k] = t; }
+  }
+  if (set === 'pos') for (let it = 0; it < PAD + 2; it++) {
+    const add = [];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x; if (ok[i]) continue;
+      let c = 0; const acc = new Float64Array(K);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= S || yy >= S) continue; const j = yy * S + xx; if (!ok[j]) continue; c++; for (let k = 0; k < K; k++) acc[k] += Y[j * K + k]; }
+      if (c) add.push([i, acc.map(v => v / c)]); }
+    for (const [i, v] of add) { ok[i] = 1; for (let k = 0; k < K; k++) Y[i * K + k] = v[k]; }
+  }
+  for (let i = 0; i < N; i++) if (!ok[i]) for (let k = 0; k < K; k++) Y[i * K + k] = 0;
+  for (let k = 0; k < K; k++) { ylo[k] = Math.min(ylo[k], 0); yhi[k] = Math.max(yhi[k], 0); if (yhi[k] - ylo[k] < 1e-6) yhi[k] = ylo[k] + 1e-6; }
+  const images = [];
+  for (let t = 0; t * 3 < K; t++) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); const im = g.createImageData(S, S);
+    for (let i = 0; i < N; i++) { for (let c = 0; c < 3; c++) { const k = t * 3 + c; im.data[i * 4 + c] = k < K ? Math.round(255 * (Y[i * K + k] - ylo[k]) / (yhi[k] - ylo[k])) : 0; } im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0); images.push(cv.toDataURL('image/png'));
+  }
+  Object.assign(res, {mean: [...mean], basis: E.vec.slice(0, K).map(v => [...v]), ylo: [...ylo], yhi: [...yhi]});
+  return {res, images};
+}
+
+const out = {};
+const bakeSet = async (h, set, n, fn, S, meshes) => encode([await bakeRaw(h, set, n, fn, S, meshes)], set);
+if (joint) {
+  const meshes = joint.map(h => byMat[h] || []).find(l => l.length).slice(0, 1); const S = man.materials[jname].S;
+  const raws = []; for (const h of joint) raws.push(await bakeRaw(h, 'pos', spec[h].npos, spec[h].bake_pos, S, meshes));
+  const {res, images} = await encode(raws, 'pos');
+  for (let i = 0; i < images.length; i++) await window.saveFile(`${jname}__pos${i}.png`, images[i]);
+  let o = 0; for (let j = 0; j < joint.length; j++) { out[joint[j]] = {pos: {...res, joint: jname, off: o, nm: raws[j].n}}; o += raws[j].n; }
+  log(jname, 'n', res.n, 'K', res.K, 'err', (res.err * 255).toFixed(2), 'eig', res.eig.slice(0, 10).map(x => x.toFixed(4)).join(' '));
+} else
+for (const h of Object.keys(spec)) {
+  if (only && !only.includes(h)) continue;
+  const d = spec[h]; const meshes = byMat[h] || []; const mm = man.materials[h];
+  out[h] = {};
+  const t0 = performance.now();
+  if (d.npos && mm && meshes.length) { const {res, images} = await bakeSet(h, 'pos', d.npos, d.bake_pos, mm.S, meshes); out[h].pos = res;
+    for (let i = 0; i < images.length; i++) await window.saveFile(`${h}__pos${i}.png`, images[i]); }
+  if (d.nuv && meshes.length) { const {res, images} = await bakeSet(h, 'uv', d.nuv, d.bake_uv, UVRES, meshes); out[h].uv = res;
+    for (let i = 0; i < images.length; i++) await window.saveFile(`${h}__uv${i}.png`, images[i]); }
+  log(h, 'meshes', meshes.length, 'pos', out[h].pos ? `S${out[h].pos.S} n${out[h].pos.n} K${out[h].pos.K} err${(out[h].pos.err * 255).toFixed(2)} live${out[h].pos.live.length} nan${out[h].pos.nanfix}` : '-',
+    'uv', out[h].uv ? `n${out[h].uv.n} K${out[h].uv.K} err${(out[h].uv.err * 255).toFixed(2)}` : '-', ((performance.now() - t0) / 1000).toFixed(1) + 's');
+}
+await window.saveFile('bake_result.json', 'data:application/json,' + encodeURIComponent(JSON.stringify(out)));
+document.title = 'READY';
+</script></body></html>
