@@ -152,17 +152,33 @@ export const CSS = `
 #pbUI .load .bar{width:220px;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 #pbUI .load .bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,var(--g));transition:width .3s}
 /* chọn ảnh */
-#pbUI .pick{position:absolute;left:3vw;right:3vw;top:3vh;bottom:3vh;display:flex;gap:20px;padding:20px}
-#pbUI .pick .prev{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:14px;padding:12px}
-#pbUI .pick canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#pbUI .pick{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:28px 28px 28px 36px;pointer-events:auto;background:radial-gradient(ellipse at 40% 50%,rgba(30,20,26,.55),rgba(8,5,9,.9))}
+#pbUI .pick .prev{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+#pbUI .pick .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pbUI .pick canvas{display:block;border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.65);touch-action:none}
+#pbUI .pick .hint{flex:0 0 auto;text-align:center;font-size:12px;color:rgba(255,240,220,.55);padding-top:10px;letter-spacing:.04em}
+#pbUI .pick .col{position:relative;min-height:0;display:flex;flex-direction:column;gap:16px;padding:22px 20px 18px;overflow:hidden}
+#pbUI .pick .col header h1{font-size:22px;margin:0}
+#pbUI .pick .col header p{margin:4px 0 0;font-size:12.5px;color:rgba(255,240,220,.7)}
+#pbUI .pick .col section .lbl{margin:0 0 8px}
+#pbUI .pick .col section.grow{flex:0 1 auto;min-height:0;overflow:auto;padding-right:2px}
+#pbUI .pick .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px}
+#pbUI .pick .slots button{padding:6px 0;border-radius:10px;line-height:1.15;text-align:center}
+#pbUI .pick .slots button small{display:block;font-size:10.5px;font-weight:600;opacity:.75}
+#pbUI .pick .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pbUI .pick .chips button{padding:7px 0;border-radius:10px;border:1px solid rgba(255,236,200,.22);background:rgba(255,255,255,.05);font-size:12.5px;font-weight:700;transition:all .2s}
+#pbUI .pick .chips button:hover{border-color:rgba(255,236,200,.6)}
+#pbUI .pick .chips button.on{background:var(--g);border-color:var(--g);color:#2a1a10;text-shadow:none}
+#pbUI .pick footer{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:14px;border-top:1px solid rgba(255,236,200,.14)}
+#pbUI .pick footer .dl,#pbUI .pick footer .go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pbUI .pick footer .btn{padding:9px 0;font-size:13px;text-align:center}
 #pbUI .zoom{position:absolute;left:50%;top:62px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:6px 14px;pointer-events:auto;font-size:15px;color:#f3e6d2}
 #pbUI .zoom input,#pbUI .fit input{width:220px;accent-color:#e9c98f}
 #pbUI .zoom.busy{opacity:.35;pointer-events:none}
-#pbUI .fit{display:flex;gap:8px;align-items:center}#pbUI .fit input{flex:1;width:auto}#pbUI .fit .btn{padding:6px 10px;font-size:12px}
-#pbUI .pick .col{flex:0 0 360px;width:360px;display:flex;flex-direction:column;min-height:0;overflow:auto;padding-right:4px}
+#pbUI .fit{display:flex;gap:10px;align-items:center}#pbUI .fit input{flex:1;width:auto}#pbUI .fit .btn{width:34px;height:34px;padding:0;font-size:16px}
 #pbUI .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #pbUI .thumbs button{position:relative;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.15);transition:all .2s;min-width:0;padding:0;background:#000}
-#pbUI .thumbs button img{width:100%;height:72px;display:block;object-fit:cover}
+#pbUI .thumbs button img{width:100%;aspect-ratio:16/10;height:auto;display:block;object-fit:cover}
 #pbUI .thumbs button:hover{border-color:#fff}
 #pbUI .thumbs button.used{border-color:var(--g);box-shadow:0 0 12px rgba(233,201,143,.5)}
 #pbUI .thumbs button em{position:absolute;left:5px;top:4px;font-style:normal;font-weight:800;font-size:12px;background:var(--g);color:#2a1a10;border-radius:999px;padding:0 7px;text-shadow:none}
@@ -175,7 +191,7 @@ export const CSS = `
 #pbUI .inv .t i{display:block;height:100%;background:var(--g);transform-origin:left;animation:pbT linear both}
 @keyframes pbT{to{transform:scaleX(0)}}
 #pbUI .toast{position:absolute;left:50%;bottom:120px;translate:-50% 0;padding:10px 18px;font-size:13px;font-weight:700}
-@media (max-width:900px){#pbUI .pick{flex-direction:column;overflow:auto}#pbUI .pick .col{flex:0 0 auto;width:auto}#pbUI .tray{display:none}}
+@media (max-width:900px){#pbUI .tray{display:none}}
 #pbVeil{position:fixed;inset:0;z-index:9400;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(30,18,24,.15),rgba(10,6,10,.7));opacity:0;transition:opacity .7s}
 #pbStage{position:fixed;inset:0;z-index:9300;background:#000}
 #pbStage canvas{display:block;width:100%!important;height:100%!important}

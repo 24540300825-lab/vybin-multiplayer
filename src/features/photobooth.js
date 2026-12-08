@@ -365,14 +365,21 @@ export default {
       const W = concept ? CARD.w * 2 : fr.w, H = concept ? CARD.h * 2 : fr.h;
       const rects = concept ? [0, 1, 2, 3].map(k => { const [x, y, w, h] = CARD.slot; return [(k % 2) * CARD.w + x, (k >> 1) * CARD.h + y, w, h]; }) : fr.slots;
       const out = document.createElement('canvas'); out.width = W; out.height = H; out.style.touchAction = 'none'; out.style.cursor = 'grab';
-      const P = el('div', 'glass pick fade', `<div class="prev"></div><div class="col">
-        <h1 class="serif" style="font-size:20px;margin:0">Chọn ảnh</h1><div style="font-size:13px;color:#f3e6d2;margin-top:4px">Chọn ô, chạm ảnh để đặt vào. Kéo ảnh trong ô để căn, cuộn chuột / thanh trượt để phóng.</div>
-        <div class="lbl">Ô trong khung</div><div class="slots"></div>
-        <div class="lbl">Căn ảnh trong ô</div><div class="fit"><span>−</span><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><span>+</span><button class="btn rs">Căn lại</button></div>
-        <div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div>
-        <div class="lbl">Bộ lọc</div><div class="seg" style="flex-wrap:wrap;border-radius:18px">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div>
-        <div class="foot" style="margin-top:auto;padding-top:18px"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button><span style="flex:1"></span><button class="btn leave">Rời studio</button><button class="btn pri again">Chụp tiếp</button></div></div>`);
-      ui.appendChild(P); P.querySelector('.prev').appendChild(out);
+      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div></div>
+        <aside class="glass col">
+          <header><h1 class="serif">Chọn ảnh</h1><p>Chọn ô rồi chạm ảnh để đặt vào</p></header>
+          <section><div class="lbl">Ô trong khung</div><div class="slots"></div></section>
+          <section class="grow"><div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div></section>
+          <section><div class="lbl">Phóng ảnh trong ô</div><div class="fit"><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><button class="btn rs" title="Căn lại">↺</button></div></section>
+          <section><div class="lbl">Bộ lọc</div><div class="chips">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div></section>
+          <footer><div class="dl"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button></div>
+            <div class="go"><button class="btn leave">Rời studio</button><button class="btn pri again">Chụp tiếp</button></div></footer>
+        </aside>`);
+      ui.appendChild(P); const stage = P.querySelector('.stage'); stage.appendChild(out);
+      // khung xem trước luôn vừa khít vùng trái (tính bằng JS, không phụ thuộc % CSS) → không bao giờ tràn / đè cột điều khiển
+      const fitPrev = () => { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; const k = Math.min(r.width / W, r.height / H);
+        out.style.width = Math.floor(W * k) + 'px'; out.style.height = Math.floor(H * k) + 'px'; };
+      const ro = new ResizeObserver(fitPrev); ro.observe(stage); fitPrev();
       const thumbs = P.querySelector('.thumbs'), slotsEl = P.querySelector('.slots'), fit = P.querySelector('.fit input');
       shots.forEach((s, i) => { const b = el('button', '', `<img src="${s.toDataURL('image/jpeg', 0.6)}">`); b.onclick = () => { pick[cur] = i; tr[cur] = place0(); cur = (cur + 1) % nSlots; render(); }; thumbs.appendChild(b); });
       // ảnh đã lọc: tính 1 lần / (ảnh, bộ lọc) → kéo / phóng chỉ còn drawImage
@@ -390,7 +397,7 @@ export default {
         if (!render.clean) { const [x, y, w, h] = rects[cur]; g.save(); g.strokeStyle = 'rgba(233,201,143,.95)'; g.lineWidth = Math.max(3, W / 300); g.setLineDash([W / 60, W / 90]); g.strokeRect(x + 2, y + 2, w - 4, h - 4); g.restore(); }
         fit.value = String(tr[cur].s);
         if (quick) return;
-        slotsEl.innerHTML = pick.map((p, k) => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">Ô ${k + 1}${p != null ? ' · ảnh ' + (p + 1) : ''}</button>`).join('');
+        slotsEl.innerHTML = pick.map((p, k) => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">Ô ${k + 1}<small>${p != null ? 'ảnh ' + (p + 1) : 'trống'}</small></button>`).join('');
         slotsEl.querySelectorAll('button').forEach(b => b.onclick = () => { cur = +b.dataset.k; render(); });
         thumbs.querySelectorAll('button').forEach((b, i) => { const ks = pick.map((p, k) => p === i ? k + 1 : 0).filter(Boolean); b.classList.toggle('used', ks.length > 0); b.querySelector('em')?.remove(); if (ks.length) b.insertAdjacentHTML('beforeend', `<em>${ks.join(',')}</em>`); });
         P.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
