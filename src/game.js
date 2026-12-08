@@ -631,7 +631,7 @@ ${HANA_COLOR}
   let hana=null;
   if(HANA){
     // file mới: không có REST / ngủ lặp → đứng = STANDING_IDLE, ngủ = giữ khung cuối của leo lên giường; 2 clip nhảy của Vy (đặt nhầm tên ACT_BIN_*, đã đổi lúc build)
-    K={...K,REST:'ACT_STANDING_IDLE',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
+    K={...K,REST:'ACT_NEUTRAL',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
     char.visible=false;
     setupHanaChar(char,renderer).then(h=>{hana=h;
       if(h.mouth){mouth=h.mouth;MZ.rest=h.mouth.meta.rest??0;MZ.talk=h.mouth.loops&&h.mouth.loops[0]?h.mouth.loops[0].name:null;MZ.n=h.mouth.cells.length}
@@ -694,6 +694,9 @@ ${HANA_COLOR}
     else if(n.startsWith(DEF.eye.open))eye.OPEN.push(mixer.clipAction(c));
     else if(n.startsWith(DEF.eye.blink))eye.BLINK.push(mixer.clipAction(c));
     else if(n.startsWith('ACT_')&&!n.includes('__'))acts[n]=mixer.clipAction(c);});
+  if(HANA){   // dáng đứng trung tính (theo file): khung cuối của ACT_OFFCHAIR_R — cũng là khung đầu của leo ghế / leo giường → mọi lúc đứng yên về dáng này
+    const a=acts['ACT_OFFCHAIR_R'];if(a&&!acts['ACT_NEUTRAL']){const c=a.getClip();const tr=c.tracks.map(t=>{const v=t.createInterpolant().evaluate(c.duration);return new t.constructor(t.name,[0],Array.from(v))});
+      acts['ACT_NEUTRAL']=mixer.clipAction(new THREE.AnimationClip('ACT_NEUTRAL',0.5,tr))}}
   if(HANA){   // ngủ: giữ khung cuối của clip leo lên giường (file không có clip thở khi ngủ)
     for(const sd of ['L','R']){const a=acts[K['CLIMBBED_'+sd]];if(!a||acts[K['SLEEP_'+sd]])continue;const c=a.getClip();
       const tr=c.tracks.map(t=>{const v=t.createInterpolant().evaluate(c.duration);return new t.constructor(t.name,[0],Array.from(v))});

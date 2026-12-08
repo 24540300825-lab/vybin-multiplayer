@@ -51,6 +51,7 @@ const SHOT_ASPECT = 16 / 9;                                  // mọi ảnh ch�
 const KEY = {bin: 'BIN', vy: 'VY'};
 // HANA_NPR_Surface (nhóm G0: da/BLACK, G2: Material.013–016): ô uGI của 'Pattern A Enable' / 'Pattern B Enable' (thứ tự input của group trong report)
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};
+const BAKE = /[?&]pbbake/.test(location.search);   // bản nướng: đo trên GPU phần mềm không nhanh hơn, biên dịch lâu gấp đôi → mặc định tắt
 const DEPTH_PUSH = {'Retopo_geometry_0.003': 0.012};
 const NO_RECV_SHADOW = new Set(['mesh_node.013', 'CHAR_GEO_Retopo_Object_2.001']);   // râu, ria của Bin
 const EYE_MAT = 'EYE.003';   // vật liệu mắt dùng chung cho Bin + Vy (EYE.004 chỉ khác màu bóng)
@@ -146,10 +147,11 @@ export class Studio {
         if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }   // mắt Bin + Vy chung 1 vật liệu
         jobs.push(Promise.all(def.images.map(([, img]) => IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null]))).then(list => {
           const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
-          const g = graphMaterial(bn, tx); if (!g) return;
+          // shader bản nướng: thông số graph thành hằng → trình biên dịch gập hằng, bỏ hẳn các nhánh tắt (pattern, nét cọ…) — cùng hình, nhẹ hơn nhiều mỗi pixel
+          // bỏ hatch (Pattern A/B của HANA_NPR_Surface) trên vùng tối của da / tóc / mặt Bin, Vy (chỉ nhân vật)
+          const g = graphMaterial(bn, tx, BAKE ? {bake: true, zero: set ? null : NPR_PATTERN[def.group]} : null); if (!g) return;
           if (set) g.uniforms.uNoGrade.value = 1;
-          // bỏ hatch (Pattern A/B của HANA_NPR_Surface) trên vùng tối của da / tóc / mặt Bin, Vy
-          if (!set && NPR_PATTERN[def.group]) for (const k of NPR_PATTERN[def.group]) g.uniforms.uGI.value[k].set(0, 0, 0, 0);   // grade màu chỉ cho nhân vật
+          if (!BAKE && !set && NPR_PATTERN[def.group]) for (const k of NPR_PATTERN[def.group]) g.uniforms.uGI.value[k].set(0, 0, 0, 0);
           g.uniforms.uObjRand.value = Math.random(); o.material = g;
           // râu + ria của Bin: bóng đổ (shadow map) tự đổ lên nhau sát mép miệng thành vệt xám răng cưa → không nhận bóng đổ (vẫn shading HANA)
           { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && NO_RECV_SHADOW.has(src(p))) g.uniforms.uShOn = {value: 0}; }
@@ -798,8 +800,17 @@ export class Studio {
   async warm(mode = 'concept', onProgress = () => {}) {
     const ks = ['chars', mode === 'photobooth' ? 'curtain' : 'paper'];
     for (let i = 0; i < ks.length; i++) { onProgress(i / ks.length); await this.warmGroup(ks[i]); }
+    this._prebind();
     onProgress(1);
     try { this._renderShadow(); if (this.composer) this.composer.render(); } catch (e) { console.warn('[studio] warm frame', e); }
+  }
+  // gắn sẵn binding của mọi clip gom (PropertyBinding tìm node theo tên trên cả cây ~750 node × ~700 kênh / clip):
+  // làm 1 lần lúc chuẩn bị thay vì ở lần bấm dáng đầu tiên (khựng 30–80 ms mỗi dáng lần đầu)
+  _prebind() {
+    if (this._prebound || this.anim.cur) return; this._prebound = true;
+    const acts = []; for (const g of Object.values(this.flow.groups)) { const c = this.clips.get(g.clip); if (!c) continue; const a = this.mixer.clipAction(c); a.setEffectiveWeight(0); a.play(); acts.push(a); }
+    this.mixer.update(0); for (const a of acts) { a.stop(); a.setEffectiveWeight(1); }
+    this.mixer.update(0);
   }
   warmChars() { return this.warmGroup('chars'); }
   warmGroup(k) {

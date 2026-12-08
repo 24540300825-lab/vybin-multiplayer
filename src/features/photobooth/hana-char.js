@@ -17,7 +17,7 @@ export const BLU = {
   uBLExpo: {value: 1.0},
 };
 export const SU = {           // uniform dùng chung (studio cập nhật mỗi khung hình)
-  uLZ: {value: 0}, uNoise3D: {value: null},
+  uLZ: {value: 0}, uNoise3D: {value: null}, uHash3D: {value: null},
   uKeyDir: {value: new THREE.Vector3(0.3, 0.5, 0.8).normalize()},
   uLPos: {value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]},
   uLCol: {value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)]},
@@ -611,7 +611,7 @@ export function graphMaterial(matName, texByImage = {}, opt = null) {
 export function makeNoise3D(renderer, holder = SU) {
   const N = 32, rt = new THREE.WebGL3DRenderTarget(N, N, N, {depthBuffer: false});
   const tx = rt.texture; tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.generateMipmaps = false;
-  const mat = new THREE.ShaderMaterial({uniforms: {uLayer: {value: 0}, uLZ: {value: 0}, uNoise3D: {value: null}},
+  const mat = new THREE.ShaderMaterial({uniforms: {uLayer: {value: 0}, uLZ: {value: 0}, uNoise3D: {value: null}, uHash3D: {value: null}},
     vertexShader: 'void main(){ gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
     fragmentShader: BL_LIB + '\nuniform float uLayer;\nvoid main(){ uvec3 c = uvec3( uint( gl_FragCoord.x ), uint( gl_FragCoord.y ), uint( uLayer ) ); gl_FragColor = vec4( bGradV( bHash3( c.x, c.y, c.z ) ) * 0.5 + 0.5, 1.0 ); }',
     depthTest: false, depthWrite: false});
@@ -619,8 +619,13 @@ export function makeNoise3D(renderer, holder = SU) {
   sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
   const prev = renderer.getRenderTarget();
   for (let z = 0; z < N; z++) { mat.uniforms.uLayer.value = z; renderer.setRenderTarget(rt, z); renderer.render(sc, cam); }
+  // bảng hash ô Voronoi (HalfFloat, 3 kênh)
+  const rh = new THREE.WebGL3DRenderTarget(N, N, N, {depthBuffer: false, type: THREE.HalfFloatType});
+  const th = rh.texture; th.minFilter = th.magFilter = THREE.NearestFilter; th.generateMipmaps = false;
+  mat.fragmentShader = BL_LIB + '\nuniform float uLayer;\nvoid main(){ gl_FragColor = vec4( bHashV3V3( vec3( floor( gl_FragCoord.x ), floor( gl_FragCoord.y ), uLayer ) ), 1.0 ); }'; mat.needsUpdate = true;
+  for (let z = 0; z < N; z++) { mat.uniforms.uLayer.value = z; renderer.setRenderTarget(rh, z); renderer.render(sc, cam); }
   renderer.setRenderTarget(prev); mat.dispose();
-  holder.uNoise3D.value = tx;
+  holder.uNoise3D.value = tx; holder.uHash3D.value = th;
   return tx;
 }
 

@@ -11,7 +11,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb15';
+const A = p => 'assets/photobooth/' + p + '?v=pb16';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -45,7 +45,8 @@ export default {
       if (cv) { cv.style.transition = 'transform 1.1s cubic-bezier(.6,0,.2,1), filter 1.1s'; cv.style.transformOrigin = '50% 42%'; cv.style.transform = 'scale(1.22)'; cv.style.filter = 'blur(3px) brightness(.85)'; }
       requestAnimationFrame(() => { veil.style.opacity = '1'; });
       hideGame(true); setState('panel');
-      await wait(650); showPanel();
+      ensureStudio().then(s => s.warm(cfg.mode)).catch(() => {});   // chuẩn bị nền trong lúc chọn
+      await wait(450); showPanel();
     }
     function closeBooth() {
       if (!open) return;
@@ -71,7 +72,10 @@ export default {
       ui.appendChild(P);
       const opt = P.querySelector('.opt'), go = P.querySelector('.go');
       const segs = () => P.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', cfg[s.dataset.g] === b.dataset.v)));
+      let built = null;   // dựng lại khối lựa chọn CHỈ khi đổi chế độ (trước đây mỗi lần bấm đều dựng lại → video nạp lại, chớp như tải lại trang)
       function drawOpt() {
+        if (built === cfg.mode) { opt.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.m === cfg.map)); return; }
+        built = cfg.mode;
         if (cfg.mode === 'concept') {
           opt.innerHTML = '<div class="lbl">Bối cảnh</div><div class="cards">' + MAPS.map(m => `<div class="card" data-m="${m.id}"><video muted loop playsinline preload="metadata" src="${A('video/' + m.id + '_idle.mp4')}#t=0.4"></video><span>${m.name}</span></div>`).join('') + '</div>';
           opt.querySelectorAll('.card').forEach(c => { c.classList.toggle('on', c.dataset.m === cfg.map); const v = c.querySelector('video');
@@ -138,13 +142,19 @@ export default {
       if (s.couple && !peer.present) s.bot = true;
       return s.couple ? ['bin', 'vy'] : [me];
     }
-    async function ensureStudio(onP) {
+    // tải + dựng studio MỘT lần (promise dùng chung): bắt đầu ngay khi mở bảng booth, chạy nền trong lúc người chơi chọn chế độ
+    let studioP = null, loadP = 0; const loadCbs = new Set();
+    function ensureStudio(onP) {
+      if (onP) { loadCbs.add(onP); onP(loadP); }
+      return (studioP ||= buildStudio().catch(e => { studioP = null; throw e; }));
+    }
+    async function buildStudio() {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      studio = new Studio({assetUrl: u => u + '?v=pb15'}); window.__pbStudio = studio;
-      await studio.load(onP);
-      return studio;
+      const st = new Studio({assetUrl: u => u + '?v=pb16'}); window.__pbStudio = st;
+      await st.load(p => { loadP = p; loadCbs.forEach(f => f(p)); });
+      studio = st; return st;
     }
     async function startFresh(s) {
       session = s; Object.assign(cfg, s.cfg); setState('studio');
@@ -152,9 +162,9 @@ export default {
       clearUI();
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
-      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; }); }
+      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; }); loadCbs.clear(); }
       catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && (e.message + ' · ' + String(e.stack || '').split('\n').slice(0, 2).join(' · ')) || e).replace(/</g, '&lt;').slice(0, 300) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
-      studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; }; };
+      studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; studioP = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
       // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này)
       await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; });
@@ -204,81 +214,131 @@ export default {
       loop();
     }
     // ------------------------------------------------------------ giao diện chụp
+    // Bố cục theo vùng an toàn quanh khung ngắm (studio.frameRect: chừa 128 px trên / dưới, 180 px hai bên) → không UI nào đè lên ảnh:
+    //   trên: [Rời studio] · [tên bối cảnh + tiến độ 6 kiểu] · [Concept | Photobooth] (+ Bối cảnh)
+    //   trái: rèm + khung (photobooth) / ảnh vừa chụp (lúc chụp) · phải: thu phóng dọc · dưới: dáng + nút chụp tròn
     function showShoot() {
-      clearUI(); shotAbort = false; shots = [];
+      clearUI(); shotAbort = false; shots = []; ui.classList.add('live');
       const pp = el('div', 'pp', '<i></i><i></i><i></i><i></i>'); ui.appendChild(pp);
       Object.assign(pp.style, {transition: 'none', left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'});   // khung ngắm luôn bắt đầu full màn hình
       void pp.offsetWidth; pp.style.transition = '';
-      // góc camera bám theo KHUNG ĐANG HIỂN THỊ của passepartout (kể cả lúc nó đang co/giãn): trong khung luôn = đúng ảnh chụp
-      // (nằm trọn trong tờ giấy / rèm), ngoài khung là passepartout đặc → không bao giờ lộ chân / phần ngoài giấy
-      syncView(pp);
+      syncView(pp);   // camera bám theo khung đang hiển thị: trong khung luôn = đúng ảnh chụp
       const flash = el('div', 'flash'); ui.appendChild(flash);
-      const top = el('div', 'glass top fade', `<span class="serif" style="font-size:13px">${cfg.mode === 'concept' ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span><div class="shots">${'<b></b>'.repeat(SHOTS)}</div>`);
-      ui.appendChild(top);
-      const tray = el('div', 'tray'); ui.appendChild(tray);
-      const side = el('div', 'glass side fade', `${cfg.mode === 'concept' ? '<button class="btn" data-a="scene">🎞 Đổi bối cảnh</button>' : ''}<button class="btn" data-a="leave">↩ Bảng chọn</button>`);
-      ui.appendChild(side);
-      // photobooth: rèm + khung chọn ngay trong phòng chụp (trước khi bấm chụp); bấm rèm là đổi luôn
-      let pbo = null;
-      if (cfg.mode === 'photobooth') {
-        pbo = el('div', 'glass pbo fade'); ui.appendChild(pbo);
-        const drawPbo = () => {
-          const list = FRAMES.filter(f => !f.who || session.couple || f.who === me);
-          if (!list.find(f => f.id === cfg.frame)) cfg.frame = list[0].id;
-          pbo.innerHTML = '<div class="lbl">Rèm</div><div class="sw">' + CURT.map(([id, c, n]) => `<button data-c="${id}" title="${n}" style="background:${c}" class="${id === cfg.curtain ? 'on' : ''}"></button>`).join('') + '</div>'
-            + '<div class="lbl">Khung ảnh</div><div class="frs">' + list.map(f => `<button data-f="${f.id}" class="${f.id === cfg.frame ? 'on' : ''}" title="${f.name} · ${f.slots.length} ô"><img loading="lazy" src="${A('frames/' + f.id + '.png')}"></button>`).join('') + '</div>';
-          pbo.querySelectorAll('.sw button').forEach(b => b.onclick = () => { if (shooting) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); studio.setCurtain(cfg.curtain); if (session.couple) ctx.send('scene', {curtain: cfg.curtain, mode: cfg.mode}); drawPbo(); });
-          pbo.querySelectorAll('.frs button').forEach(b => b.onclick = () => { if (shooting) return; cfg.frame = b.dataset.f; ctx.store.set('frame', cfg.frame); if (session.couple) ctx.send('scene', {frame: cfg.frame, mode: cfg.mode}); drawPbo(); });
+      const concept = cfg.mode === 'concept';
+      // ---- thanh trên
+      const bar = el('div', 'tbar fade');
+      bar.innerHTML = `<button class="glass chip exit" title="Rời studio"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Rời studio</span></button>
+        <div class="glass chip title"><span class="serif">${concept ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span><div class="shots">${'<b></b>'.repeat(SHOTS)}</div></div>
+        <div class="right"><div class="glass seg mode"><button data-v="concept">Concept</button><button data-v="photobooth">Photobooth</button></div>${concept ? '<button class="glass chip scn">Bối cảnh</button>' : ''}</div>`;
+      ui.appendChild(bar);
+      const exitB = bar.querySelector('.exit'), title = bar.querySelector('.title');
+      bar.querySelectorAll('.mode button').forEach(b => { b.classList.toggle('on', b.dataset.v === cfg.mode); b.onclick = () => { if (shooting || b.dataset.v === cfg.mode) return; switchScene({mode: b.dataset.v}); }; });
+      exitB.onclick = () => requestExit();
+      // ---- bối cảnh (concept): dải 4 ô ngay dưới thanh trên, chạm là đổi
+      const scn = bar.querySelector('.scn');
+      if (scn) scn.onclick = () => {
+        if (shooting) return; let strip = ui.querySelector('.strip'); if (strip) { strip.remove(); return; }
+        strip = el('div', 'glass strip fade', MAPS.map(m => `<button data-m="${m.id}" class="${m.id === cfg.map ? 'on' : ''}"><video muted loop playsinline autoplay src="${A('video/' + m.id + '_idle.mp4')}"></video><span>${m.name}</span></button>`).join(''));
+        ui.appendChild(strip);
+        strip.querySelectorAll('button').forEach(b => b.onclick = () => { strip.remove(); if (b.dataset.m !== cfg.map) switchScene({map: b.dataset.m}); });
+      };
+      // ---- trái: rèm + khung (photobooth) — đổi tại chỗ, không dựng lại giao diện
+      const left = el('div', 'lcol fade'); ui.appendChild(left);
+      if (!concept) {
+        const list = () => FRAMES.filter(f => !f.who || session.couple || f.who === me);
+        if (!list().find(f => f.id === cfg.frame)) cfg.frame = list()[0].id;
+        left.innerHTML = `<div class="glass sw v">${CURT.map(([id, c, n]) => `<button data-c="${id}" title="${n}" style="--c:${c}"></button>`).join('')}</div>
+          <button class="glass frbtn" title="Khung ảnh"><img alt=""><span>Khung</span></button>`;
+        const paint = () => { left.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', b.dataset.c === cfg.curtain)); left.querySelector('.frbtn img').src = A('frames/' + cfg.frame + '.png'); };
+        left.querySelectorAll('.sw button').forEach(b => b.onclick = () => { if (shooting) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); studio.setCurtain(cfg.curtain); if (session.couple) ctx.send('scene', {curtain: cfg.curtain, mode: cfg.mode}); paint(); });
+        left.querySelector('.frbtn').onclick = () => {
+          if (shooting) return; let pop = ui.querySelector('.frpop'); if (pop) { pop.remove(); return; }
+          pop = el('div', 'glass frpop fade', list().map(f => `<button data-f="${f.id}" class="${f.id === cfg.frame ? 'on' : ''}" title="${f.name} · ${f.slots.length} ô"><img src="${A('frames/' + f.id + '.png')}"></button>`).join(''));
+          ui.appendChild(pop);
+          pop.querySelectorAll('button').forEach(b => b.onclick = () => { cfg.frame = b.dataset.f; ctx.store.set('frame', cfg.frame); if (session.couple) ctx.send('scene', {frame: cfg.frame, mode: cfg.mode}); pop.remove(); paint(); });
         };
-        drawPbo(); ui._drawPbo = () => { drawPbo(); };
+        paint(); ui._drawPbo = paint;
       }
-      const kind = session.couple ? 'couple' : me, list = studio.poses(kind);
-      const dock = el('div', 'glass dock fade', `<div class="poses">${list.map((n, i) => `<button class="pose" data-n="${n}" style="--mc:var(--${me});--tc:var(--${them})"><img src="${A('poses/' + kind + '_' + n + '.webp')}" alt=""><small>${i + 1}</small></button>`).join('')}</div><button class="btn pri shoot">Chụp ${SHOTS} kiểu</button>`);
-      ui.appendChild(dock);
-      // thu phóng bố cục (giới hạn theo khung giấy / rèm — không kéo lố)
-      const zm = el('div', 'glass zoom fade', '<span>−</span><input type="range" min="0" max="1000" step="1"><span>+</span>'); ui.appendChild(zm);
+      const tray = el('div', 'tray'); ui.appendChild(tray);
+      // ---- phải: thu phóng dọc (giới hạn theo khung giấy / rèm)
+      const zm = el('div', 'glass zoom fade', '<span>+</span><input type="range" min="0" max="1000" step="1" orient="vertical"><span>−</span>'); ui.appendChild(zm);
       const zr = zm.querySelector('input');
       const zPaint = () => { const [a, b] = studio.zoomRange(); zr.value = String(Math.round((studio.zoom - a) / Math.max(1e-6, b - a) * 1000)); zm.classList.toggle('busy', b - a < 1e-3); };
       zr.oninput = () => { const [a, b] = studio.zoomRange(); const z = studio.setZoom(a + (b - a) * (+zr.value / 1000)); if (session.couple) ctx.send('zoom', {z}); };
       zPaint(); ui._zoomPaint = zPaint;
+      // ---- dưới: dáng + nút chụp
+      const kind = session.couple ? 'couple' : me, plist = studio.poses(kind);
+      const dock = el('div', 'glass dock fade', `<div class="poses">${plist.map((n, i) => `<button class="pose" data-n="${n}" style="--mc:var(--${me});--tc:var(--${them})"><img src="${A('poses/' + kind + '_' + n + '.webp')}" alt="" draggable="false"><small>${i + 1}</small></button>`).join('')}</div>
+        <button class="shoot" title="Chụp ${SHOTS} kiểu"><i></i><span>${SHOTS}</span></button>`);
+      ui.appendChild(dock);
       const cd = el('div', 'cd'); ui.appendChild(cd);
       let si = 0;
       function frameTo(i) {
-        const f = studio.frameRect();   // mọi ảnh cùng 1 khổ 16:9
+        const f = studio.frameRect();
         Object.assign(pp.style, {left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px'});
-        top.querySelectorAll('.shots b').forEach((b, k) => { b.classList.toggle('on', k < shots.length); b.classList.toggle('cur', k === i); });
+        title.querySelectorAll('.shots b').forEach((b, k) => { b.classList.toggle('on', k < shots.length); b.classList.toggle('cur', shooting && k === i); });
       }
       requestAnimationFrame(() => requestAnimationFrame(() => frameTo(0))); ui._onResize = () => frameTo(si);
       function paintPoses() { dock.querySelectorAll('.pose').forEach(b => { const n = +b.dataset.n; b.classList.toggle('cur', n === curPose); b.classList.toggle('me', session.couple && taps.me === n && curPose !== n); b.classList.toggle('them', session.couple && taps.them === n && curPose !== n); }); }
       ui._paintPoses = paintPoses;
-      dock.querySelectorAll('.pose').forEach(b => b.onclick = () => {
-        const n = +b.dataset.n;
+      // chạm dáng: phản hồi NGAY trên nút (pointerdown), không chờ click
+      dock.querySelectorAll('.pose').forEach(b => b.onpointerdown = e => {
+        if (e.button) return; const n = +b.dataset.n;
         if (!session.couple) { doPose(me, n); return; }
-        if (session.bot) { taps.me = n; taps.them = null; paintPoses(); setTimeout(() => { if (taps.me !== n) return; taps.them = n; paintPoses(); setTimeout(() => { if (taps.me === n) doPose('couple', n); }, 220); }, 260); return; }   // bot (Vy/Bin ảo) đồng ý ngay
+        if (session.bot) { taps.me = n; taps.them = null; paintPoses(); setTimeout(() => { if (taps.me !== n) return; taps.them = n; paintPoses(); setTimeout(() => { if (taps.me === n) doPose('couple', n); }, 160); }, 200); return; }
         taps.me = taps.me === n ? null : n; ctx.send('tap', {n: taps.me});
         if (taps.me && taps.me === taps.them) { ctx.send('pose', {n}); doPose('couple', n); }
         paintPoses();
       });
-      side.querySelector('[data-a=leave]').onclick = () => { shotAbort = true; if (session.couple) ctx.send('back', {}); showPanel(); };
-      const sc = side.querySelector('[data-a=scene]'); if (sc) sc.onclick = () => { shotAbort = true; showScenePicker(); };
       const shootBtn = dock.querySelector('.shoot');
       shootBtn.onclick = () => { if (shooting) return; if (session.couple) ctx.send('shoot', {}); runShots(); };
       ui._runShots = runShots;
       async function runShots() {
-        if (shooting) return; shooting = true; shootBtn.disabled = true; shootBtn.textContent = 'Đang chụp…'; if (pbo) pbo.classList.add('busy');
+        if (shooting) return; shooting = true; ui.classList.add('shooting'); shootBtn.disabled = true; exitB.disabled = true;
+        ui.querySelectorAll('.strip,.frpop').forEach(x => x.remove());
         for (si = 0; si < SHOTS; si++) {
           frameTo(si);
-          for (let c = COUNT; c > 0; c--) { if (shotAbort || !ui) { shooting = false; return; } cd.innerHTML = `<div>${c}</div>`; await wait(1000); }
+          for (let c = COUNT; c > 0; c--) { if (shotAbort || !ui) { shooting = false; return; } cd.innerHTML = `<div>${c}</div>`; shootBtn.querySelector('span').textContent = c; await wait(1000); }
           cd.innerHTML = '';
           const cv = studio.capture(1600, 1);
           flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-          shots.push(cv);
-          const th = new Image(); th.src = cv.toDataURL('image/jpeg', 0.7); tray.appendChild(th);
-          await wait(600);
+          shots.push(cv); frameTo(si + 1);
+          const th = new Image(); th.src = cv.toDataURL('image/jpeg', 0.6); tray.appendChild(th);
+          await wait(450);
         }
-        shooting = false; await wait(400); showPick();
+        shooting = false; if (ui) ui.classList.remove('shooting'); await wait(250); showPick();
       }
     }
+    // đổi chế độ / bối cảnh ngay trong studio (không qua bảng chọn); cặp đôi: người kia đổi theo
+    function switchScene(d) {
+      if (shooting) return;
+      Object.assign(cfg, d); if (d.mode) ctx.store.set('mode', cfg.mode); if (d.map) ctx.store.set('map', cfg.map);
+      if (session.couple) ctx.send('scene', {...d, mode: cfg.mode, map: cfg.map});
+      shotAbort = true; changeScene();
+    }
+    // ------------------------------------------------------------ rời studio: một mình = rời ngay; cặp đôi = người kia phải đồng ý. Đang chụp thì không rời được.
+    let exitReq = null;
+    function requestExit() {
+      if (shooting) return;
+      if (!session || !session.couple || session.bot || !peer.present) { leaveStudio(); return; }
+      if (exitReq) return;
+      const id = Math.random().toString(36).slice(2, 8); exitReq = id;
+      ctx.send('exitReq', {id}); toast('Đang chờ ' + NAME[them] + ' đồng ý rời studio…');
+      setTimeout(() => { if (exitReq === id) { exitReq = null; toast(NAME[them] + ' chưa trả lời — vẫn ở lại studio'); } }, 15000);
+    }
+    function leaveStudio() { if (session && session.couple) ctx.send('exitGo', {}); closeBooth(); }
+    ctx.on('exitReq', d => {
+      if (!ui || !inStudio) { ctx.send('exitAns', {id: d.id, ok: true}); return; }
+      ui.querySelector('.ask')?.remove();
+      const box = el('div', 'glass ask fade', `<div class="q"><b>${NAME[them]}</b> muốn rời studio</div><button class="btn no">Ở lại</button><button class="btn pri yes">Rời cùng</button><div class="t"><i style="animation-duration:15000ms"></i></div>`);
+      ui.appendChild(box);
+      const done = ok => { box.remove(); ctx.send('exitAns', {id: d.id, ok}); if (ok) closeBooth(); };
+      const to = setTimeout(() => done(false), 15000);
+      box.querySelector('.no').onclick = () => { clearTimeout(to); done(false); };
+      box.querySelector('.yes').onclick = () => { clearTimeout(to); done(true); };
+    });
+    ctx.on('exitAns', d => { if (exitReq !== d.id) return; exitReq = null; if (d.ok) closeBooth(); else toast(NAME[them] + ' muốn chụp thêm — ở lại studio'); });
+    ctx.on('exitGo', () => { if (open) closeBooth(); });
     function doPose(kind, n) {
       if (!studio) return;
       curPose = n; taps = {me: null, them: null};
@@ -290,19 +350,8 @@ export default {
     ctx.on('pose', d => { if (session && session.couple && curPose !== d.n) doPose('couple', d.n); });
     ctx.on('zoom', d => { if (session && session.couple && studio) { studio.setZoom(d.z); if (ui && ui._zoomPaint) ui._zoomPaint(); } });
     ctx.on('shoot', () => { if (session && session.couple && ui && ui._runShots && !shooting) ui._runShots(); });
-    ctx.on('back', () => { if (session && session.couple && inStudio) { shotAbort = true; toast(NAME[them] + ' quay lại bảng chọn'); showPanel(); } });
+    ctx.on('again', () => { if (session && session.couple && inStudio && !shooting) showShoot(); });
     ctx.on('scene', d => { if (session && session.couple && inStudio) { Object.assign(cfg, d); if (studio.mode === cfg.mode && cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } });
-
-    function showScenePicker() {
-      [...ui.children].forEach(c => { if (!c.classList.contains('pp')) c.remove(); });   // giữ khung ngắm khi mở bảng đổi bối cảnh
-      const P = el('div', 'glass panel fade');
-      if (cfg.mode === 'concept') {
-        P.innerHTML = '<button class="x">✕</button><h1 class="serif" style="font-size:20px">Đổi bối cảnh</h1><div class="lbl">Bối cảnh</div><div class="cards">' + MAPS.map(m => `<div class="card${m.id === cfg.map ? ' on' : ''}" data-m="${m.id}"><video muted loop playsinline autoplay src="${A('video/' + m.id + '_idle.mp4')}"></video><span>${m.name}</span></div>`).join('') + '</div>';
-        P.querySelectorAll('.card').forEach(c => c.onclick = () => { if (c.dataset.m === cfg.map) { showShoot(); return; } cfg.map = c.dataset.m; ctx.store.set('map', cfg.map); if (session.couple) ctx.send('scene', {map: cfg.map, mode: cfg.mode}); changeScene(); });
-      }
-      P.querySelector('.x').onclick = showShoot;
-      ui.appendChild(P);
-    }
 
     // ------------------------------------------------------------ chọn ảnh vào ô + lọc + xuất
     function showPick() {
@@ -316,13 +365,13 @@ export default {
       const W = concept ? CARD.w * 2 : fr.w, H = concept ? CARD.h * 2 : fr.h;
       const rects = concept ? [0, 1, 2, 3].map(k => { const [x, y, w, h] = CARD.slot; return [(k % 2) * CARD.w + x, (k >> 1) * CARD.h + y, w, h]; }) : fr.slots;
       const out = document.createElement('canvas'); out.width = W; out.height = H; out.style.touchAction = 'none'; out.style.cursor = 'grab';
-      const P = el('div', 'glass pick fade', `<button class="x" title="Rời booth">✕</button><div class="prev"></div><div class="col">
+      const P = el('div', 'glass pick fade', `<div class="prev"></div><div class="col">
         <h1 class="serif" style="font-size:20px;margin:0">Chọn ảnh</h1><div style="font-size:13px;color:#f3e6d2;margin-top:4px">Chọn ô, chạm ảnh để đặt vào. Kéo ảnh trong ô để căn, cuộn chuột / thanh trượt để phóng.</div>
         <div class="lbl">Ô trong khung</div><div class="slots"></div>
         <div class="lbl">Căn ảnh trong ô</div><div class="fit"><span>−</span><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><span>+</span><button class="btn rs">Căn lại</button></div>
         <div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div>
         <div class="lbl">Bộ lọc</div><div class="seg" style="flex-wrap:wrap;border-radius:18px">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div>
-        <div class="foot" style="margin-top:auto;padding-top:18px"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button><button class="btn pri again">Lượt mới</button></div></div>`);
+        <div class="foot" style="margin-top:auto;padding-top:18px"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button><span style="flex:1"></span><button class="btn leave">Rời studio</button><button class="btn pri again">Chụp tiếp</button></div></div>`);
       ui.appendChild(P); P.querySelector('.prev').appendChild(out);
       const thumbs = P.querySelector('.thumbs'), slotsEl = P.querySelector('.slots'), fit = P.querySelector('.fit input');
       shots.forEach((s, i) => { const b = el('button', '', `<img src="${s.toDataURL('image/jpeg', 0.6)}">`); b.onclick = () => { pick[cur] = i; tr[cur] = place0(); cur = (cur + 1) % nSlots; render(); }; thumbs.appendChild(b); });
@@ -366,8 +415,8 @@ export default {
       const save = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
       P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG ✨'); }, 'image/png'));
       P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF ✨'); }, 'image/jpeg', 0.93));
-      P.querySelector('.again').onclick = () => { if (session && session.couple) ctx.send('back', {}); showPanel(); };
-      P.querySelector('.x').onclick = closeBooth;
+      P.querySelector('.again').onclick = () => { if (session && session.couple) ctx.send('again', {}); showShoot(); };
+      P.querySelector('.leave').onclick = requestExit;
       render();
     }
 
@@ -383,8 +432,14 @@ export default {
     }
 
     addEventListener('resize', () => { if (ui && ui._onResize) ui._onResize(); });
-    addEventListener('keydown', e => { if (e.key === 'Escape' && open && !shooting) closeBooth(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape' || !open || shooting) return; if (inStudio) requestExit(); else closeBooth(); });
 
+    // tải trước (ưu tiên thấp) các file nặng của studio vào cache khi game đã chạy ổn định → lần đầu mở booth không phải chờ tải mạng
+    setTimeout(() => {
+      const files = ['studio_chars.glb', 'studio_set.glb', 'studio_flow.json', 'studio_weights.json', 'studio_weights.bin', 'LazyRig_Data.json', 'LazyRig_Controls.json', 'LazyRig_ShapeDrivers.json'];
+      const go = () => files.reduce((p, f) => p.then(() => fetch(A(f), {priority: 'low'}).then(r => r.arrayBuffer()).catch(() => {})), Promise.resolve());
+      (window.requestIdleCallback || (f => setTimeout(f, 1)))(go, {timeout: 8000});
+    }, 15000);
     // ghim photobooth (đồ trang trí Giáng sinh) → mở booth mới (thay chế độ 📸 cũ)
     const prev = window.__vySpot;
     window.__vySpot = (id, d) => { if (id === 'photobooth' || id === 'PIN_photobooth') { setTimeout(openBooth, 700); return true; } return prev ? prev(id, d) : false; };

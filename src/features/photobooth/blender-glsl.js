@@ -49,7 +49,7 @@ uint bHash3( uint kx, uint ky, uint kz ) { uint a, b, c; a = b = c = 0xdeadbeefu
 uint bHash4( uint kx, uint ky, uint kz, uint kw ) { uint a, b, c; a = b = c = 0xdeadbeefu + ( 4u << 2u ) + 13u; a += kx; b += ky; c += kz; B_MIX( a, b, c ); a += kw; B_FINAL( a, b, c ); return c; }
 float bHashV3( vec3 k ) { return float( bHash3( floatBitsToUint( k.x ), floatBitsToUint( k.y ), floatBitsToUint( k.z ) ) ) / 4294967295.0; }
 float bHashV4( vec4 k ) { return float( bHash4( floatBitsToUint( k.x ), floatBitsToUint( k.y ), floatBitsToUint( k.z ), floatBitsToUint( k.w ) ) ) / 4294967295.0; }
-vec3 bHashV3V3( vec3 k ) { return vec3( bHashV3( k ), bHashV4( vec4( k, 1.0 ) ), bHashV4( vec4( k, 2.0 ) ) ); }
+vec3 bHashV3V3( vec3 k ) { return fract( sin( vec3( dot( k, vec3( 127.1, 311.7, 74.7 ) ), dot( k, vec3( 269.5, 183.3, 246.1 ) ), dot( k, vec3( 113.5, 271.9, 124.6 ) ) ) ) * 43758.5453 ); }
 float bFade( float t ) { return t * t * t * ( t * ( t * 6.0 - 15.0 ) + 10.0 ); }
 float bNegIf( float v, uint c ) { return c != 0u ? -v : v; }
 float bGrad( uint h, float x, float y, float z ) { h &= 15u; float u = h < 8u ? x : y; float vt = ( h == 12u || h == 14u ) ? x : z; float v = h < 4u ? y : vt;
@@ -67,6 +67,10 @@ float bPerlin( vec3 p ) {
 // Perlin của Blender, đúng công thức (fade + gradient) — chỉ thay hash lookup3 bằng bảng gradient tính sẵn (texture 32³, tuần hoàn 32 ô)
 // → mỗi octave 8 lần texelFetch thay cho 8 lần hash (~400 phép tính). Không nội suy giá trị nên không có sọc.
 uniform highp sampler3D uNoise3D;
+// hash ô Voronoi (lookup3 của Blender, 3 kênh) tính sẵn cho 32³ ô (tuần hoàn 32) → 1 lần texelFetch thay cho 3 lần lookup3 (~120 phép tính) ở mỗi ô duyệt
+// (27–125 ô / lần gọi). Ô trong [0, 32)³ trùng hệ số Blender; ngoài đó lặp lại (cùng phân bố ngẫu nhiên).
+uniform highp sampler3D uHash3D;
+vec3 bHashC( vec3 k ) { return texelFetch( uHash3D, ivec3( floor( k ) ) & 31, 0 ).xyz; }
 vec3 bGT( ivec3 i ) { return round( texelFetch( uNoise3D, i & 31, 0 ).xyz * 2.0 - 1.0 ); }
 float bSnoise( vec3 p ) {
   vec3 fl = floor( p ), f = p - fl; ivec3 i = ivec3( fl );
@@ -136,17 +140,17 @@ vec3 bBump( float strength, float dist, float h, vec3 N, bool inv ) {
 void bVoronoiF1( vec3 coord, float randomness, out float dist, out vec3 col, out vec3 pos ) {
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; float minD = 8.0; vec3 tOff = vec3( 0.0 ), tPos = vec3( 0.0 );
   for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
-    vec3 off = vec3( i, j, k ); vec3 pp = off + bHashV3V3( cellPos + off ) * randomness; float d = distance( pp, local );
+    vec3 off = vec3( i, j, k ); vec3 pp = off + bHashC( cellPos + off ) * randomness; float d = distance( pp, local );
     if ( d < minD ) { tOff = off; minD = d; tPos = pp; } }
-  dist = minD; col = bHashV3V3( cellPos + tOff ); pos = tPos + cellPos;
+  dist = minD; col = bHashC( cellPos + tOff ); pos = tPos + cellPos;
 }
 float bVoronoiEdge( vec3 coord, float randomness ) {
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; vec3 vc = vec3( 0.0 ); float md = 8.0;
   for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
-    vec3 off = vec3( i, j, k ); vec3 vp = off + bHashV3V3( cellPos + off ) * randomness - local; float d = dot( vp, vp ); if ( d < md ) { md = d; vc = vp; } }
+    vec3 off = vec3( i, j, k ); vec3 vp = off + bHashC( cellPos + off ) * randomness - local; float d = dot( vp, vp ); if ( d < md ) { md = d; vc = vp; } }
   md = 8.0;
   for ( int k = -1; k <= 1 + uLZ; k++ ) for ( int j = -1; j <= 1 + uLZ; j++ ) for ( int i = -1; i <= 1 + uLZ; i++ ) {
-    vec3 off = vec3( i, j, k ); vec3 vp = off + bHashV3V3( cellPos + off ) * randomness - local; vec3 pe = vp - vc;
+    vec3 off = vec3( i, j, k ); vec3 vp = off + bHashC( cellPos + off ) * randomness - local; vec3 pe = vp - vc;
     if ( dot( pe, pe ) > 0.0001 ) md = min( md, dot( ( vc + vp ) / 2.0, normalize( pe ) ) ); }
   return md;
 }
@@ -154,7 +158,7 @@ void bVoronoiSmoothF1( vec3 coord, float smoothness, float randomness, out float
   smoothness = clamp( smoothness / 2.0, 0.0, 0.5 );
   vec3 cellPos = floor( coord ); vec3 local = coord - cellPos; float sd = 8.0; vec3 sc = vec3( 0.0 ), sp = vec3( 0.0 );
   for ( int k = -2; k <= 2 + uLZ; k++ ) for ( int j = -2; j <= 2 + uLZ; j++ ) for ( int i = -2; i <= 2 + uLZ; i++ ) {
-    vec3 off = vec3( i, j, k ); vec3 hv = bHashV3V3( cellPos + off ); vec3 pp = off + hv * randomness; float d = distance( pp, local );
+    vec3 off = vec3( i, j, k ); vec3 hv = bHashC( cellPos + off ); vec3 pp = off + hv * randomness; float d = distance( pp, local );
     float h = smoothstep( 0.0, 1.0, 0.5 + 0.5 * ( sd - d ) / smoothness ); float cf = smoothness * h * ( 1.0 - h );
     sd = mix( sd, d, h ) - cf; cf /= 1.0 + 3.0 * smoothness;
     sc = mix( sc, hv, h ) - cf; sp = mix( sp, pp, h ) - cf; }
