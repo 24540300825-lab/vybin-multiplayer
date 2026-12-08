@@ -241,6 +241,8 @@ export const CSS = `
 #pbUI .shoot i{position:absolute;inset:7px;border-radius:50%;border:2px solid rgba(42,26,16,.45)}
 #pbUI .shoot span{font-weight:900;font-size:22px;color:#2a1a10}
 #pbUI .shoot[disabled]{pointer-events:none;filter:saturate(.6)}
+#pbUI .title .with{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-left:4px}#pbUI .title .with .dot{width:7px;height:7px}
+#pbUI .dock .duohint{position:absolute;left:50%;bottom:100%;translate:-50% -8px;white-space:nowrap;font-size:12px;padding:5px 12px;border-radius:99px;background:rgba(20,14,18,.62);color:rgba(255,240,220,.9);pointer-events:none}
 #pbUI .ask{position:absolute;left:50%;top:84px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:12px 14px 16px 18px;z-index:3}
 #pbUI .ask .q{font-size:14px;margin-right:6px}
 #pbUI .ask .t{height:2px;position:absolute;left:18px;right:18px;bottom:7px;background:rgba(255,255,255,.12);overflow:hidden;border-radius:2px}

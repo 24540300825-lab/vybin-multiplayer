@@ -25,6 +25,9 @@ export default {
     let ui = null, veil = null, studio = null, Studio = null, open = false, inStudio = false, hidden = [];
     let peer = {present: false, state: 'idle'}, pendingInvite = null, session = null;   // session: {couple, host, cfg}
     let shots = [], shooting = false, curPose = null, taps = {me: null, them: null}, shotAbort = false;
+    // chụp online cặp đôi: hai máy tự tải + dựng studio, rồi CHỜ NHAU (rdy) mới vào cảnh → intro / dáng / đếm ngược chạy cùng lúc trên cả hai máy
+    let peerRdy = null, peerLoad = 0, pickSync = null;
+    const live = () => !!(session && session.couple && !session.bot);
 
     // ------------------------------------------------------------ hiện / ẩn
     function hideGame(on) {
@@ -103,7 +106,7 @@ export default {
     // ------------------------------------------------------------ cặp đôi: mời / nhận lời (hết hạn sau 20 giây)
     function sendInvite() {
       const id = Math.random().toString(36).slice(2, 8);
-      pendingInvite = {id, cfg: {...cfg}, t: setTimeout(() => { if (pendingInvite && pendingInvite.id === id) { pendingInvite = null; toast('⌛ ' + NAME[them] + ' chưa trả lời — lời mời đã hết hạn'); } }, INVITE_MS)};
+      pendingInvite = {id, cfg: {...cfg, sid: id}, t: setTimeout(() => { if (pendingInvite && pendingInvite.id === id) { pendingInvite = null; toast('⌛ ' + NAME[them] + ' chưa trả lời — lời mời đã hết hạn'); } }, INVITE_MS)};
       ctx.send('inv', {id, cfg: pendingInvite.cfg});
       toast('Đã mời ' + NAME[them] + ' · chờ tối đa 20 giây');
     }
@@ -133,6 +136,9 @@ export default {
     ctx.on('acc', d => { if (pendingInvite && pendingInvite.id === d.id) { clearTimeout(pendingInvite.t); const c = pendingInvite.cfg; pendingInvite = null; startSession({couple: true, host: true, cfg: c}); } });
     ctx.on('dec', d => { if (pendingInvite && pendingInvite.id === d.id) { clearTimeout(pendingInvite.t); pendingInvite = null; if (ui) toast(d.busy ? NAME[them] + ' đang bận chụp' : NAME[them] + ' để lần sau nha'); } });
     ctx.on('st', d => { peer.state = d.s; if (ui && ui._drawPeer) ui._drawPeer(); });
+    ctx.on('rdy', d => { peerRdy = d.sid; if (ui && ui._drawWait) ui._drawWait(); });
+    ctx.on('ld', d => { peerLoad = d.p; if (ui && ui._drawWait) ui._drawWait(); });
+    ctx.on('pk', d => { if (live() && pickSync) pickSync(d); });
     ctx.onPeer(p => { peer.present = !!(p && p.present); if (!peer.present) peer.state = 'idle'; else setState(inStudio ? 'studio' : open ? 'panel' : 'idle'); if (ui && ui._drawPeer) ui._drawPeer();
       if (!peer.present && session && session.couple) { toast(NAME[them] + ' đã rời đi'); session.couple = false; } });
 
@@ -162,17 +168,38 @@ export default {
       clearUI();
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
       ui.appendChild(L);
-      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; }); loadCbs.clear(); }
+      let lastLd = 0; const sendLd = p => { if (live() && performance.now() - lastLd > 600) { lastLd = performance.now(); ctx.send('ld', {p}); } };
+      try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; sendLd(p * 0.6); }); loadCbs.clear(); }
       catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && (e.message + ' · ' + String(e.stack || '').split('\n').slice(0, 2).join(' · ')) || e).replace(/</g, '&lt;').slice(0, 300) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; studioP = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
       // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này)
-      await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; });
+      await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; sendLd(0.6 + k * 0.4); });
+      if (live()) ctx.send('ld', {p: 1});
+      await waitPeer(L);
+      if (!ui) return;
       window.__vyHold = true;
       const black = el('div', 'black'); ui.appendChild(black); L.remove();
       if (veil) veil.style.opacity = '0';   // lớp tối chỉ dành cho game phía sau — trong studio giữ màu video nguyên bản
       if (!inStudio) { studio.start(); inStudio = true; }
       await enterScene(who, black, true);
+    }
+    // chờ người kia tải xong studio (cặp đôi online) — hiện tiến độ của cả hai; quá 120 giây thì vào trước, người kia vào sau vẫn đồng bộ dáng / chụp
+    async function waitPeer(L) {
+      if (!live()) return;
+      const sid = session.cfg.sid || 'x';
+      ctx.send('rdy', {sid});
+      if (peerRdy === sid) return;
+      const draw = () => { if (!L || !L.isConnected) return; L.querySelector('.serif').textContent = 'Đang chờ ' + NAME[them] + ' vào studio…';
+        L.querySelector('i').style.width = Math.round(100 * Math.max(0.04, peerLoad)) + '%'; };
+      ui._drawWait = draw; draw();
+      const t0 = performance.now();
+      await new Promise(res => { const iv = setInterval(() => {
+        if (peerRdy === sid || !session || !live() || performance.now() - t0 > 120000) { clearInterval(iv); res(); return; }
+        if ((performance.now() - t0) % 3000 < 260) ctx.send('rdy', {sid});   // gửi lại phòng khi tin nhắn đầu bị lỡ
+      }, 250); });
+      ui._drawWait = null;
+      if (peerRdy === sid) ctx.send('rdy', {sid});
     }
     // vào bối cảnh
     //  concept: đen → giấy cuộn ra (video đứng frame 0) → video intro → hết intro: idle + nhân vật vào (đôi lần đầu = INTRO, còn lại RUNIN / bản SHOOTALONE) → khung ngắm (từ full màn hình)
@@ -228,7 +255,7 @@ export default {
       // ---- thanh trên
       const bar = el('div', 'tbar fade');
       bar.innerHTML = `<button class="glass chip exit" title="Rời studio"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Rời studio</span></button>
-        <div class="glass chip title"><span class="serif">${concept ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span><div class="shots">${'<b></b>'.repeat(SHOTS)}</div></div>
+        <div class="glass chip title"><span class="serif">${concept ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span>${live() ? `<span class="with"><i class="dot on"></i>cùng ${NAME[them]}</span>` : ''}<div class="shots">${'<b></b>'.repeat(SHOTS)}</div></div>
         <div class="right"><div class="glass seg mode"><button data-v="concept">Concept</button><button data-v="photobooth">Photobooth</button></div>${concept ? '<button class="glass chip scn">Bối cảnh</button>' : ''}</div>`;
       ui.appendChild(bar);
       const exitB = bar.querySelector('.exit'), title = bar.querySelector('.title');
@@ -271,6 +298,7 @@ export default {
       const dock = el('div', 'glass dock fade', `<div class="poses">${plist.map((n, i) => `<button class="pose" data-n="${n}" style="--mc:var(--${me});--tc:var(--${them})"><img src="${A('poses/' + kind + '_' + n + '.webp')}" alt="" draggable="false"><small>${i + 1}</small></button>`).join('')}</div>
         <button class="shoot" title="Chụp ${SHOTS} kiểu"><i></i><span>${SHOTS}</span></button>`);
       ui.appendChild(dock);
+      if (live()) dock.insertAdjacentHTML('afterbegin', `<div class="duohint">Cả hai chạm cùng 1 dáng để đổi dáng · ai bấm chụp cũng chụp chung</div>`);
       const cd = el('div', 'cd'); ui.appendChild(cd);
       let si = 0;
       function frameTo(i) {
@@ -365,9 +393,16 @@ export default {
       const W = concept ? CARD.w * 2 : fr.w, H = concept ? CARD.h * 2 : fr.h;
       const rects = concept ? [0, 1, 2, 3].map(k => { const [x, y, w, h] = CARD.slot; return [(k % 2) * CARD.w + x, (k >> 1) * CARD.h + y, w, h]; }) : fr.slots;
       const out = document.createElement('canvas'); out.width = W; out.height = H; out.style.touchAction = 'none'; out.style.cursor = 'grab';
+      // cặp đôi online: ô / ảnh / căn / bộ lọc dùng chung (ai chỉnh người kia thấy ngay) — mỗi máy giữ bản ảnh của chính mình (cùng dáng, cùng nhịp)
+      let pkT = 0, pkLate = 0;
+      const sendPk = () => { if (!live()) return; const now = performance.now(), go = () => { pkT = performance.now(); ctx.send('pk', {pick, tr, filter}); };
+        if (now - pkT > 160) go(); else { clearTimeout(pkLate); pkLate = setTimeout(go, 170 - (now - pkT)); } };
+      pickSync = d => { if (!P.isConnected) return; if (Array.isArray(d.pick) && d.pick.length === nSlots) d.pick.forEach((v, k) => { pick[k] = v != null && v < shots.length ? v : null; });
+        if (Array.isArray(d.tr) && d.tr.length === nSlots) d.tr.forEach((t, k) => { tr[k] = {s: +t.s || 1, x: +t.x || 0, y: +t.y || 0}; });
+        if (d.filter && FILTERS.some(f => f.id === d.filter)) filter = d.filter; render(); };
       const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div></div>
         <aside class="glass col">
-          <header><h1 class="serif">Chọn ảnh</h1><p>Chọn ô rồi chạm ảnh để đặt vào</p></header>
+          <header><h1 class="serif">Chọn ảnh</h1><p>${live() ? 'Chọn chung với ' + NAME[them] + ' — ai chỉnh cũng thấy ngay' : 'Chọn ô rồi chạm ảnh để đặt vào'}</p></header>
           <section><div class="lbl">Ô trong khung</div><div class="slots"></div></section>
           <section class="grow"><div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div></section>
           <section><div class="lbl">Phóng ảnh trong ô</div><div class="fit"><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><button class="btn rs" title="Căn lại">↺</button></div></section>
@@ -381,7 +416,7 @@ export default {
         out.style.width = Math.floor(W * k) + 'px'; out.style.height = Math.floor(H * k) + 'px'; };
       const ro = new ResizeObserver(fitPrev); ro.observe(stage); fitPrev();
       const thumbs = P.querySelector('.thumbs'), slotsEl = P.querySelector('.slots'), fit = P.querySelector('.fit input');
-      shots.forEach((s, i) => { const b = el('button', '', `<img src="${s.toDataURL('image/jpeg', 0.6)}">`); b.onclick = () => { pick[cur] = i; tr[cur] = place0(); cur = (cur + 1) % nSlots; render(); }; thumbs.appendChild(b); });
+      shots.forEach((s, i) => { const b = el('button', '', `<img src="${s.toDataURL('image/jpeg', 0.6)}">`); b.onclick = () => { pick[cur] = i; tr[cur] = place0(); cur = (cur + 1) % nSlots; render(); sendPk(); }; thumbs.appendChild(b); });
       // ảnh đã lọc: tính 1 lần / (ảnh, bộ lọc) → kéo / phóng chỉ còn drawImage
       const fcache = new Map();
       const filtered = i => { const k = i + ':' + filter; if (fcache.has(k)) return fcache.get(k); const s = shots[i];
@@ -411,13 +446,13 @@ export default {
         if (pick[s] == null) return; drag = {x, y, t: {...tr[s]}, k}; out.setPointerCapture(e.pointerId); out.style.cursor = 'grabbing'; };
       out.onpointermove = e => { if (!drag) return; const [x, y] = toCanvas(e), [, , w, h] = rects[cur], img = shots[pick[cur]];
         const s0 = Math.max(w / img.width, h / img.height) * tr[cur].s, ex = (img.width * s0 - w) / 2, ey = (img.height * s0 - h) / 2;
-        tr[cur].x = ex > 0.5 ? Math.max(-1, Math.min(1, drag.t.x + (x - drag.x) / ex)) : 0; tr[cur].y = ey > 0.5 ? Math.max(-1, Math.min(1, drag.t.y + (y - drag.y) / ey)) : 0; draw(); };
+        tr[cur].x = ex > 0.5 ? Math.max(-1, Math.min(1, drag.t.x + (x - drag.x) / ex)) : 0; tr[cur].y = ey > 0.5 ? Math.max(-1, Math.min(1, drag.t.y + (y - drag.y) / ey)) : 0; draw(); sendPk(); };
       out.onpointerup = out.onpointercancel = () => { drag = null; out.style.cursor = 'grab'; };
       out.onwheel = e => { const [x, y] = toCanvas(e), s = slotAt(x, y); if (s < 0 || pick[s] == null) return; e.preventDefault(); if (s !== cur) { cur = s; render(); }
-        tr[s].s = Math.max(1, Math.min(SMAX, tr[s].s * Math.exp(-e.deltaY * 0.0015))); draw(); };
-      fit.oninput = () => { tr[cur].s = Math.max(1, Math.min(SMAX, +fit.value)); draw(); };
-      P.querySelector('.rs').onclick = () => { tr[cur] = place0(); render(); };
-      P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+        tr[s].s = Math.max(1, Math.min(SMAX, tr[s].s * Math.exp(-e.deltaY * 0.0015))); draw(); sendPk(); };
+      fit.oninput = () => { tr[cur].s = Math.max(1, Math.min(SMAX, +fit.value)); draw(); sendPk(); };
+      P.querySelector('.rs').onclick = () => { tr[cur] = place0(); render(); sendPk(); };
+      P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); sendPk(); });
       const stamp = () => 'vibelab-photobooth-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
       const save = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
       P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG ✨'); }, 'image/png'));
@@ -432,6 +467,7 @@ export default {
       if (inStudio && studio) {
         session = s; const prevMode = studio.mode, prevMap = studio.map; Object.assign(cfg, s.cfg); setState('studio');
         const who = duo(s);
+        if (live()) { clearUI(); const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">…</div><div class="bar"><i style="width:4%"></i></div>'); ui.appendChild(L); ctx.send('ld', {p: 1}); await waitPeer(L); L.remove(); }
         if (prevMode === cfg.mode && (cfg.mode === 'photobooth' || prevMap === cfg.map) && studio.who.join() === who.join()) { if (cfg.mode === 'photobooth') studio.setCurtain(cfg.curtain); showShoot(); return; }
         clearUI(); await enterScene(who, null, false); return;
       }
