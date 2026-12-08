@@ -290,6 +290,6 @@ for gr in L['groups']:
             idx = [tnames.index(k) for k in sk if k in tnames]
             if idx: offv.append([di, 'k', idx])
     OFFV_BY[gr['owner'] + '|' + gr['master']] = offv
-    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets, 'objs': objs, 'off': [[nm_[i], k, v] for i, k, v in offv if i in nm_]}
+    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets, 'objs': objs, 'off': offv}   # J đã prune → chỉ số node là chỉ số cuối (không map lại)
 json.dump(flow, open(sys.argv[5], 'w'), separators=(',', ':'))
 print('flow groups', len(flow['groups']))
