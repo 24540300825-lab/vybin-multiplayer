@@ -87,13 +87,42 @@ for i, n in enumerate(J['nodes']):
     if 'TANGENT' in at: T4 = g.read(at['TANGENT']).astype(np.float64); T4[:, :3] = T4[:, :3] @ R.T; at['TANGENT'] = g.add_accessor(T4.astype(np.float32), 'VEC4', target=34962)
     print('brow rest fix', nm, 'xoay', round(float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))), 2), 'độ')
 
+# ---------------------------------------------------------------- action tóc có layer trên HAIR PHYSIC' nhưng chưa có link trong file đã lưu
+# (người dùng xác nhận mọi dáng đều gọi tóc): nối theo tên — HAIR CPn ↔ dáng đôi n (BIN_CP_n), INTRO HAIR ↔ INTRO / INTRO_VY.
+# Thời gian 1:1 theo frame của action (như tóc PTB do file link). Báo lại trong flow['added_links'].
+INS0 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[4])), '..', 'Report', 'Blender_Source_Inspection.json')))
+ACT0 = {a['name']: a for a in INS0['actions']}
+SRC0 = GLB(sys.argv[1]); src0 = {a['name']: a for a in SRC0.j['animations']}
+EXTRA = {'rig.004|BIN_CP_%d' % n: ['HAIR CP2.001' if n == 2 else 'HAIR CP%d' % n] for n in range(1, 7)}
+EXTRA['rig.004|INTRO'] = ['INTRO HAIR']; EXTRA['rig.003|INTRO_VY'] = ['INTRO HAIR']
+LK0 = json.load(open(sys.argv[4])); ADDED = []
+anim0 = {a['name']: a for a in J['animations']}
+for gk, acts in EXTRA.items():
+    owner, master = gk.split('|'); gr = next((x for x in LK0['groups'] if x['owner'] == owner and x['master'] == master), None)
+    if not gr or gr.get('combined_glb_clip') not in anim0: continue
+    a = anim0[gr['combined_glb_clip']]; f0 = next(x for x in gr['actions'] if x['owner'] == owner and x['action'] == master)['frames'][0]
+    have = {(c['target']['node'], c['target']['path']) for c in a['channels']}
+    for an in acts:
+        if an in [x['action'] for x in gr['actions']] or an not in src0: continue
+        sa = src0[an]; fr = ACT0[an]['frame_range']; off = (fr[0] - f0) / 30.0; nadd = 0
+        for c in sa['channels']:
+            key = (c['target']['node'], c['target']['path'])
+            if key in have: continue
+            s_ = sa['samplers'][c['sampler']]; t = SRC0.read(s_['input']).reshape(-1).astype(np.float64); v = SRC0.read(s_['output']).astype(np.float32)
+            t = t - t[0] + max(0.0, off)
+            a['samplers'].append({'input': g.add_accessor(t.astype(np.float32).reshape(-1, 1), 'SCALAR', minmax=True), 'output': g.add_accessor(v, SRC0.j['accessors'][s_['output']]['type']), 'interpolation': s_.get('interpolation', 'LINEAR')})
+            a['channels'].append({'sampler': len(a['samplers']) - 1, 'target': {'node': c['target']['node'], 'path': c['target']['path']}}); nadd += 1
+        gr['actions'].append({'owner': "HAIR PHYSIC'", 'action': an, 'availability': 'glb_clip', 'frames': fr})
+        ADDED.append([gk, an, nadd]); print('nối tóc', gk, an, 'kênh', nadd, 'offset', round(off * 30, 1), 'frame')
+json.dump(LK0, open('/tmp/links_plus.json', 'w'))
+
 # ---------------------------------------------------------------- shape key theo TỪNG key của action được link
 # Mỗi Action shape key chỉ key vài key block (vd Key 1 → 'INTRO SUB', Key 2 → 'INTRO SUB 2'), nhưng kênh weights glTF chứa cả vector:
 # clip gom lấy nguyên vector của action sau cùng → action khác trên cùng mesh bị đè, key không được gọi mang giá trị lúc xuất.
 # Dựng lại: key được action thành viên gọi = giá trị của action đó (đúng offset frame); key không ai gọi = giá trị mặc định (tắt link).
 INS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[4])), '..', 'Report', 'Blender_Source_Inspection.json')))
 ACT = {a['name']: a for a in INS['actions']}
-LK = json.load(open(sys.argv[4]))
+LK = LK0
 anim_by = {a['name']: a for a in J['animations']}
 # clip lẻ của GLB gốc (đã bỏ khỏi danh sách giữ lại) → đọc từ file gốc
 SRC = GLB(SRC_PATH) if 'SRC_PATH' in dir() else GLB(sys.argv[1]); src_by = {a['name']: a for a in SRC.j['animations']}
@@ -220,9 +249,9 @@ drop_unused(g)
 g.save(OUT)
 
 # ---------------------------------------------------------------- studio_flow.json: clip gom → thời lượng Action chính, miệng runtime, asset hiện theo nhóm
-L = json.load(open(sys.argv[4]))
+L = LK0
 names = {a['name'] for a in J['animations']}
-flow = {'fps': L['fps'], 'asset_groups': L['asset_groups'], 'groups': {}, 'rest': REST}
+flow = {'fps': L['fps'], 'asset_groups': L['asset_groups'], 'groups': {}, 'rest': REST, 'added_links': ADDED}
 for gr in L['groups']:
     clip = gr.get('combined_glb_clip')
     if clip not in names: continue
