@@ -11,7 +11,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb13';
+const A = p => 'assets/photobooth/' + p + '?v=pb14';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -142,7 +142,7 @@ export default {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      studio = new Studio({assetUrl: u => u + '?v=pb13'}); window.__pbStudio = studio;
+      studio = new Studio({assetUrl: u => u + '?v=pb14'}); window.__pbStudio = studio;
       await studio.load(onP);
       return studio;
     }

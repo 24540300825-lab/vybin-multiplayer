@@ -212,6 +212,10 @@ void main() {
   #endif
   vObjS = transformed;
   #include <project_vertex>
+  #ifdef HANA_DPUSH
+  // chỉ lùi độ sâu (x, y trên màn hình giữ nguyên): lớp lót sát mặt trong của lớp ngoài (vd thân trong của Bin dưới quần, cách vài mm) không lòi lên
+  { vec4 q = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - float( HANA_DPUSH ), 1.0 ); gl_Position.z = q.z / q.w * gl_Position.w; }
+  #endif
   #include <logdepthbuf_vertex>
   #include <clipping_planes_vertex>
   #include <worldpos_vertex>

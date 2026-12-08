@@ -51,6 +51,7 @@ const SHOT_ASPECT = 16 / 9;                                  // mọi ảnh ch�
 const KEY = {bin: 'BIN', vy: 'VY'};
 // HANA_NPR_Surface (nhóm G0: da/BLACK, G2: Material.013–016): ô uGI của 'Pattern A Enable' / 'Pattern B Enable' (thứ tự input của group trong report)
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};
+const DEPTH_PUSH = {'Retopo_geometry_0.003': 0.012};
 const NO_RECV_SHADOW = new Set(['mesh_node.013', 'CHAR_GEO_Retopo_Object_2.001']);   // râu, ria của Bin
 const EYE_MAT = 'EYE.003';   // vật liệu mắt dùng chung cho Bin + Vy (EYE.004 chỉ khác màu bóng)
 // Blender: ảnh trong graph HANA → file trong hana/
@@ -152,6 +153,8 @@ export class Studio {
           g.uniforms.uObjRand.value = Math.random(); o.material = g;
           // râu + ria của Bin: bóng đổ (shadow map) tự đổ lên nhau sát mép miệng thành vệt xám răng cưa → không nhận bóng đổ (vẫn shading HANA)
           { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && NO_RECV_SHADOW.has(src(p))) g.uniforms.uShOn = {value: 0}; }
+          // thân trong của Bin (Retopo_geometry_0.003, hiện khi tụt quần ở intro) nằm sát dưới quần / belt vài mm → lùi độ sâu để quần luôn phủ lên như Blender
+          { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && DEPTH_PUSH[src(p)]) g.defines = {...(g.defines || {}), HANA_DPUSH: DEPTH_PUSH[src(p)].toFixed(4)}; }
           const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
         }));
         return;
