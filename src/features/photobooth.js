@@ -11,7 +11,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb5';
+const A = p => 'assets/photobooth/' + p + '?v=pb6';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -142,7 +142,7 @@ export default {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      studio = new Studio({assetUrl: u => u + '?v=pb5'}); window.__pbStudio = studio;
+      studio = new Studio({assetUrl: u => u + '?v=pb6'}); window.__pbStudio = studio;
       await studio.load(onP);
       return studio;
     }
@@ -171,7 +171,7 @@ export default {
       const concept = cfg.mode === 'concept';
       if (studio.who.length) { await studio.runOut(); }
       await studio.warm(cfg.mode);   // đổi chế độ lần đầu: biên dịch nền chế độ mới (lúc nhân vật đã chạy ra, màn hình đứng yên)
-      studio.setChars([]);
+      studio.setChars([]); studio.setFullFrame();
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
       if (concept) await studio.prepBackground(cfg.map);          // lớp giấy mới: cuộn tròn + video đứng ở frame đầu (đè lên lớp cũ nếu có)
       if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(950); }   // hiện hẳn rồi mới cuộn
@@ -196,7 +196,7 @@ export default {
     function syncView(pp) {
       if (pp._sync) return; pp._sync = true;
       const loop = () => {
-        if (!pp.isConnected || !inStudio) { pp._sync = false; return; }
+        if (!pp.isConnected || !inStudio) { pp._sync = false; if (studio && !(ui && ui.querySelector('.pp'))) studio.setFullFrame(); return; }
         const r = pp.getBoundingClientRect(), H = innerHeight, h = Math.max(1, Math.min(r.height, H));
         studio.setFrame(h / H, Math.max(1, r.width) / h);
         requestAnimationFrame(loop);
@@ -306,7 +306,7 @@ export default {
 
     // ------------------------------------------------------------ chọn ảnh vào ô + lọc + xuất
     function showPick() {
-      clearUI();
+      clearUI(); studio.setFullFrame();
       const concept = cfg.mode === 'concept', fr = FRAMES.find(f => f.id === cfg.frame) || FRAMES[0];
       const nSlots = concept ? 4 : fr.slots.length;
       const pick = Array(nSlots).fill(null); let filter = 'none', cur = 0;

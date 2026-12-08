@@ -134,7 +134,7 @@ export class LazyRigThree {
           const key = /^key_blocks\["(.+)"\]\.value$/.exec(d.path)?.[1];
           return meshParts(meshRoot).flatMap(mesh => {
             const index = mesh.morphTargetDictionary?.[key];
-            return index === undefined ? [] : [{ mesh, index, base: mesh.morphTargetInfluences[index], written: undefined, control, name: target.bone }];
+            return index === undefined ? [] : [{ mesh, index, p0: 0, written: undefined, control, name: target.bone }];
           });
         });
       const eyeLimit = data.objects[names.target].constraints.find(c => c.type === 'LIMIT_LOCATION');
@@ -270,8 +270,9 @@ export class LazyRigThree {
       for (const bind of part.bindings) {
         const faceValue = MathUtils.clamp(bind.control.bone.position.x - bind.control.rest, 0, 1);
         const weights = bind.mesh.morphTargetInfluences;
-        if (weights[bind.index] !== bind.written) bind.base = weights[bind.index];
-        bind.written = MathUtils.clamp(bind.base + faceValue, 0, 1);
+        // driver Blender "(p0 + min(max(x0, 0), 1))" luôn đè key của shape key: giá trị trong clip glTF chỉ là kết quả driver bị nướng lúc xuất
+        // (dính trạng thái FaceBoard khi lưu file) → không cộng lại. p0 = custom prop trên Key (không action nào key) → 0.
+        bind.written = MathUtils.clamp(bind.p0 + faceValue, 0, 1);
         weights[bind.index] = bind.written;
       }
       if (part.liveBrows) {

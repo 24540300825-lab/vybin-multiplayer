@@ -88,7 +88,7 @@ export class Studio {
     this.cams = {};
     this.camA = null; this.camB = null; this.camT = 1; this.camDur = 1;
     this.zoom = 1; this._zoom = 1;
-    this.view = {ppH: 1, ppA: innerWidth / innerHeight};   // khung ngắm (passepartout) trên màn hình: tỉ lệ cao so với màn hình + aspect
+    this.view = {full: true, ppH: 1, ppA: innerWidth / innerHeight};   // khung ngắm (passepartout) trên màn hình: tỉ lệ cao so với màn hình + aspect
     this.anim = {cur: null, state: 'none'};
     this.who = [];
     this.layers = []; this.bgTop = null;
@@ -124,7 +124,10 @@ export class Studio {
     // helper của LazyRig / rail giấy: không render
     // chỉ ẩn MESH helper (armature ẩn render như "HAIR PHYSIC'" / BrowRig vẫn chứa tóc, lông mày của Vy → không được ẩn cả node cha)
     const isHelper = o => o.userData.engineHelper || o.userData.sourceHiddenInRender || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET';
-    const helpers = o => { if (!o.isMesh) return; const holder = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (holder && isHelper(holder))) o.visible = false; };
+    // asset do link bật/tắt (tim HEART 1/2, kính đen…) có cờ ẩn render trong file nhưng KHÔNG phải helper — _assets() quản lý
+    const assetNames = new Set(Object.values(flow.asset_groups || {}).flat());
+    const isAsset = o => { for (let p = o; p; p = p.parent) if (assetNames.has(src(p))) return true; return false; };
+    const helpers = o => { if (!o.isMesh || isAsset(o)) return; const holder = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (holder && isHelper(holder))) o.visible = false; };
     root.traverse(helpers); S.scene.traverse(helpers);
     // đèn: LGT_Light (nhân vật) + Spot (set) → uniform capture (đèn three ẩn: shader tự tính)
     const lights = []; [root, S.scene].forEach(r => r.traverse(o => { if (o.isLight) lights.push(o); }));
@@ -158,7 +161,22 @@ export class Studio {
     this.chars = {bin: {root: findSrc(root, 'rig.004')}, vy: {root: findSrc(root, 'rig.003')}};
     for (const c of Object.values(this.chars)) if (c.root) c.root.traverse(o => { if (!c.head && src(o) === 'head.x') c.head = o; });   // điểm mặt = xương đầu + 10 cm dọc xương
     this.mixer = new THREE.AnimationMixer(root);
+    for (const c of Object.values(this.chars)) if (c.root) c.rootDef = c.root.position.clone();
+    // kính đen (CHILD_OF → tay phải Bin, influence có key): GLB nướng sẵn vị trí với rig ở chỗ mặc định → đi theo độ lệch của rig.004
+    this.followBin = [];
+    { const bg = findSrc(root, 'black_mesh_black_0');
+      if (bg && this.chars.bin.root) { const w = new THREE.Group(); w.name = '__followBin'; bg.parent.add(w); w.add(bg); this.followBin.push(w); } }
     this.clips = new Map(C.animations.map(c => [c.name, c]));
+    // kênh "đứng yên đúng giá trị mặc định" của clip gom không ghi trong GLB (JSON nhỏ) → dựng lại y hệt: 1 key = giá trị mặc định của node.
+    // Clip vẫn biết mình có key kênh đó (quan trọng cho off_frame khi đổi nhóm)
+    const byIdx = []; for (const [o, a] of C.parser.associations) if (a && a.nodes !== undefined && o.isObject3D) byIdx[a.nodes] = o;
+    if (flow.rest) {
+      const P = {t: ['position', THREE.VectorKeyframeTrack], r: ['quaternion', THREE.QuaternionKeyframeTrack], s: ['scale', THREE.VectorKeyframeTrack]};
+      for (const [cn, list] of Object.entries(flow.rest)) {
+        const clip = this.clips.get(cn); if (!clip) continue;
+        for (const [i, k] of list) { const o = byIdx[i]; if (!o) continue; const [prop, T] = P[k]; clip.tracks.push(new T((o.name || o.uuid) + '.' + prop, [0], o[prop].toArray())); }
+      }
+    }
     // props FX bay lên lúc Bin té (ghép từ bản cũ): chỉ hiện + chạy trong intro đôi
     this.fx = []; root.traverse(o => { if (/^FX_(Coin|Star|Ball)_/.test(src(o))) { this.fx.push(o); o.visible = false; } });
     this.fxClips = C.animations.filter(c => /^FX_/.test(c.name)).map(c => c.name);
@@ -179,6 +197,8 @@ export class Studio {
     // ---- mặt: runtime LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard Blink, atlas + pin miệng, lông mày)
     this.face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
     for (const k of ['BIN', 'VY']) { const p = this.face.parts[k]; p.rnd = {next: 1.5 + Math.random() * 2, t0: -9, dbl: false}; }
+    // file lưu lúc đang bật BIN_CP_6 → miệng ở trạng thái "CP6 vừa tắt" (frame 1 của action miệng của nhóm đó), như phần thân đã nướng sẵn trong GLB
+    this._mouthSwitch([this._grp('rig.004|BIN_CP_6')].filter(Boolean), []);
     this._ft = 0;
     // mắt: 2 quả cầu chạy chung shape key (clip có thể chỉ key 1 bên)
     this.eyePairs = [['Sphere', 'Sphere.001'], ['Sphere.002', 'Sphere.003']].map(p => p.map(n => { const o = findSrc(root, n); let m = null; if (o) o.traverse(x => { if (!m && x.isMesh && x.morphTargetInfluences) m = x; }); return m; }).filter(Boolean)).filter(p => p.length === 2);
@@ -249,7 +269,8 @@ export class Studio {
     this.mixer.stopAllAction();
     g.act.reset(); g.act.setLoop(THREE.LoopOnce, 1); g.act.clampWhenFinished = true; g.act.play(); g.act.time = atEnd ? g.act.getClip().duration : 0;
     this.mixer.update(0); this.root.updateMatrixWorld(true);
-    const out = {}; for (const k of ['bin', 'vy']) out[k] = this._facePt(k);
+    // lưu theo vị trí gốc rig mặc định (camFocus cộng lại độ lệch thật của rig lúc đó)
+    const out = {}; for (const k of ['bin', 'vy']) { const p = this._facePt(k), c = this.chars[k]; out[k] = p && c.rootDef ? p.sub(c.root.position).add(c.rootDef) : p; }
     g.act.stop(); return out;
   }
   _facePt(k) {
@@ -422,20 +443,68 @@ export class Studio {
     this._gc = this._gc || {};
     if (key in this._gc) return this._gc[key];
     let g = null;
-    if (key[0] === '=') { const c = this.clips.get(key.slice(1)); if (c) g = {key, clip: c, dur: c.duration, mouth: [], assets: []}; }
-    else { const f = this.flow.groups[key], c = f && this.clips.get(f.clip); if (c) g = {key, clip: c, dur: Math.min(c.duration, f.dur), mouth: f.mouth || [], assets: f.assets || []}; }
+    if (key[0] === '=') { const c = this.clips.get(key.slice(1)); if (c) g = {key, clip: c, dur: c.duration, mouth: [], assets: [], objs: ['rig.004']}; }
+    else { const f = this.flow.groups[key], c = f && this.clips.get(f.clip); if (c) g = {key, clip: c, dur: Math.min(c.duration, f.dur), mouth: f.mouth || [], assets: f.assets || [], objs: f.objs || []}; }
     if (g) g.act = this.mixer.clipAction(g.clip);
     return (this._gc[key] = g);
   }
-  stopAll() { this.mixer.stopAllAction(); this.anim.cur = null; }
+  stopAll() { this.mixer.stopAllAction(); this.anim.cur = null; this._off = new Map(); this._offAct = null; this._mouthOff = {}; }
+  // Đổi nhóm như AnimationFlow trong Blender, theo từng OBJECT:
+  //  • object vẫn có action trong nhóm mới (vd rig.004 từ RUNIN sang dáng chụp): kênh action mới không key → GIỮ giá trị hiện tại (Blender không ghi = giữ)
+  //  • object không còn action nào (link tắt, off_mode 0 / off_frame 1) → về frame 1 của action vừa tắt (đầu clip gom)
+  // Trả về action '__OFF' (1 key / kênh) phát cùng nhóm mới.
+  _trackObj(name) {
+    this._tObj = this._tObj || new Map();
+    if (this._tObj.has(name)) return this._tObj.get(name);
+    if (!this._owners) { this._owners = new Set(); for (const g of Object.values(this.flow.groups)) for (const o of g.objs || []) this._owners.add(o); }
+    let obj = null;
+    try { const pn = THREE.PropertyBinding.parseTrackName(name), node = THREE.PropertyBinding.findNode(this.root, pn.nodeName);
+      for (let o = node; o; o = o.parent) if (this._owners.has(src(o))) { obj = src(o); break; } } catch (e) {}
+    this._tObj.set(name, obj); return obj;
+  }
+  _curValue(name, size) {
+    try { const pn = THREE.PropertyBinding.parseTrackName(name), node = THREE.PropertyBinding.findNode(this.root, pn.nodeName), v = node[pn.propertyName];
+      if (pn.propertyName === 'morphTargetInfluences') return Array.from(v).slice(0, size); return v.toArray(); } catch (e) { return null; }
+  }
+  _offFor(prevGroups, nextGroups) {
+    this._off = this._off || new Map();
+    const next = new Set(), nextObjs = new Set();
+    for (const g of nextGroups) { for (const t of g.clip.tracks) next.add(t.name); for (const o of g.objs || []) nextObjs.add(o); }
+    for (const g of prevGroups) for (const t of g.clip.tracks) {
+      if (next.has(t.name)) continue;
+      const obj = this._trackObj(t.name), n = t.getValueSize();
+      const v = obj && nextObjs.has(obj) ? this._curValue(t.name, n) : null;   // object vẫn được animate → giữ
+      this._off.set(t.name, {T: t.constructor, v: v || Array.from(t.values.slice(0, n))});
+    }
+    for (const n of next) this._off.delete(n);
+    // clip __OFF cũ còn đang tan ra trong lúc chuyển dáng → bỏ khỏi bộ nhớ sau khi tan xong
+    const old = this._offClip; if (old) setTimeout(() => { if (this._offClip !== old) this.mixer.uncacheClip(old); }, 1500);
+    if (!this._off.size) { this._offClip = null; return null; }
+    const tracks = []; for (const [n, {T, v}] of this._off) tracks.push(new T(n, [0], v));
+    const c = this._offClip = new THREE.AnimationClip('__OFF' + (this._offN = (this._offN || 0) + 1), 0, tracks);
+    const a = this.mixer.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+    return a;
+  }
+  // miệng (Action custom property của LazyRig): nhóm mới không gọi miệng của nhân vật đó → về frame 1 của action miệng vừa tắt; chưa từng gọi → giữ
+  _mouthSwitch(prevGroups, nextGroups) {
+    this._mouthOff = this._mouthOff || {};
+    const has = new Set(), objs = new Set(); for (const g of nextGroups) { for (const m of g.mouth) has.add(m.c); for (const o of g.objs || []) objs.add(o); }
+    const target = {VY: 'LazyRig_MouthTarget_rig.001', BIN: 'LazyRig_MouthTarget_rig.002'};
+    // object miệng vẫn có action trong nhóm mới → giữ; không còn → frame 1 của action miệng vừa tắt
+    for (const g of prevGroups) for (const m of g.mouth) if (!has.has(m.c) && !objs.has(target[m.c])) this._mouthOff[m.c] = m.a;
+    for (const k of has) delete this._mouthOff[k];
+    for (const [k, a] of Object.entries(this._mouthOff)) { try { this.face.applyMouthAction(k, a, 0); } catch (e) {} }
+  }
   // phát 1 lần các nhóm (đủ kênh: kênh không có trong clip tự về tư thế gốc), xong khi Action chính dài nhất chạy hết
   _playOnce(keys, fade = 0, skip = 0) {
     const gs = keys.map(k => this._grp(k)).filter(Boolean);
+    const prevGroups0 = this.anim.cur ? this.anim.cur.groups : [];
     const acts = gs.map(g => g.act);
     const fxOn = keys.includes(RUN.intro.both);
     const fxActs = fxOn ? this.fxClips.map(n => this.mixer.clipAction(this.clips.get(n))) : [];
     this.fx.forEach(o => { o.visible = fxOn; });
     const prev = this.anim.cur ? this.anim.cur.acts : [];
+    const off = this._offFor(this.anim.cur ? this.anim.cur.groups : [], gs); if (off) acts.push(off);
     for (const a of [...acts, ...fxActs]) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); if (skip) a.time = skip; if (fade) a.fadeIn(fade); }
     for (const a of prev) if (!acts.includes(a) && !fxActs.includes(a)) { if (fade) a.fadeOut(fade); else a.stop(); }
     clearTimeout(this._pt);
@@ -447,7 +516,7 @@ export class Studio {
     if (this._dropAct) { this._dropAct.stop(); this._dropAct = null; }
     const da = fxOn && this.clips.get('Cube.002_RigAction') && this.mixer.clipAction(this.clips.get('Cube.002_RigAction'));
     if (da) { da.reset(); da.setLoop(THREE.LoopOnce, 1); da.clampWhenFinished = false; da.startAt(this.mixer.time + (189 / 30)); da.play(); this._dropAct = da; }
-    this._resetMouth(gs);
+    this._mouthSwitch(prevGroups0, gs);
     let main = null; for (const g of gs) if (!main || g.dur > main.dur) main = g;
     return new Promise(r => { const iv = setInterval(() => { if (!main || main.act.time >= main.dur - 1e-3 || !main.act.isRunning()) { clearInterval(iv); this.anim.state = 'held'; if (fxOn) this.fx.forEach(o => { o.visible = false; }); r(); } }, 40); });
   }
@@ -469,29 +538,27 @@ export class Studio {
   pose(kind, n, {fast = false} = {}) {
     const g = this._grp(POSE_KEY(kind, n)); if (!g) return false;
     const next = [g.act];
-    const prev = this.anim.cur ? this.anim.cur.acts : [];
+    const prev = this.anim.cur ? this.anim.cur.acts : [], prevGroups0 = this.anim.cur ? this.anim.cur.groups : [];
+    const off = this._offFor(prevGroups0, [g]);
     const first = !this.anim.cur || this.anim.cur.kind === 'run';
     const T1 = fast ? 0.14 : first ? 0.3 : 0.22;
     for (const a of next) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveTimeScale(first ? 1 : 0); a.setEffectiveWeight(1); a.play(); }
-    for (const a of prev) if (!next.includes(a)) a.fadeOut(T1);
+    if (off) { off.reset(); off.enabled = true; off.setEffectiveWeight(1); off.play(); off.fadeIn(T1); }
+    for (const a of prev) if (!next.includes(a) && a !== off) a.fadeOut(T1);
     for (const a of next) a.fadeIn(T1);
     clearTimeout(this._pt);
     if (!first) this._pt = setTimeout(() => { for (const a of next) a.setEffectiveTimeScale(1); }, T1 * 1000);   // giữ B ở neutral trong lúc A tan về
-    this.anim.cur = {acts: next, groups: [g], kind: 'pose'}; this.anim.state = 'pose';
+    this.anim.cur = {acts: off ? [...next, off] : next, groups: [g], kind: 'pose'}; this.anim.state = 'pose';
     if (this._dropAct) { this._dropAct.stop(); this._dropAct = null; } this._drop(false);
     this.fx.forEach(o => { o.visible = false; });
     this._assets([g]);
-    this._resetMouth([g]);
+    this._mouthSwitch(prevGroups0, [g]);
     // photobooth: camera chụp hợp nhất cho dáng này (mặt cân giữa khung), chuyển mượt
     if (this.mode === 'photobooth') this.camFocus(this.poseFaces[kind + n]);
     this._dirty = 2;
     return true;
   }
-  // miệng: nhóm không gọi Action miệng → về biểu cảm mặc định
-  _resetMouth(gs) {
-    const has = new Set(); for (const g of gs) for (const m of g.mouth) has.add(m.c);
-    for (const k of ['BIN', 'VY']) if (!has.has(k)) { try { const p = this.face.parts[k]; Object.assign(p.props, p.defaultProps); this.face.setExpression(k, p.defaultProps.expression); } catch (e) {} }
-  }
+
 
   // ------------------------------------------------------------------ camera
   // trạng thái camera = khung 16:9 trên mặt phẳng chủ thể (z = ZS): tâm (cx, cy), nửa chiều cao h (m), k = 1/khoảng cách (0 = trực giao).
@@ -540,6 +607,8 @@ export class Studio {
   camFocus(faces, dur = 1.1) {
     if (this.mode !== 'photobooth') return;
     if (!faces) { const k = this.who.length === 2 ? 'run2' : 'run1'; faces = this.poseFaces[k]; }
+    // dáng không key vị trí object rig → rig giữ chỗ đứng sau khi chạy vào (vd Bin một mình lệch 0.25 m) → dời điểm mặt theo
+    if (faces) { const f2 = {}; for (const [k, p] of Object.entries(faces)) { const c = this.chars[k]; f2[k] = p && c && c.rootDef ? p.clone().add(c.root.position).sub(c.rootDef) : p; } faces = f2; }
     this.camTo(this.bestCam(faces), dur);
   }
   // thu phóng (thanh trượt): concept = cắt khung UnrollCam (không ra ngoài tờ giấy); photobooth = khung trong rèm ở mọi dáng
@@ -557,14 +626,16 @@ export class Studio {
   }
   setZoom(z) { const [a, b] = this.zoomRange(); this.zoom = Math.min(b, Math.max(a, z)); this._dirty = 2; return this.zoom; }
   // khung ngắm trên màn hình (passepartout ở giữa): cao = ppH × chiều cao màn hình, aspect ppA
-  setFrame(ppH, ppA) { if (Math.abs(ppH - this.view.ppH) > 1e-4 || Math.abs(ppA - this.view.ppA) > 1e-4) { this.view.ppH = ppH; this.view.ppA = ppA; this._dirty = 2; } }
+  setFrame(ppH, ppA) { if (this.view.full || Math.abs(ppH - this.view.ppH) > 1e-4 || Math.abs(ppA - this.view.ppA) > 1e-4) { this.view.full = false; this.view.ppH = ppH; this.view.ppA = ppA; this._dirty = 2; } }
+  // không có khung ngắm (intro, đổi cảnh, chọn ảnh…): khung = cả màn hình, phủ kín (không còn dính kích thước khung cũ → màn hình thu nhỏ)
+  setFullFrame() { if (!this.view.full) { this.view.full = true; this._dirty = 2; } }
   frameRect() {   // ô ngắm 16:9 giữa màn hình (= đúng ảnh sẽ chụp)
     const W = innerWidth, H = innerHeight, a = SHOT_ASPECT;
     let h = Math.max(120, Math.min(H * 0.72, H - 2 * 128)), w = h * a; const mw = Math.max(200, W - 2 * 180); if (w > mw) { w = mw; h = w / a; }
     return {x: (W - w) / 2, y: (H - h) / 2, w, h};
   }
   // áp trạng thái camera hiện tại vào camera three (phối cảnh hoặc trực giao) cho màn hình W×H với khung ngắm ppH/ppA
-  _applyCam(W = innerWidth, H = innerHeight, ppH = this.view.ppH, ppA = this.view.ppA) {
+  _applyCam(W = innerWidth, H = innerHeight, ppH = this.view.full ? 1 : this.view.ppH, ppA = this.view.full ? innerWidth / innerHeight : this.view.ppA) {
     const s = this._camCur(); if (!s) return;
     let h = s.h / this._zoom; if (ppA > SHOT_ASPECT) h *= SHOT_ASPECT / ppA;   // khung rộng hơn 16:9: cắt trên dưới (luôn nằm trong khung chụp)
     const hs = h / Math.max(1e-3, ppH), asp = W / H;
@@ -575,7 +646,8 @@ export class Studio {
     } else {
       cam = this.pcam; const d = 1 / s.k;
       cam.position.set(s.cx, s.cy, this.ZS + d); cam.fov = 2 * Math.atan(hs / d) * 180 / Math.PI; cam.aspect = asp;
-      cam.near = Math.max(0.05, d - 2.5); cam.far = d + 12;
+      // clip start 0.1 m như camera Blender (znear của file) — nhân vật có lúc đứng sát UnrollCam (intro); chỉ nới khi camera đã lùi xa (dolly)
+      cam.near = Math.max(0.1, d - 3.6); cam.far = d + 40;
     }
     cam.quaternion.identity(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     if (this.cam !== cam) { this.cam = cam; if (this.renderPass) this.renderPass.camera = cam; }
@@ -665,7 +737,7 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
-    this.root.updateMatrixWorld(true); this._renderShadow();
+    this._follow(); this.root.updateMatrixWorld(true); this._renderShadow();
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }
@@ -740,6 +812,7 @@ export class Studio {
     const cur = this.anim.cur;
     if (cur && cur.groups) for (const g of cur.groups) for (const m of g.mouth) { try { F.applyMouthAction(m.c, m.a, Math.max(0, g.act.time - m.o)); } catch (e) {} }
   }
+  _follow() { const r = this.chars.bin.root; for (const w of this.followBin || []) { w.position.copy(r.position).sub(r.userData.__def || (r.userData.__def = this.chars.bin.rootDef)); } }
   _syncEyes() {
     for (const [a, b] of this.eyePairs) { const n = Math.min(a.morphTargetInfluences.length, b.morphTargetInfluences.length);
       for (let i = 0; i < n; i++) { const v = Math.max(a.morphTargetInfluences[i], b.morphTargetInfluences[i]); a.morphTargetInfluences[i] = b.morphTargetInfluences[i] = v; } }
@@ -783,6 +856,7 @@ export class Studio {
     if (this._applyCam()) draw = true;
     if (!draw) return;
     if (this._dirty > 0) this._dirty--;
+    this._follow();
     this.scene.updateMatrixWorld(true);
     if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } }
     if (this._shDirty) { this._shDirty = false; this._renderShadow(); }

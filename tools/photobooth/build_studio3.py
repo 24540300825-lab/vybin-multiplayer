@@ -68,10 +68,118 @@ keep = [a for a in J['animations'] if a['name'].startswith('AnimationFlow | ') o
 print('clips', len(J['animations']), '->', len(keep))
 J['animations'] = keep
 
+# ---------------------------------------------------------------- lông mày LazyRig: toạ độ nghỉ đúng từ .blend
+# 4 mesh lông mày (Retopo_DATA 1 / .001 Vy, .002 / .003 Bin) trong GLB = toạ độ .blend bị xoay cứng (Vy 27°, Bin 97°, sai số 0, cùng thứ tự đỉnh):
+# transform của BrowRig bị áp nhầm lúc xuất → lông mày nằm chéo qua mắt. Mọi mesh khác khớp .blend tuyệt đối (tools/photobooth/audit_rest.py).
+# Đặt lại POSITION = toạ độ .blend, xoay NORMAL / TANGENT theo cùng phép xoay. Trọng số, xương, key không đổi.
+import os
+BR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'brow_rest.json')))
+for i, n in enumerate(J['nodes']):
+    nm = (n.get('extras') or {}).get('sourceName', n.get('name'))
+    if nm not in BR or 'mesh' not in n: continue
+    pr = J['meshes'][n['mesh']]['primitives']; assert len(pr) == 1, nm
+    at = pr[0]['attributes']; P = g.read(at['POSITION']).astype(np.float64); Q = np.array(BR[nm])
+    assert P.shape == Q.shape, (nm, P.shape, Q.shape)
+    a = P - P.mean(0); b = Q - Q.mean(0); U, S_, Vt = np.linalg.svd(a.T @ b); R = (U @ Vt).T   # R: GLB → đúng
+    assert np.abs(a @ R.T - b).max() < 1e-4, nm
+    at['POSITION'] = g.add_accessor(Q.astype(np.float32), 'VEC3', target=34962, minmax=True)
+    if 'NORMAL' in at: Nn = g.read(at['NORMAL']).astype(np.float64) @ R.T; at['NORMAL'] = g.add_accessor((Nn / np.linalg.norm(Nn, axis=1, keepdims=True)).astype(np.float32), 'VEC3', target=34962)
+    if 'TANGENT' in at: T4 = g.read(at['TANGENT']).astype(np.float64); T4[:, :3] = T4[:, :3] @ R.T; at['TANGENT'] = g.add_accessor(T4.astype(np.float32), 'VEC4', target=34962)
+    print('brow rest fix', nm, 'xoay', round(float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))), 2), 'độ')
+
+# ---------------------------------------------------------------- shape key theo TỪNG key của action được link
+# Mỗi Action shape key chỉ key vài key block (vd Key 1 → 'INTRO SUB', Key 2 → 'INTRO SUB 2'), nhưng kênh weights glTF chứa cả vector:
+# clip gom lấy nguyên vector của action sau cùng → action khác trên cùng mesh bị đè, key không được gọi mang giá trị lúc xuất.
+# Dựng lại: key được action thành viên gọi = giá trị của action đó (đúng offset frame); key không ai gọi = giá trị mặc định (tắt link).
+INS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[4])), '..', 'Report', 'Blender_Source_Inspection.json')))
+ACT = {a['name']: a for a in INS['actions']}
+LK = json.load(open(sys.argv[4]))
+anim_by = {a['name']: a for a in J['animations']}
+# clip lẻ của GLB gốc (đã bỏ khỏi danh sách giữ lại) → đọc từ file gốc
+SRC = GLB(SRC_PATH) if 'SRC_PATH' in dir() else GLB(sys.argv[1]); src_by = {a['name']: a for a in SRC.j['animations']}
+def chan(gg, a, ni, path):
+    for c in a['channels']:
+        if c['target']['node'] == ni and c['target']['path'] == path:
+            s_ = a['samplers'][c['sampler']]; t = gg.read(s_['input']).reshape(-1).astype(np.float64)
+            return t, gg.read(s_['output']).astype(np.float64).reshape(len(t), -1)
+    return None
+node_of = {n.get('name'): i for i, n in enumerate(J['nodes'])}
+KEYED = {}   # (clip, node) → mask key được gọi
+nmerge = 0
+for gr in LK['groups']:
+    comb = gr.get('combined_glb_clip'); a = anim_by.get(comb)
+    if a is None: continue
+    main = next(x for x in gr['actions'] if x['owner'] == gr['owner'] and x['action'] == gr['master']); f0 = main['frames'][0]
+    per_mesh = {}
+    for m in gr['actions']:
+        if not m['availability'].startswith('glb_'): continue
+        sk = (ACT.get(m['action'], {}).get('channels') or {}).get('shape_keys')
+        if sk: per_mesh.setdefault(m['owner'], []).append((m, sk))
+    for owner, mems in per_mesh.items():
+        ni = node_of.get(owner)
+        if ni is None or 'mesh' not in J['nodes'][ni]: continue
+        mesh = J['meshes'][J['nodes'][ni]['mesh']]; names = (mesh.get('extras') or {}).get('targetNames') or []
+        cur = chan(g, a, ni, 'weights')
+        if cur is None or not names: continue
+        nt = len(names); dflt = np.array(mesh.get('weights') or [0.0] * nt, np.float64)
+        srcs = []
+        for m, sk in mems:
+            ch = chan(SRC, src_by[m['action']], ni, 'weights') if m['action'] in src_by else None
+            if ch is None: continue
+            off = (m['frames'][0] - f0) / 30.0
+            for k in sk:
+                if k in names: srcs.append((names.index(k), ch, off))
+        if not srcs: continue
+        T = np.unique(np.concatenate([cur[0]] + [ch[0] - ch[0][0] + off for _, ch, off in srcs]))
+        T = T[T >= 0]
+        V = np.tile(dflt, (len(T), 1)); mask = np.zeros(nt, bool)
+        for ti, ch, off in srcs:
+            tt = ch[0] - ch[0][0] + off; V[:, ti] = np.interp(T, tt, ch[1][:, ti]); mask[ti] = True
+        for c in a['channels']:
+            if c['target']['node'] == ni and c['target']['path'] == 'weights':
+                s_ = a['samplers'][c['sampler']]
+                s_['input'] = g.add_accessor(T.astype(np.float32).reshape(-1, 1), 'SCALAR', minmax=True)
+                s_['output'] = g.add_accessor(V.astype(np.float32).reshape(-1), 'SCALAR'); s_['interpolation'] = 'LINEAR'
+        KEYED[(comb, ni)] = mask; nmerge += 1
+print('shape key theo từng key: kênh dựng lại', nmerge)
+
+# ---------------------------------------------------------------- trạng thái đầu = "BIN_CP_6 vừa tắt"
+# File lưu lúc đang bật BIN_CP_6 (frame 27) → TRS / shape key mặc định của GLB = CP6 ở frame 27. Tắt link AnimationFlow (off_mode 0, off_frame 1)
+# = phần đó về frame 1 của action vừa tắt → mọi kênh của nhóm BIN_CP_6 lấy giá trị đầu clip gom làm trạng thái mặc định. Kênh khác giữ nguyên file.
+CP6 = next(a for a in J['animations'] if a['name'] == 'AnimationFlow | rig.004 | BIN_CP_6')
+changed = []
+for c in CP6['channels']:
+    s_ = CP6['samplers'][c['sampler']]; t = g.read(s_['input']).reshape(-1); V = g.read(s_['output']).astype(np.float64).reshape(len(t), -1)[0]
+    ni, path = c['target']['node'], c['target']['path']; nd = J['nodes'][ni]
+    if path == 'weights':
+        mi = nd.get('mesh')
+        if mi is None: continue
+        old = np.array(nd.get('weights') or J['meshes'][mi].get('weights') or [0.0] * len(V), float)
+        nd.pop('weights', None); J['meshes'][mi]['weights'] = [float(x) for x in V]
+    else:
+        old = np.array(nd.get(path, {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1], 'scale': [1, 1, 1]}[path]), float)
+        if path == 'rotation': V = V / max(1e-9, np.linalg.norm(V))
+        if path == 'scale': V = np.where(np.abs(V) < 1e-6, 1e-6, V)
+        nd[path] = [float(x) for x in V]
+    d = np.abs(old - V).max() if old.shape == V.shape else 9
+    if path == 'rotation' and old.shape == V.shape: d = min(d, np.abs(old + V).max())
+    if d > 1e-3: changed.append((nd.get('name'), path, np.round(old, 3).tolist(), np.round(V, 3).tolist()))
+print('CP6 off → frame 1: kênh đổi', len(changed))
+for x in changed:
+    if not any(k in str(x[0]) for k in ('.l', '.r', '.x', 'Bone', 'c_', 'thigh', 'leg', 'arm', 'spine', 'neck', 'hand', 'foot', 'toes', 'shoulder', 'root_')): print('   ', x)
+
+# key không được gọi trong nhóm → giá trị mặc định (sau khi nướng "CP6 vừa tắt")
+for (comb, ni), mask in KEYED.items():
+    a = anim_by[comb]; mesh = J['meshes'][J['nodes'][ni]['mesh']]; d = np.array(mesh.get('weights') or [0.0] * len(mask))
+    for c in a['channels']:
+        if c['target']['node'] == ni and c['target']['path'] == 'weights':
+            s_ = a['samplers'][c['sampler']]; V = g.read(s_['output']).astype(np.float64).reshape(-1, len(mask)); V[:, ~mask] = d[~mask]
+            s_['output'] = g.add_accessor(V.astype(np.float32).reshape(-1), 'SCALAR')
+
 # ---------------------------------------------------------------- sửa key lạc + cắt đuôi hằng số
 def node_name(i): return J['nodes'][i].get('name')
 EPS = {'translation': 2e-5, 'rotation': 2e-5, 'scale': 2e-5, 'weights': 2e-4}
-report = []
+report = []; REST = {}
 for a in J['animations']:
     new_s = []
     tmax = 0
@@ -85,17 +193,14 @@ for a in J['animations']:
             last = V[-1]; diff = np.abs(V - last).max(axis=1) > EPS[c['target']['path']]
             k = int(np.nonzero(diff)[0].max()) + 1 if diff.any() else 0   # key đầu tiên của đuôi hằng
             k = max(k, 0); t, V = t[:k + 1], V[:k + 1]
-        # kênh 1 key = đúng tư thế nghỉ của node → bỏ hẳn: mixer của three tự trả về trạng thái gốc khi không clip nào bind
-        # (cả khi tan dần: trọng số thiếu được trộn với giá trị gốc) → hành vi y hệt, JSON nhỏ hơn nhiều, mixer bớt hàng nghìn track/khung
-        if len(t) == 1:
-            nd = J['nodes'][c['target']['node']]; p = c['target']['path']
-            if p == 'weights':
-                mi = nd.get('mesh'); rest = np.array((nd.get('weights') or (J['meshes'][mi].get('weights') if mi is not None else None) or [0.0] * V.shape[1]), np.float32)
-            else:
-                rest = np.array(nd.get(p, {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1], 'scale': [1, 1, 1]}[p]), np.float32)
-                if p == 'rotation' and np.dot(rest, V[0]) < 0: rest = -rest
-            if rest.shape == V[0].shape and np.abs(rest - V[0]).max() <= EPS[p] * 5:
-                c['drop'] = True; continue
+        # kênh 1 key đứng đúng giá trị mặc định của node (TRS) → không ghi vào GLB (JSON nhỏ ~10 lần), runtime dựng lại y hệt từ danh sách 'rest'
+        p_ = c['target']['path']
+        if len(t) == 1 and p_ in ('translation', 'rotation', 'scale') and a['name'].startswith(('AnimationFlow | ', 'RUNIN')):
+            nd = J['nodes'][c['target']['node']]; dv = np.array(nd.get(p_, {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1], 'scale': [1, 1, 1]}[p_]), np.float32)
+            d = np.abs(dv - V[0]).max()
+            if p_ == 'rotation': d = min(d, np.abs(dv + V[0]).max())
+            if d <= 1e-6 + 1e-5 * max(1.0, float(np.abs(dv).max())):
+                c['drop'] = True; REST.setdefault(a['name'], []).append([c['target']['node'], p_[0]]); continue
         tmax = max(tmax, float(t[-1]))
         ia = g.add_accessor(t.reshape(-1, 1).astype(np.float32), 'SCALAR', minmax=True)
         oa = g.add_accessor((V.reshape(-1) if c['target']['path'] == 'weights' else V).astype(np.float32), g.j['accessors'][s['output']]['type'])
@@ -108,14 +213,16 @@ print('durations', report)
 
 # ---------------------------------------------------------------- bỏ node thừa
 drop = {'Camera.002', 'Cube.001', 'heart1.fbx', 'Object_2', 'Object_5'}
-prune_nodes(g, {i for i, n in enumerate(J['nodes']) if n.get('name') in drop})
+nm_ = prune_nodes(g, {i for i, n in enumerate(J['nodes']) if n.get('name') in drop})
+REST = {k: [[nm_[i], p] for i, p in v if i in nm_] for k, v in REST.items()}
+print('rest channels', sum(len(v) for v in REST.values()))
 drop_unused(g)
 g.save(OUT)
 
 # ---------------------------------------------------------------- studio_flow.json: clip gom → thời lượng Action chính, miệng runtime, asset hiện theo nhóm
 L = json.load(open(sys.argv[4]))
 names = {a['name'] for a in J['animations']}
-flow = {'fps': L['fps'], 'asset_groups': L['asset_groups'], 'groups': {}}
+flow = {'fps': L['fps'], 'asset_groups': L['asset_groups'], 'groups': {}, 'rest': REST}
 for gr in L['groups']:
     clip = gr.get('combined_glb_clip')
     if clip not in names: continue
@@ -124,6 +231,7 @@ for gr in L['groups']:
     mouth = [{'c': 'BIN' if a['owner'].endswith('.002') else 'VY', 'a': a['action'], 'o': max(0, (a['frames'][0] - f0) / L['fps'])}
              for a in gr['actions'] if a['availability'] in ('runtime_mouth_curves', 'glb_and_runtime')]
     assets = sorted({a['owner'] for a in gr['actions'] if a['owner'] in L['asset_groups']})
-    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets}
+    objs = sorted({a['owner'] for a in gr['actions'] if a['availability'].startswith('glb_')} | {gr['owner']})   # object có action trong nhóm
+    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets, 'objs': objs}
 json.dump(flow, open(sys.argv[5], 'w'), separators=(',', ':'))
 print('flow groups', len(flow['groups']))
