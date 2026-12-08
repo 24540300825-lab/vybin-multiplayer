@@ -162,14 +162,36 @@ export class Studio {
     for (const c of Object.values(this.chars)) if (c.root) c.root.traverse(o => { if (!c.head && src(o) === 'head.x') c.head = o; });   // điểm mặt = xương đầu + 10 cm dọc xương
     this.mixer = new THREE.AnimationMixer(root);
     for (const c of Object.values(this.chars)) if (c.root) c.rootDef = c.root.position.clone();
-    // kính đen (CHILD_OF → tay phải Bin, influence có key): GLB nướng sẵn vị trí với rig ở chỗ mặc định → đi theo độ lệch của rig.004
-    this.followBin = [];
-    { const bg = findSrc(root, 'black_mesh_black_0');
-      if (bg && this.chars.bin.root) { const w = new THREE.Group(); w.name = '__followBin'; bg.parent.add(w); w.add(bg); this.followBin.push(w); } }
+    // PTB_BIN_11: kính đỏ (GLASSES, mesh skin) thu nhỏ về 0 = tháo ra; three bỏ qua transform node của mesh skin → áp riêng scale quanh tâm kính (trước skin).
+    // Kính đen đeo lên mặt Bin: đặt đúng chỗ kính đỏ trên mặt (2 kính cùng cỡ, cùng trục), bám xương đầu; scale theo action (hiện dần frame 5–10).
+    this.glassFit = null;
+    { const red = findSrc(root, 'GLASSES'), bg = findSrc(root, 'black_mesh_black_0');
+      const redMeshes = []; if (red) red.traverse(o => { if (o.isSkinnedMesh) redMeshes.push(o); });
+      if (red && bg && redMeshes.length) {
+        const rb = new THREE.Box3(); for (const m of redMeshes) { m.geometry.computeBoundingBox(); rb.union(m.geometry.boundingBox); }   // toạ độ nghỉ (world, IBM)
+        const bb = new THREE.Box3(); bg.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } });
+        const rc = rb.getCenter(new THREE.Vector3()), bc = bb.getCenter(new THREE.Vector3());
+        const t0 = new THREE.Vector3(rc.x - bc.x, rc.y - bc.y, rb.max.z - bb.max.z);   // giữa theo ngang / dọc, mặt kính trùng mặt kính
+        const sk = redMeshes[0].skeleton, hi = sk.bones.findIndex(b => src(b) === 'head.x');
+        const redDef = red.scale.clone();
+        this.glassFit = {red, redMeshes, rc, redDef, bg, t0, sk, hi};
+        bg.matrixAutoUpdate = false;
+      } }
     this.clips = new Map(C.animations.map(c => [c.name, c]));
     // kênh "đứng yên đúng giá trị mặc định" của clip gom không ghi trong GLB (JSON nhỏ) → dựng lại y hệt: 1 key = giá trị mặc định của node.
     // Clip vẫn biết mình có key kênh đó (quan trọng cho off_frame khi đổi nhóm)
     const byIdx = []; for (const [o, a] of C.parser.associations) if (a && a.nodes !== undefined && o.isObject3D) byIdx[a.nodes] = o;
+    // chế độ tắt link của file (off_mode 1 = rest, 5 = shape key về Basis) → bảng giá trị khi object không còn action (dùng trong _offFor)
+    this._offOv = {};
+    for (const [gk, gd] of Object.entries(flow.groups)) {
+      const ov = new Map();
+      for (const [i, k, v] of gd.off || []) {
+        const o = byIdx[i]; if (!o) continue;
+        if (k === 'w' || k === 'k') { o.traverse(m => { if (m.morphTargetInfluences && (m === o || !m.userData.sourceName)) ov.set((m.name || m.uuid) + '.morphTargetInfluences', k === 'w' ? {full: v} : {zero: v}); }); }
+        else ov.set((o.name || o.uuid) + '.' + {t: 'position', r: 'quaternion', s: 'scale'}[k], {full: v});
+      }
+      this._offOv[gk] = ov;
+    }
     if (flow.rest) {
       const P = {t: ['position', THREE.VectorKeyframeTrack], r: ['quaternion', THREE.QuaternionKeyframeTrack], s: ['scale', THREE.VectorKeyframeTrack]};
       for (const [cn, list] of Object.entries(flow.rest)) {
@@ -473,8 +495,13 @@ export class Studio {
     for (const g of prevGroups) for (const t of g.clip.tracks) {
       if (next.has(t.name)) continue;
       const obj = this._trackObj(t.name), n = t.getValueSize();
-      const v = obj && nextObjs.has(obj) ? this._curValue(t.name, n) : null;   // object vẫn được animate → giữ
-      this._off.set(t.name, {T: t.constructor, v: v || Array.from(t.values.slice(0, n))});
+      let v = obj && nextObjs.has(obj) ? this._curValue(t.name, n) : null;   // object vẫn được animate → giữ
+      if (!v) {   // tắt link: frame 1 (off_mode 0) / rest (1) / shape key về Basis (5)
+        v = Array.from(t.values.slice(0, n));
+        const ov = this._offOv && this._offOv[g.key] && this._offOv[g.key].get(t.name);
+        if (ov && ov.full && ov.full.length === n) v = ov.full.slice(); else if (ov && ov.zero) for (const j of ov.zero) if (j < n) v[j] = 0;
+      }
+      this._off.set(t.name, {T: t.constructor, v});
     }
     for (const n of next) this._off.delete(n);
     // clip __OFF cũ còn đang tan ra trong lúc chuyển dáng → bỏ khỏi bộ nhớ sau khi tan xong
@@ -812,7 +839,22 @@ export class Studio {
     const cur = this.anim.cur;
     if (cur && cur.groups) for (const g of cur.groups) for (const m of g.mouth) { try { F.applyMouthAction(m.c, m.a, Math.max(0, g.act.time - m.o)); } catch (e) {} }
   }
-  _follow() { const r = this.chars.bin.root; for (const w of this.followBin || []) { w.position.copy(r.position).sub(r.userData.__def || (r.userData.__def = this.chars.bin.rootDef)); } }
+  _follow() {
+    const G = this.glassFit; if (!G) return;
+    // kính đỏ: scale của node (action) quanh tâm kính, trước skin
+    const k = G.red.scale.x / (G.redDef.x || 1), M = new THREE.Matrix4();
+    if (Math.abs(k - 1) > 1e-4) M.makeTranslation(G.rc.x, G.rc.y, G.rc.z).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-G.rc.x, -G.rc.y, -G.rc.z));
+    for (const m of G.redMeshes) { m.bindMatrix.copy(M); m.visible = k > 1e-3; }
+    // kính đen: ma trận skin của xương đầu · dời về chỗ kính đỏ · scale của action
+    if (G.hi >= 0 && G.bg.visible) {
+      const b = G.sk.bones[G.hi]; b.updateWorldMatrix(true, false);
+      const H = new THREE.Matrix4().multiplyMatrices(b.matrixWorld, G.sk.boneInverses[G.hi]);
+      const s = G.bg.scale.x;
+      G.bg.matrix.copy(H).multiply(new THREE.Matrix4().makeTranslation(G.t0.x, G.t0.y, G.t0.z)).multiply(new THREE.Matrix4().makeScale(s, s, s));
+      if (G.bg.parent) G.bg.matrix.premultiply(new THREE.Matrix4().copy(G.bg.parent.matrixWorld).invert());
+      G.bg.matrixWorldNeedsUpdate = true;
+    }
+  }
   _syncEyes() {
     for (const [a, b] of this.eyePairs) { const n = Math.min(a.morphTargetInfluences.length, b.morphTargetInfluences.length);
       for (let i = 0; i < n; i++) { const v = Math.max(a.morphTargetInfluences[i], b.morphTargetInfluences[i]); a.morphTargetInfluences[i] = b.morphTargetInfluences[i] = v; } }

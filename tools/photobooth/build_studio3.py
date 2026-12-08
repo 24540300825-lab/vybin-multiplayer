@@ -251,6 +251,11 @@ g.save(OUT)
 # ---------------------------------------------------------------- studio_flow.json: clip gom → thời lượng Action chính, miệng runtime, asset hiện theo nhóm
 L = LK0
 names = {a['name'] for a in J['animations']}
+SETT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[4])), '..', 'Report', 'AnimationFlow_Source_Settings.json')))
+OFFMODE = {}
+for _o in SETT['Object'].values():
+    for l in _o.get('al_links', []): OFFMODE[(l['dst_obj']['name'], l['dst_action']['name'])] = l.get('off_mode')
+anim_by = {a['name']: a for a in J['animations']}; OFFV_BY = {}
 flow = {'fps': L['fps'], 'asset_groups': L['asset_groups'], 'groups': {}, 'rest': REST, 'added_links': ADDED}
 for gr in L['groups']:
     clip = gr.get('combined_glb_clip')
@@ -261,6 +266,30 @@ for gr in L['groups']:
              for a in gr['actions'] if a['availability'] in ('runtime_mouth_curves', 'glb_and_runtime')]
     assets = sorted({a['owner'] for a in gr['actions'] if a['owner'] in L['asset_groups']})
     objs = sorted({a['owner'] for a in gr['actions'] if a['availability'].startswith('glb_')} | {gr['owner']})   # object có action trong nhóm
-    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets, 'objs': objs}
+    # chế độ tắt link (al_links: off_mode) → giá trị khi object không còn action: 1 = rest, 5 = shape key về Basis (0) cho key action đó gọi; 0 / không đặt = frame 1
+    offv = []
+    for m in gr['actions']:
+        mode = OFFMODE.get((m['owner'], m['action']))
+        if mode not in (1, 5): continue
+        di = next((i for i, n in enumerate(J['nodes']) if n.get('name') == m['owner']), None)
+        if di is None: continue
+        sub = set(g.subtree(di))
+        if mode == 1:   # rest: mọi kênh của object (và xương con) = giá trị mặc định
+            for c in anim_by[clip]['channels'] if clip in anim_by else []:
+                ni, pth = c['target']['node'], c['target']['path']
+                if ni not in sub: continue
+                nd = J['nodes'][ni]
+                if pth == 'weights': val = [0.0] * len((J['meshes'][nd['mesh']].get('extras') or {}).get('targetNames') or J['meshes'][nd['mesh']].get('weights') or [])
+                else: val = nd.get(pth, {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1], 'scale': [1, 1, 1]}[pth])
+                offv.append([ni, pth[0], [float(x) for x in val]])
+        else:           # 5: key block của action → 0, key khác giữ giá trị đầu clip
+            nd = J['nodes'][di]
+            if 'mesh' not in nd: continue
+            tnames = (J['meshes'][nd['mesh']].get('extras') or {}).get('targetNames') or []
+            sk = (ACT0.get(m['action'], {}).get('channels') or {}).get('shape_keys') or []
+            idx = [tnames.index(k) for k in sk if k in tnames]
+            if idx: offv.append([di, 'k', idx])
+    OFFV_BY[gr['owner'] + '|' + gr['master']] = offv
+    flow['groups'][gr['owner'] + '|' + gr['master']] = {'clip': clip, 'dur': (f1 - f0) / L['fps'], 'mouth': mouth, 'assets': assets, 'objs': objs, 'off': [[nm_[i], k, v] for i, k, v in offv if i in nm_]}
 json.dump(flow, open(sys.argv[5], 'w'), separators=(',', ':'))
 print('flow groups', len(flow['groups']))
