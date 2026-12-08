@@ -225,6 +225,16 @@ export class Studio {
     this._drop(false);
     // ---- mặt: runtime LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard Blink, atlas + pin miệng, lông mày)
     this.face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
+    // decal miệng cách mặt ~2.5 cm (nằm trước râu, đúng file) → khi mặt 2 người áp sát (CP6 hôn má) decal của người này lòi ra trên má người kia.
+    // Stencil: bề mặt trước nhất của Bin ghi 1, của Vy ghi 2; decal miệng chỉ vẽ nơi bề mặt trước nhất không phải người kia.
+    { const decals = new Set(); for (const k of ['BIN', 'VY']) for (const m of this.face.parts[k].materials) decals.add(m.mesh);
+      const own = {bin: 1, vy: 2};
+      for (const [k, ref] of Object.entries(own)) { const c = this.chars[k]; if (!c.root) continue;
+        c.root.traverse(o => { if (!o.isMesh || decals.has(o)) return; const prev = o.onBeforeRender;
+          o.onBeforeRender = (...x) => { if (prev) prev.apply(o, x); for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            m.stencilWrite = true; m.stencilRef = ref; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; m.stencilFail = m.stencilZFail = THREE.KeepStencilOp; } }; }); }
+      for (const [k, other] of [['BIN', 2], ['VY', 1]]) for (const {material: m} of this.face.parts[k].materials) {
+        m.stencilWrite = true; m.stencilRef = other; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = m.stencilFail = m.stencilZFail = THREE.KeepStencilOp; } }
     for (const k of ['BIN', 'VY']) { const p = this.face.parts[k]; p.rnd = {next: 1.5 + Math.random() * 2, t0: -9, dbl: false}; }
     // file lưu lúc đang bật BIN_CP_6 → miệng ở trạng thái "CP6 vừa tắt" (frame 1 của action miệng của nhóm đó), như phần thân đã nướng sẵn trong GLB
     this._mouthSwitch([this._grp('rig.004|BIN_CP_6')].filter(Boolean), []);
@@ -282,7 +292,7 @@ export class Studio {
     this.setChars([]);
     this.camA = this.camB = this._camState('UnrollCam'); this.camT = 1;
     // hậu kỳ dùng chung cho cả khung (nền video + nhân vật): glare / bloom nhẹ; RT MSAA 4x
-    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4}));
+    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4, stencilBuffer: true}));
     this.renderPass = new RenderPass(this.scene, this.cam);
     this.composer.addPass(this.renderPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.45, 0.93);

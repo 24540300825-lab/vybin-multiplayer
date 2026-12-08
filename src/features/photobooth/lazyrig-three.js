@@ -173,11 +173,18 @@ export class LazyRigThree {
         }
         return { geometry: mesh.geometry, attr, base, influence, minX, span: Math.max(1e-6,maxX-minX) };
       });
+      // Shrinkwrap của MouthCtrl (Blender: PROJECT theo −Z local, có chiều ngược, distance 0): decal luôn bị ép lên mặt bề mặt đích.
+      // Bin: đích = "MOUTH TARGET" — mesh UV sphere đơn vị (đã kiểm từ .blend: tâm 0, bán kính 1, sai số 1e-6) gắn xương đầu,
+      // GLB chỉ giữ node (transform + action TARGET_CP_3) → chiếu giải tích lên ellipsoid = sphere đơn vị · matrixWorld của node.
+      // Vy: đích là mesh mặt skin → giữ như cũ (vị trí đã nướng lúc xuất).
+      const wrapC = (data.objects[names.mouthCtrl]?.constraints || []).find(c => c.type === 'SHRINKWRAP' && c.shrinkwrap_type === 'PROJECT' && !c.mute);
+      const wrapNode = wrapC && this.nodes.get(wrapC.target);
+      const wrap = wrapNode && !wrapNode.isMesh && !wrapNode.children.some(c => c.isMesh) ? { node: wrapNode, opposite: !!wrapC.use_project_opposite, axis: wrapC.project_axis } : null;
       this.parts[character] = {
         target, targetRest: target.position.clone(), gainBase, eyes, eyeLimit,
         mouthTarget, mouthCtrl, mouthData, props, defaultProps: { ...props },
         mouthTargetRest: mouthTarget.matrix.clone(), mouthCtrlRest: mouthCtrl.matrix.clone(),
-        mouth, atlas, materials, hookLinks, positions, browBones, browLinks, slider,
+        mouth, atlas, materials, hookLinks, wrap, positions, browBones, browLinks, slider,
         blinkRest: slider.position.x, blink: bindings.filter(binding => binding.name === 'Blink'), bindings, boardControls,
       };
       this.setExpression(character, props.expression);
@@ -297,6 +304,7 @@ export class LazyRigThree {
     part.mouthCtrl.rotateZ(props.roll - d.roll);
     part.mouthCtrl.scale.x *= props.size * props.width / Math.max(d.size * d.width, 0.001);
     part.mouthCtrl.scale.y *= props.size * props.height / Math.max(d.size * d.height, 0.001);
+    if (part.wrap) this.shrinkwrap(part);
     for (const { material } of part.materials) material.opacity = MathUtils.clamp(props.opacity, 0, 1);
     const offsets = part.hookLinks.map(({ node, rest }) => node.position.clone().sub(rest));
     const curve = props.curve - d.curve;
@@ -319,5 +327,26 @@ export class LazyRigThree {
       attr.needsUpdate = true;
       geometry.computeBoundingSphere();
     }
+  }
+
+  // chiếu gốc MouthCtrl theo trục −Z local (và +Z nếu use_project_opposite) lên ellipsoid đích; lấy điểm chạm gần nhất (như Blender)
+  shrinkwrap(part) {
+    const { node, opposite, axis } = part.wrap, ctrl = part.mouthCtrl;
+    node.updateWorldMatrix(true, false); ctrl.parent.updateWorldMatrix(true, false); ctrl.updateMatrix();
+    const W = new Matrix4().multiplyMatrices(ctrl.parent.matrixWorld, ctrl.matrix);
+    const o = new Vector3().setFromMatrixPosition(W);
+    const ax = { NEG_Z: [0, 0, -1], POS_Z: [0, 0, 1], NEG_X: [-1, 0, 0], POS_X: [1, 0, 0], NEG_Y: [0, -1, 0], POS_Y: [0, 1, 0] }[axis] || [0, 0, -1];
+    const d = new Vector3().fromArray(ax).transformDirection(W);
+    const inv = new Matrix4().copy(node.matrixWorld).invert();
+    const lo = o.clone().applyMatrix4(inv), ld = d.clone().transformDirection(inv).multiplyScalar(1);
+    // hướng trong không gian sphere: không chuẩn hoá theo world → dùng vector đầu–cuối để t giữ đúng tỉ lệ
+    const lEnd = o.clone().add(d).applyMatrix4(inv); ld.copy(lEnd).sub(lo);
+    const A = ld.dot(ld), B = 2 * lo.dot(ld), C = lo.dot(lo) - 1, disc = B * B - 4 * A * C;
+    if (disc < 0 || A < 1e-12) return;
+    const sq = Math.sqrt(disc); let best = null;
+    for (const t of [(-B - sq) / (2 * A), (-B + sq) / (2 * A)]) if ((t >= 0 || opposite) && (best === null || Math.abs(t) < Math.abs(best))) best = t;
+    if (best === null) return;
+    const hit = o.addScaledVector(d, best);
+    ctrl.position.copy(ctrl.parent.worldToLocal(hit));
   }
 }
