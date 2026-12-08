@@ -19,14 +19,14 @@ class Blend:
     after=[i for i in L if i>=s.ctx]
     return s.blocks[after[0] if after else L[-1]]
   def _sdna(s,o):
-    d=s.d; assert d[o:o+4]==b'SDNA'; o+=4
+    d=s.d; assert d[o:o+4]==b'SDNA'; o0=o; o+=4; al=lambda x:o0+((x-o0+3)&~3)
     def strs(o):
       assert d[o:o+4] in (b'NAME',b'TYPE'),d[o:o+4]; n=struct.unpack_from('<i',d,o+4)[0]; o+=8; out=[]
       for _ in range(n):
         e=d.index(b'\0',o); out.append(d[o:e].decode('latin1')); o=e+1
-      return out,(o+3)&~3
+      return out,al(o)
     s.names,o=strs(o); s.types,o=strs(o)
-    assert d[o:o+4]==b'TLEN'; o+=4; s.tlen=struct.unpack_from('<%dh'%len(s.types),d,o); o+=2*len(s.types); o=(o+3)&~3
+    assert d[o:o+4]==b'TLEN'; o+=4; s.tlen=struct.unpack_from('<%dh'%len(s.types),d,o); o+=2*len(s.types); o=al(o)
     assert d[o:o+4]==b'STRC'; n=struct.unpack_from('<i',d,o+4)[0]; o+=8; s.structs=[]
     for _ in range(n):
       t,nf=struct.unpack_from('<hh',d,o); o+=4; f=[]

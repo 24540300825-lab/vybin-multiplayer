@@ -119,15 +119,22 @@ export class LazyRigThree {
       });
       const slider = childBySourceName(board, 'Blink');
       if (!slider) throw new Error('Missing Blink bone for ' + character);
-      const blink = shapeDrivers
-        .filter(d => d.variables.some(v => v.targets.some(t => t.id === names.board && t.bone === 'Blink')))
-        .flatMap(d => {
+      const boardControls = new Map();
+      const bindings = shapeDrivers.flatMap(d => {
+          const target = d.variables.flatMap(v => v.targets).find(t => t.id === names.board && t.bone);
+          if (!target) return [];
+          const sliderBone = childBySourceName(board, target.bone);
+          if (!sliderBone) return [];
+          if (!boardControls.has(target.bone)) {
+            boardControls.set(target.bone, { bone: sliderBone, rest: sliderBone.position.x });
+          }
+          const control = boardControls.get(target.bone);
           const meshRoot = this.nodes.get(d.object);
           if (!meshRoot) return [];
           const key = /^key_blocks\["(.+)"\]\.value$/.exec(d.path)?.[1];
           return meshParts(meshRoot).flatMap(mesh => {
             const index = mesh.morphTargetDictionary?.[key];
-            return index === undefined ? [] : [{ mesh, index, base: mesh.morphTargetInfluences[index], written: undefined }];
+            return index === undefined ? [] : [{ mesh, index, base: mesh.morphTargetInfluences[index], written: undefined, control, name: target.bone }];
           });
         });
       const eyeLimit = data.objects[names.target].constraints.find(c => c.type === 'LIMIT_LOCATION');
@@ -171,7 +178,7 @@ export class LazyRigThree {
         mouthTarget, mouthCtrl, mouthData, props, defaultProps: { ...props },
         mouthTargetRest: mouthTarget.matrix.clone(), mouthCtrlRest: mouthCtrl.matrix.clone(),
         mouth, atlas, materials, hookLinks, positions, browBones, browLinks, slider,
-        blinkRest: slider.position.x, blink,
+        blinkRest: slider.position.x, blink: bindings.filter(binding => binding.name === 'Blink'), bindings, boardControls,
       };
       this.setExpression(character, props.expression);
     }
@@ -189,8 +196,13 @@ export class LazyRigThree {
   }
 
   setBlink(character, amount) {
-    const { slider, blinkRest } = this.parts[character];
-    slider.position.x = blinkRest + MathUtils.clamp(amount, 0, 1);
+    this.setFaceBoard(character, 'Blink', amount);
+  }
+
+  setFaceBoard(character, name, amount) {
+    const control = this.parts[character].boardControls.get(name);
+    if (!control) throw new Error('Unknown FaceBoard control ' + name);
+    control.bone.position.x = control.rest + MathUtils.clamp(amount, 0, 1);
   }
 
   getBrowBone(character, sourceName) {
@@ -255,11 +267,11 @@ export class LazyRigThree {
         const rotation = new Quaternion().setFromUnitVectors(axis, localDirection.normalize());
         eye.quaternion.copy(rotation.multiply(rest));
       }
-      const blinkValue = MathUtils.clamp(part.slider.position.x - part.blinkRest, 0, 1);
-      for (const bind of part.blink) {
+      for (const bind of part.bindings) {
+        const faceValue = MathUtils.clamp(bind.control.bone.position.x - bind.control.rest, 0, 1);
         const weights = bind.mesh.morphTargetInfluences;
         if (weights[bind.index] !== bind.written) bind.base = weights[bind.index];
-        bind.written = MathUtils.clamp(bind.base + blinkValue, 0, 1);
+        bind.written = MathUtils.clamp(bind.base + faceValue, 0, 1);
         weights[bind.index] = bind.written;
       }
       if (part.liveBrows) {

@@ -213,3 +213,34 @@ def prune_nodes(g, drop):
         a['channels'] = ch
     j['animations'] = [a for a in j.get('animations', []) if a['channels']]
     return nm
+
+
+def drop_unused(g):
+    """Bỏ mesh / skin / camera / material / texture / image không còn node nào dùng (remap chỉ số)."""
+    j = g.j
+    def remap(key, used, refs):
+        arr = j.get(key, []); keep = [i for i in range(len(arr)) if i in used]; m = {o: n for n, o in enumerate(keep)}
+        j[key] = [arr[i] for i in keep]
+        for obj, k in refs:
+            if k in obj:
+                if obj[k] in m: obj[k] = m[obj[k]]
+                else: del obj[k]
+        return m
+    N = j['nodes']
+    remap('meshes', {n['mesh'] for n in N if 'mesh' in n}, [(n, 'mesh') for n in N])
+    remap('skins', {n['skin'] for n in N if 'skin' in n}, [(n, 'skin') for n in N])
+    remap('cameras', {n['camera'] for n in N if 'camera' in n}, [(n, 'camera') for n in N])
+    prims = [p for m in j.get('meshes', []) for p in m['primitives']]
+    remap('materials', {p['material'] for p in prims if 'material' in p}, [(p, 'material') for p in prims])
+    texrefs = []
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k.endswith('Texture') and isinstance(v, dict) and 'index' in v: texrefs.append((v, 'index'))
+                else: walk(v)
+        elif isinstance(o, list):
+            for v in o: walk(v)
+    walk(j.get('materials', []))
+    remap('textures', {r[0]['index'] for r in texrefs}, texrefs)
+    T = j.get('textures', [])
+    remap('images', {t['source'] for t in T if 'source' in t}, [(t, 'source') for t in T])

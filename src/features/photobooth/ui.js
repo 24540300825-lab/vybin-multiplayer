@@ -35,6 +35,14 @@ export function drawCover(g, img, x, y, w, h) {
   const iw = img.width, ih = img.height, s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s;
   g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
 }
+// đặt ảnh vào ô theo căn chỉnh của người dùng: t.s ≥ 1 (1 = vừa phủ kín), t.x / t.y ∈ [−1, 1] = dời trong phần dư → luôn phủ kín ô
+export function drawPlaced(g, img, x, y, w, h, t = {s: 1, x: 0, y: 0}) {
+  const iw = img.width, ih = img.height, s = Math.max(w / iw, h / ih) * Math.max(1, t.s || 1);
+  const dw = iw * s, dh = ih * s, ox = (dw - w) / 2, oy = (dh - h) / 2;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.drawImage(img, x - ox + (t.x || 0) * ox, y - oy + (t.y || 0) * oy, dw, dh);
+  g.restore();
+}
 // PDF 1 trang nhúng JPEG (không cần thư viện)
 export function jpegToPdf(jpeg, w, h) {
   const pw = (w * 72 / 300).toFixed(2), ph = (h * 72 / 300).toFixed(2), enc = new TextEncoder();
@@ -146,6 +154,10 @@ export const CSS = `
 #pbUI .pick{position:absolute;left:3vw;right:3vw;top:3vh;bottom:3vh;display:flex;gap:20px;padding:20px}
 #pbUI .pick .prev{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:14px;padding:12px}
 #pbUI .pick canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#pbUI .zoom{position:absolute;left:50%;top:62px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:6px 14px;pointer-events:auto;font-size:15px;color:#f3e6d2}
+#pbUI .zoom input,#pbUI .fit input{width:220px;accent-color:#e9c98f}
+#pbUI .zoom.busy{opacity:.35;pointer-events:none}
+#pbUI .fit{display:flex;gap:8px;align-items:center}#pbUI .fit input{flex:1;width:auto}#pbUI .fit .btn{padding:6px 10px;font-size:12px}
 #pbUI .pick .col{flex:0 0 360px;width:360px;display:flex;flex-direction:column;min-height:0;overflow:auto;padding-right:4px}
 #pbUI .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #pbUI .thumbs button{position:relative;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.15);transition:all .2s;min-width:0;padding:0;background:#000}
