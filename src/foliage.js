@@ -14,6 +14,7 @@ export const FU = {
   uGK: {value: 0.0846},        // 110 / 1300: bước lặp texture nền theo mét (khớp CircleGeometry bán kính 650 với repeat 110)
   uFolTint: {value: new THREE.Color(1, 1, 1)},   // nhân vào màu nền lá/cây/hoa (panel ?tune)
   uFolVar: {value: new THREE.Vector2(0.05, 0.14)},   // biến thiên ngẫu nhiên theo từng cây/bụi: x = lệch hue (vòng), y = lệch sáng
+  uSnowCov: {value: new THREE.Vector4(0.9, 0.94, 1.0, 0)},   // tuyết phủ cỏ / thảm / lá (rgb = màu tuyết, a = độ phủ)
   uGrTint: {value: new THREE.Color(1, 1, 1)},    // nhân vào màu cỏ (cỏ vốn lấy màu theo nền)
   uGrVar: {value: new THREE.Vector2(0.04, 0.10)},
   uPl: {value: [new THREE.Vector3(1e5, 0, 1e5), new THREE.Vector3(1e5, 0, 1e5)]},   // vị trí 2 người chơi: cỏ/hoa quanh chân bị "đạp" thấp xuống để thấy nhân vật
