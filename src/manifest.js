@@ -7,8 +7,13 @@ export const FILES = {
  },
  "char-vy": {
   "file": "char-vy.glb",
-  "v": "2bac8e6f",
-  "size": 6270748
+  "v": "e7ae324b",
+  "size": 11743484
+ },
+ "char-vy_weights": {
+  "file": "char-vy_weights.json",
+  "v": "f0e09890",
+  "size": 2009
  },
  "flora-hana": {
   "file": "flora-hana.glb",

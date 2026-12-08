@@ -70,6 +70,8 @@ export class LazyRigThree {
     root.updateMatrixWorld(true);
     this.parts = {};
     for (const [character, names] of Object.entries(rigs)) {
+      // file chỉ có 1 nhân vật (Vy ngoài map) → bỏ qua nhân vật không có trong cảnh
+      if (!this.nodes.has(names.mouth) || !this.nodes.has(names.board)) continue;
       const get = name => {
         const node = this.nodes.get(name);
         if (!node) throw new Error('Missing LazyRig node ' + name);

@@ -1,0 +1,142 @@
+// NHÂN VẬT HANA NGOÀI MAP (Vy từ handoff Vy_Personal_FULL): cùng vật liệu graph HANA, skin Preserve Volume (DQ) + trọng số đủ từ .blend,
+// mặt LazyRig (mắt / chớp / miệng / lông mày) như photobooth — nhưng shader bản "nướng" (thông số graph thành hằng, chỉ nhánh của vật liệu đó)
+// và ánh sáng lấy từ mặt trời / trời / đèn đêm của game thay cho đèn studio.
+import * as THREE from 'three';
+import {graphMaterial, SU, makeNoise3D, dqTexture} from './features/photobooth/hana-char.js';
+import {LazyRigThree} from './features/photobooth/lazyrig-three.js';
+import {BL_MATS} from './features/photobooth/npr-graphs.js';
+
+const PB = 'assets/photobooth/';
+const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};          // tắt gạch bóng (Pattern A / B) trên da, tóc, mặt — như photobooth
+const EYE_MAT = 'EYE.003';
+const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex.png'};
+const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');
+const src = o => (o.userData && o.userData.sourceName) || o.name;
+const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot load ' + u); return r.json(); });
+
+// uniform dùng chung của mọi nhân vật HANA ngoài map (bản riêng, không đụng SU của photobooth — 2 renderer khác nhau)
+export const OU = Object.fromEntries(Object.entries(SU).map(([k, v]) => {
+  const x = v.value; return [k, {value: x && x.clone ? x.clone() : Array.isArray(x) ? x.map(e => (e && e.clone ? e.clone() : e)) : x}];
+}));
+Object.assign(OU, {
+  uOSunDir: {value: new THREE.Vector3(0.4, 0.7, 0.6).normalize()}, uOSunC: {value: new THREE.Vector3(3, 3, 3)},
+  uOSkyC: {value: new THREE.Vector3(0.6, 0.6, 0.6)}, uOGndC: {value: new THREE.Vector3(0.3, 0.3, 0.3)},
+  uOLP: {value: Array.from({length: 6}, () => new THREE.Vector4(0, -99, 0, 0))}, uOLC: {value: new THREE.Vector3(1, 0.8, 0.6)}, uOLN: {value: 0},
+});
+// thang giá trị: đèn KEY của studio cho capture ≈ 3.4 (độ sáng) ở mặt nhân vật, đèn phụ ≈ 1.6 → nắng trưa / trời quy về cùng thang
+export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};
+
+export async function setupHanaChar(root, renderer, {assets = 'assets/', weights = 'char-vy_weights', url = u => u} = {}) {
+  if (!OU.uNoise3D.value) makeNoise3D(renderer, OU);
+  const T = new THREE.TextureLoader(), texCache = {};
+  const getTex = f => (texCache[f] ||= new Promise(res => T.load(url(PB + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  const [lzData, lzCtrl, lzDrv, skW, skB] = await Promise.all([
+    getJSON(url(assets + 'vy/LazyRig_Data.json')), getJSON(url(assets + 'vy/LazyRig_Controls.json')), getJSON(url(assets + 'vy/LazyRig_ShapeDrivers.json')),
+    getJSON(url(assets + weights + '.json')).catch(() => null), fetch(url(assets + weights + '.bin')).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]);
+  // helper của rig (custom shape, widget LazyRig, mặt FaceBoard…): không render
+  const isHelper = o => o.userData.sourceHiddenInRender || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET' || /^cs_/.test(src(o));
+  root.traverse(o => { if (!o.isMesh) return; const h = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (h && isHelper(h))) o.visible = false; });
+  // ---- vật liệu graph HANA (bản nướng, ánh sáng ngoài map)
+  const jobs = [];
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    const m = o.material; if (!m || Array.isArray(m) || /^LazyRig_/.test(m.name)) return;
+    let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn]; if (!def || /^FX_/.test(bn)) return;
+    if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }
+    jobs.push(Promise.all(def.images.map(([, img]) => (IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null])))).then(list => {
+      const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
+      const g = graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
+      g.toneMapped = false;   // như View "Standard" của Blender (photobooth) — không qua ACES của map
+      g.uniforms.uObjRand.value = Math.random(); o.material = g; o.castShadow = true;
+      const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
+    }));
+  });
+  await Promise.all(jobs);
+  // ---- skin Preserve Volume (DQ) + trọng số đủ (tới 16 influence) từ .blend
+  const dqSk = new Set(), skByKey = new Map();
+  root.traverse(o => {
+    if (!o.isSkinnedMesh || !o.material || !o.material.uniforms) return;
+    const holder = o.userData.sourceName ? o : o.parent, name = src(holder), info = skW && skW.meshes[name];
+    const pi = holder === o ? 0 : holder.children.filter(c => c.isMesh).indexOf(o);
+    const pr = info && info.prims[pi], dq = !info || info.dq;
+    if (!dq) return;
+    if (pr && skB && pr.count === o.geometry.attributes.position.count) {
+      const J = new Uint16Array(skB, pr.j, pr.count * pr.k), Wt = new Float32Array(skB, pr.w, pr.count * pr.k);
+      for (let s4 = 0; s4 < 4; s4++) {
+        const ji = new Uint16Array(pr.count * 4), wi = new Float32Array(pr.count * 4);
+        if (s4 * 4 < pr.k) for (let v = 0; v < pr.count; v++) for (let c = 0; c < 4; c++) { ji[v * 4 + c] = J[v * pr.k + s4 * 4 + c]; wi[v * 4 + c] = Wt[v * pr.k + s4 * 4 + c]; }
+        o.geometry.setAttribute(s4 ? 'skinIndex' + s4 : 'skinIndex', new THREE.Uint16BufferAttribute(ji, 4));
+        o.geometry.setAttribute(s4 ? 'skinWeight' + s4 : 'skinWeight', new THREE.Float32BufferAttribute(wi, 4));
+      }
+    } else for (let s4 = 1; s4 < 4; s4++) {
+      o.geometry.setAttribute('skinIndex' + s4, new THREE.Uint16BufferAttribute(new Uint16Array(o.geometry.attributes.position.count * 4), 4));
+      o.geometry.setAttribute('skinWeight' + s4, new THREE.Float32BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4));
+    }
+    const key = o.skeleton.bones.map(b => b.id).join(',');
+    let sk = skByKey.get(key); if (!sk) { sk = o.skeleton; skByKey.set(key, sk); dqSk.add(sk); }
+    const mt = o.material; mt.defines = {...(mt.defines || {}), HANA_DQ: 1, HANA_SKIN_K: 4}; mt.uniforms.uDQTex = {value: dqTexture(sk)}; mt.needsUpdate = true;
+  });
+  // ---- mặt LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard, atlas + pin miệng, lông mày)
+  root.updateMatrixWorld(true);
+  const face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
+  const part = face.parts.VY;
+  // chớp mắt / nhắm mắt của game → thanh Blink của FaceBoard (đúng như kéo trong Blender: mi, mi dưới, lông mi, mắt cùng chạy)
+  const eye = {cur: 0, from: 0, to: 0, t: 1, dur: 0.1, blink: 0};
+  const eyes = {
+    close(d = 0.12) { Object.assign(eye, {from: eye.cur, to: 1, t: 0, dur: d, blink: 0}); },
+    open(d = 0.15) { Object.assign(eye, {from: eye.cur, to: 0, t: 0, dur: d, blink: 0}); },
+    blink(sp = 1) { if (eye.to > 0.5) return; eye.blink = 0.001; eye.bdur = 0.3 / sp; },
+  };
+  // miệng: API kiểu LazyMouth cũ (setExpression theo ô atlas, loop nhép nói) — ô atlas đặt qua runtime LazyRig
+  const mouth = part ? new FaceMouth(face, 'VY', part.atlas) : null;
+  return {
+    face, mouth, eyes, dqSk,
+    // gọi SAU mixer.update (clip ACT có key thanh FaceBoard) và TRƯỚC khi vẽ
+    update(dt) {
+      if (part) {
+        if (eye.t < 1) { eye.t = Math.min(1, eye.t + dt / eye.dur); const k = eye.t * eye.t * (3 - 2 * eye.t); eye.cur = eye.from + (eye.to - eye.from) * k; }
+        let v = eye.cur;
+        if (eye.blink > 0) { eye.blink += dt; const u = eye.blink / eye.bdur; if (u >= 1) eye.blink = 0; else v = Math.max(v, Math.sin(Math.PI * u)); }
+        face.setBlink('VY', v);
+        face.update();
+      }
+      for (const sk of dqSk) { sk.update(); dqTexture(sk); }
+    },
+  };
+}
+
+// ánh sáng game → uniform HANA ngoài map (gọi mỗi khung hình): hướng mặt trời, màu nắng / trời / đất, đèn đêm
+const _d = new THREE.Vector3();
+export function syncHanaLight({sun, TU}) {
+  if (sun) { _d.copy(sun.position).sub(sun.target.position).normalize(); OU.uOSunDir.value.copy(_d); }
+  if (TU) {
+    const s = TU.uSunC.value, a = TU.uAmbS.value, g = TU.uAmbG.value;
+    OU.uOSunC.value.set(s.x, s.y, s.z).multiplyScalar(OUT_LIGHT.sun);
+    OU.uOSkyC.value.set(a.x, a.y, a.z).multiplyScalar(OUT_LIGHT.sky);
+    OU.uOGndC.value.set(g.x, g.y, g.z).multiplyScalar(OUT_LIGHT.gnd);
+    const lc = TU.uLampC && TU.uLampC.value; if (lc) OU.uOLC.value.set(lc.x, lc.y, lc.z).multiplyScalar(OUT_LIGHT.lamp);
+    const n = Math.min(6, (TU.uLN && TU.uLN.value) || 0); OU.uOLN.value = n;
+    for (let i = 0; i < n; i++) { const p = TU.uLP.value[i]; OU.uOLP.value[i].set(p.x, p.y, p.z, p.w || 1); }
+  }
+  OU.uTime.value = performance.now() / 1000;
+}
+
+// cùng logic LazyMouth (src/lazyrig.js) nhưng đổi ô atlas qua LazyRigThree.setExpression
+class FaceMouth {
+  constructor(face, who, meta) { this.face = face; this.who = who; this.meta = meta; this.expressions = meta.expressions; this.cells = meta.cells || meta.expressions; this.loops = meta.loops || []; this.current = -1; this._loop = null; this._t = 0; this.speed = 1; this.repeat = true; }
+  indexOf(x) { if (typeof x === 'number') return x; const i = this.expressions.findIndex(e => e.name === x); if (i < 0) throw new Error('Unknown expression: ' + x); return i; }
+  _apply(i) { if (i === this.current) return; this.current = i; try { this.face.setExpression(this.who, i); } catch (e) {} }
+  setExpression(x) { this._loop = null; this._apply(this.indexOf(x)); }
+  playLoop(x, {repeat = true, speed = 1} = {}) { const l = typeof x === 'number' ? this.loops[x] : this.loops.find(q => q.name === x); if (!l) throw new Error('Unknown loop: ' + x);
+    this._loop = l; this._t = 0; this.repeat = repeat; this.speed = speed; this._apply(l.steps.length ? l.steps[0].e : this.meta.rest); }
+  stop(toRest = false) { this._loop = null; if (toRest) this._apply(this.meta.rest); }
+  get playing() { return this._loop ? this._loop.name : null; }
+  update(dt) {
+    const l = this._loop; if (!l) return;
+    this._t += dt * this.speed; const dur = l.length / l.fps;
+    if (this._t >= dur) { if (!this.repeat) { this._loop = null; this._apply(l.end ?? this.meta.rest); return; } this._t %= dur; }
+    const f = this._t * l.fps; let e = l.steps.length ? l.steps[0].e : this.meta.rest;
+    for (const st of l.steps) { if (st.f <= f) e = st.e; else break; }
+    this._apply(e);
+  }
+}

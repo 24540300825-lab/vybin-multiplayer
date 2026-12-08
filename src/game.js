@@ -25,6 +25,7 @@ import {SFX} from './sfx.js';
 import {makeAO,aoGrid,AOU} from './ao.js';
 import {initPins} from './ui/pins.js';
 import {LazyMouth} from './lazyrig.js';
+import {setupHanaChar,syncHanaLight} from './char-hana.js';
 
 // API công khai cho lớp mạng (sync.js) — game không biết gì về Supabase.
 export const api={local:null,remote:null,emit:null,sendInput:null,onTick:null,envOut:null,peerChanged:null};
@@ -573,7 +574,7 @@ ${HANA_COLOR}
    if(sp){[DEF_VY,DEF_BIN].forEach((D,k)=>{D.pos.set(sp[0]+(k?0.45:0)*Math.cos(sp[2]),sp[3]?A.L1:A.L0,sp[1]-(k?0.45:0)*Math.sin(sp[2]));D.yaw=sp[2];D.level=sp[3]||0})}}
   if(OUTD&&MC.spawn&&!(MC.spawnFrom)){DEF_VY.pos.set(MC.spawn.vy[0],A.L0,MC.spawn.vy[1]);DEF_VY.yaw=MC.spawn.vy[2];DEF_BIN.pos.set(MC.spawn.bin[0],A.L0,MC.spawn.bin[1]);DEF_BIN.yaw=MC.spawn.bin[2]}
   function makeChar(chrG,DEF){
-  const K=DEF.K;
+  let K=DEF.K;
   let emitOff=0;const em=(t,a)=>{if(!DEF.remote&&!emitOff&&api.emit)api.emit(t,a)};
   let net=null,netMis=0,lvMis=0;
   // ===== NỘI SUY SNAPSHOT cho bản sao (remote) =====
@@ -615,6 +616,17 @@ ${HANA_COLOR}
     else{stopT+=dt;if(stopT>0.14||(cur!==acts[K.WALK]&&cur!==acts[K.RUN]))idleTick(dt)}
   }
   const char=chrG.scene;
+  // Vy từ handoff Vy_Personal_FULL (rig.003): vật liệu graph HANA + skin DQ + mặt LazyRig như photobooth (src/char-hana.js), dựng bất đồng bộ — ẩn tới khi xong
+  const HANA=DEF.id==='vy'&&(()=>{let f=false;char.traverse(o=>{if(o.userData&&o.userData.sourceName==='rig.003')f=true});return f})();
+  let hana=null;
+  if(HANA){
+    // file mới: không có REST / ngủ lặp → đứng = STANDING_IDLE, ngủ = giữ khung cuối của leo lên giường; 2 clip nhảy của Vy (đặt nhầm tên ACT_BIN_*, đã đổi lúc build)
+    K={...K,REST:'ACT_STANDING_IDLE',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
+    char.visible=false;
+    setupHanaChar(char,renderer).then(h=>{hana=h;
+      if(h.mouth){mouth=h.mouth;MZ.rest=h.mouth.meta.rest??0;MZ.talk=h.mouth.loops&&h.mouth.loops[0]?h.mouth.loops[0].name:null;MZ.n=h.mouth.cells.length}
+      char.visible=true}).catch(e=>{console.warn('[hana char]',e);char.visible=true});
+  }
   if(DEF.colors)char.traverse(o=>{if(!(o.isMesh))return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
     const c=DEF.colors[m.name];if(c&&m.color){m.color.set(c);if('metalness' in m){m.metalness=0;m.roughness=1;}}})});
   toonify(char);scene.add(char);
@@ -667,11 +679,16 @@ ${HANA_COLOR}
   chrG.animations.forEach(c=>{const wasWrap=(()=>{let mx=0;for(const t of c.tracks)if(t.name.endsWith('.quaternion')&&t.times.length>3){const v=t.values,e=4*(t.times.length-1);mx=Math.max(mx,2*Math.acos(Math.min(1,Math.abs(v[0]*v[e]+v[1]*v[e+1]+v[2]*v[e+2]+v[3]*v[e+3]))))}return mx})();
     if(wasWrap>0.12){const n=seamLoop(c);if(n)console.log('seamLoop',c.name,n)}});
   chrG.animations.forEach(c=>{const n=c.name.trim();
+    if(HANA&&/^ACT_(EYE_|BLINK)/.test(n))return;     // mắt HANA: chớp / nhắm qua thanh Blink của FaceBoard (cả mi, lông mi, 2 mắt) — clip cũ chỉ có 1 mắt
     if(n.startsWith(DEF.eye.close))eye.CLOSE.push(mixer.clipAction(c));
     else if(n.startsWith(DEF.eye.open))eye.OPEN.push(mixer.clipAction(c));
     else if(n.startsWith(DEF.eye.blink))eye.BLINK.push(mixer.clipAction(c));
     else if(n.startsWith('ACT_')&&!n.includes('__'))acts[n]=mixer.clipAction(c);});
-  const HAS_AIR=!!(K.JUMP&&acts[K.JUMP]&&acts[K.DJUMP]&&acts[K.DIVE]);   // chỉ Bin có clip nhảy / nhảy đôi / lao
+  if(HANA){   // ngủ: giữ khung cuối của clip leo lên giường (file không có clip thở khi ngủ)
+    for(const sd of ['L','R']){const a=acts[K['CLIMBBED_'+sd]];if(!a||acts[K['SLEEP_'+sd]])continue;const c=a.getClip();
+      const tr=c.tracks.map(t=>{const v=t.createInterpolant().evaluate(c.duration);return new t.constructor(t.name,[0],Array.from(v))});
+      acts[K['SLEEP_'+sd]]=mixer.clipAction(new THREE.AnimationClip(K['SLEEP_'+sd],0.5,tr))}}
+  const HAS_AIR=!!(K.JUMP&&acts[K.JUMP]&&acts[K.DJUMP]);   // nhân vật có clip nhảy / nhảy đôi (lao chỉ khi có clip DIVE — Bin)
   // KHÔNG stop() action ngay trong sự kiện 'finished': sự kiện bắn ra GIỮA lúc mixer.update đang duyệt danh sách action,
   // stop() đổi chỗ action trong danh sách → action thân (WATCHING_IDLE, REST…) bị bỏ qua đúng 1 khung → nhân vật chớp về tư thế gốc.
   // Gom lại, chạy sau khi mixer.update xong.
@@ -746,9 +763,9 @@ ${HANA_COLOR}
 
   // ===== eyes: blink =====
   let eyeSt='open',nextBlink=2,blinkEnd=0;
-  const eyeClose=()=>{if(eyeSt==='closed')return;eye.OPEN.forEach(a=>a.stop());eye.BLINK.forEach(a=>a.stop());eye.CLOSE.forEach(once);eyeSt='closed'};
-  const eyeOpen=()=>{if(eyeSt!=='closed')return;eye.CLOSE.forEach(a=>a.stop());eye.OPEN.forEach(once);eyeSt='open'};
-  const blink=t=>{if(eyeSt!=='open'||t<blinkEnd)return;const sp=0.85+Math.random()*0.5;eye.BLINK.forEach(a=>{once(a);a.timeScale=sp});blinkEnd=t+0.45/sp};
+  const eyeClose=()=>{if(eyeSt==='closed')return;eye.OPEN.forEach(a=>a.stop());eye.BLINK.forEach(a=>a.stop());eye.CLOSE.forEach(once);if(hana)hana.eyes.close();eyeSt='closed'};
+  const eyeOpen=()=>{if(eyeSt!=='closed')return;eye.CLOSE.forEach(a=>a.stop());eye.OPEN.forEach(once);if(hana)hana.eyes.open();eyeSt='open'};
+  const blink=t=>{if(eyeSt!=='open'||t<blinkEnd)return;const sp=0.85+Math.random()*0.5;eye.BLINK.forEach(a=>{once(a);a.timeScale=sp});if(hana)hana.eyes.blink(sp);blinkEnd=t+0.45/sp};
   let pendBlink=-1;
   function blinkTick(){
     if(pendBlink>0&&clock>=pendBlink){pendBlink=-1;blink(clock)}
@@ -998,6 +1015,10 @@ ${HANA_COLOR}
   }
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_d0=new THREE.Vector3(),_d1=new THREE.Vector3(),_T=new THREE.Vector3();
   function updateEyes(dt){
+    if(hana){   // HANA: đặt EyeTarget của LazyRig (giới hạn khung mắt của file), runtime LazyRig xoay mắt
+      gaze.next-=dt;if(gaze.next<=0)pickGaze();gaze.cur.lerp(gaze.tgt,1-Math.exp(-dt*(gaze.fast?CFG.eyeSpeed:7)));
+      const jx=Math.sin(clock*9.1)*0.004+Math.sin(clock*3.7)*0.003,jy=Math.sin(clock*7.7+1)*0.003;
+      hana.face.setEyeTarget('VY',clamp(gaze.cur.x+jx,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(gaze.cur.y+jy,-CFG.eyeBoxY,CFG.eyeBoxY));return}
     if(!ER.ok)return;
     gaze.next-=dt;if(gaze.next<=0)pickGaze();
     gaze.cur.lerp(gaze.tgt,1-Math.exp(-dt*(gaze.fast?CFG.eyeSpeed:7)));
@@ -1103,7 +1124,7 @@ ${HANA_COLOR}
     if(air){airUpdate(dt,inp);if(netI())netFree(dt,false);return}
     if(HAS_AIR&&inp.air&&P.mode==='free'&&(DEF.remote||!stairAt(P.pos.x,P.pos.z))){const r=inp.air;
       if(r.k==='j'){startJump();em('air',['j'])}
-      else if(r.k==='d'&&(r.dx||r.dz)){startDive(r.dx,r.dz);em('air',['d',Math.round(r.dx*100)/100,Math.round(r.dz*100)/100])}
+      else if(r.k==='d'&&(r.dx||r.dz)&&acts[K.DIVE]){startDive(r.dx,r.dz);em('air',['d',Math.round(r.dx*100)/100,Math.round(r.dz*100)/100])}
       if(air){airUpdate(dt,{...inp,air:null});if(netI())netFree(dt,false);return}}
     if(inp.interact){
       if(P.mode==='bed'){plan=[{t:'offBed'}];return}
@@ -1200,6 +1221,7 @@ ${HANA_COLOR}
     updateLayers(dt);mixer.update(dt);if(afterMix.length){const q=afterMix.splice(0);q.forEach(f=>{try{f()}catch(e){console.error(e)}})}
     if(belt){beltWind.a=OUTD?TU.uWindA.value:0;beltWind.t=TU.uWindT.value;beltWind.x=FU.uWindDir.value.x;beltWind.z=FU.uWindDir.value.y;belt.update(dt,char.visible&&char.position.distanceToSquared(camera.position)<1600,beltWind)}
     updateEyes(dt);blinkTick();sfxTick();mouthTick(dt);
+    if(hana)hana.update(dt);
   }
   play('REST',{fade:0});
   return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
@@ -2114,7 +2136,7 @@ ${HANA_COLOR}
     if((tickN&7)===0){$('st').textContent=local.id.toUpperCase()+': '+sx(local)+(remote?'  ||  '+remote.id.toUpperCase()+': '+sx(remote):'');$('st').style.color=''}
     }catch(err){$('st').textContent='ERR: '+err.message;$('st').style.color='#ff7070';if(!window.__e){window.__e=1;console.error(err)}}
     if(doRender){
-      if(TP.post&&composer){composer.render();
+      syncHanaLight({sun,TU});if(TP.post&&composer){composer.render();
         if(chkN<2&&TP.time>7&&TP.time<17.5&&(++rf===8||rf===40)){chkN++;if(blackFrac()>0.5){
           if(postLevel===0){postLevel=1;try{localStorage.setItem('vyPostLvl','1')}catch(e){}buildComposer();rf=0;chkN=0;toast('Post-fx lỗi trên GPU này: chuyển sang chế độ 8-bit')}
           else{TP.post=false;try{localStorage.setItem('vyPostLvl','2')}catch(e){}toast('Post-fx lỗi: đã tắt tự động (giữ nguyên toon + ánh sáng)');}}}}

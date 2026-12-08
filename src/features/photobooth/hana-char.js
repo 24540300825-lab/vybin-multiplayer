@@ -119,6 +119,16 @@ float hShadow( vec3 P, vec3 N ) {
 }
 uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform vec2 uBLSpot; uniform float uBLExpo;
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
+#ifdef HANA_OUT
+// ngoài map: Shader-to-RGB của Diffuse trắng dưới mặt trời + trời / đất + đèn đêm của game (cùng thang giá trị với đèn studio)
+uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
+vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
+  vec3 s = uOSunC * max( dot( Nw, uOSunDir ), 0.0 ) + mix( uOGndC, uOSkyC, 0.5 + 0.5 * Nw.y );
+  for ( int i = 0; i < 6; i++ ) { if ( float( i ) >= uOLN ) break; vec3 d = uOLP[ i ].xyz - Pw; float r2 = max( dot( d, d ), 1e-3 );
+    s += uOLC * uOLP[ i ].w * max( dot( Nw, d * inversesqrt( r2 ) ), 0.0 ) / r2; }
+  return s;
+}
+#else
 vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   vec3 N = vec3( Nw.x, -Nw.z, Nw.y ), P = vec3( Pw.x, -Pw.z, Pw.y ), s = vec3( 0.0 );
   for ( int i = 0; i < 2; i++ ) {
@@ -129,6 +139,7 @@ vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   }
   return s * uBLExpo;
 }
+#endif
 float hCapture( vec3 N, vec3 P ) { return hLum( hCaptureB( N, P ) ); }
 vec3 hCaptureCol( vec3 N, vec3 P ) { return hCaptureB( N, P ); }
 `;
@@ -519,17 +530,24 @@ function groupInfo(g) {
   });
   return (GROUP_INFO[g] = {prelude: branches.join(''), shared: [...shared], nS, slotOf});
 }
-const GRAPH_FRAG = (def, samplers) => {
+const f6 = x => (Number.isFinite(+x) ? (+x).toPrecision(7) : '0.0').replace(/^(-?\d+)$/, '$1.0');
+const GRAPH_FRAG = (def, samplers, opt = null) => {
   const grp = def.group ? BL_GROUPS[def.group] : null, N = grp ? grp.n : 1, gi = grp ? groupInfo(def.group) : null;
-  if (gi) samplers = [...gi.shared, ...Array.from({length: gi.nS}, (_, i) => 'uS' + i)];
-  return `
+  const bake = !!(opt && opt.bake && grp);
+  if (gi && !bake) samplers = [...gi.shared, ...Array.from({length: gi.nS}, (_, i) => 'uS' + i)];
+  // bản "nướng": thông số graph thành hằng (trình biên dịch gập hằng + bỏ nhánh tắt), chỉ nhánh của chính vật liệu — cùng kết quả, nhẹ hơn nhiều
+  const vals = bake ? def.values.map((v, i) => (opt.zero && opt.zero.includes(i)) ? [0, 0, 0, 0] : v) : null;
+  const giDecl = !grp ? '' : bake ? 'const vec4 cGI[' + N + '] = vec4[' + N + '](' + vals.map(v => 'vec4(' + v.map(f6).join(',') + ')').join(',') + '); vec4 bGI[' + N + '];'
+    : 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + ']; uniform int uMat;';
+  const giInit = !grp ? '' : bake ? 'bGI = cGI;\n' + (def.prelude || '') : 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude;
+  return `${opt && opt.outdoor ? '#define HANA_OUT' : ''}
 ${BL_LIB}
 ${NOISE}
 ${LIGHT}
 uniform mat4 uModel; uniform float uObjRand, uNoGrade; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
 // Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
 float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
-${grp ? 'uniform vec4 uGI[' + N + ']; vec4 bGI[' + N + ']; uniform int uMat;' : ''}
+${giDecl}
 ${samplers.map(s => 'uniform sampler2D ' + s + ';').join('\n')}
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
 vec3 toB( vec3 v ) { return vec3( v.x, -v.z, v.y ); }
@@ -553,7 +571,7 @@ void main() {
   bObjLoc = toB( uModel[ 3 ].xyz ); bObjRand = uObjRand; bBack = gl_FrontFacing ? 0.0 : 1.0;
   vec3 dp1 = dFdx( vWP ), dp2 = dFdy( vWP ); vec2 du1 = dFdx( bUV.xy ), du2 = dFdy( bUV.xy );
   bT = normalize( toB( dp1 * du2.y - dp2 * du1.y ) + 1e-6 );
-  ${grp ? 'for ( int i = 0; i < ' + N + '; i++ ) bGI[ i ] = uGI[ i ];\n' + gi.prelude + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
+  ${grp ? giInit + '\n  vec4 r = BLG_' + def.group + '();' : 'vec4 r = BLG_I();'}
   #ifndef NO_CLIP
   if ( r.a < 0.5 ) discard;
   #endif
@@ -564,8 +582,16 @@ void main() {
 }`;
 };
 // vật liệu chạy nguyên graph shader của Blender (HANA_Surface / HANA_NPR_Surface …) — tên vật liệu như trong .blend
-export function graphMaterial(matName, texByImage = {}) {
+// opt (ngoài map): {bake: true, outdoor: true, shared: bộ uniform dùng chung của game thay cho SU, zero: [ô uGI tắt]}
+export function graphMaterial(matName, texByImage = {}, opt = null) {
   const def = BL_MATS[matName]; if (!def) return null;
+  if (opt && opt.bake && def.group) {
+    const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}, uNoGrade: {value: 0}};
+    const samplers = [...new Set(def.images.map(([u]) => u))];
+    def.images.forEach(([u, img]) => { U[u] = {value: texByImage[img] || null}; });
+    const m = new THREE.ShaderMaterial({name: matName, uniforms: {...(opt.shared || SU), ...U}, vertexShader: VERT, fragmentShader: GRAPH_FRAG(def, samplers, opt), side: THREE.DoubleSide});
+    m.userData.graph = true; return m;
+  }
   const U = {uModel: {value: new THREE.Matrix4()}, uObjRand: {value: 0}, uNoGrade: {value: 0}};
   const samplers = def.images.map(([u]) => u);
   if (def.group) {
@@ -582,7 +608,7 @@ export function graphMaterial(matName, texByImage = {}) {
 }
 
 // bảng gradient Perlin 32³ (hash lookup3 của Blender) sinh trên GPU 1 lần lúc tải
-export function makeNoise3D(renderer) {
+export function makeNoise3D(renderer, holder = SU) {
   const N = 32, rt = new THREE.WebGL3DRenderTarget(N, N, N, {depthBuffer: false});
   const tx = rt.texture; tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.generateMipmaps = false;
   const mat = new THREE.ShaderMaterial({uniforms: {uLayer: {value: 0}, uLZ: {value: 0}, uNoise3D: {value: null}},
@@ -594,7 +620,7 @@ export function makeNoise3D(renderer) {
   const prev = renderer.getRenderTarget();
   for (let z = 0; z < N; z++) { mat.uniforms.uLayer.value = z; renderer.setRenderTarget(rt, z); renderer.render(sc, cam); }
   renderer.setRenderTarget(prev); mat.dispose();
-  SU.uNoise3D.value = tx;
+  holder.uNoise3D.value = tx;
   return tx;
 }
 
