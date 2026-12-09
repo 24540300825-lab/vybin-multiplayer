@@ -374,7 +374,7 @@ export class Studio {
     this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4, stencilBuffer: true}));
     this.renderPass = new RenderPass(this.scene, this.cam);
     this.composer.addPass(this.renderPass);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.45, 0.93);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.2, 0.85, 0.72);   // bloom mềm rộng, rất nhẹ (kiểu anime)
     this.composer.addPass(this.bloom);
     this.anime = new AnimePass(); if (/[?&]pbnopost/.test(location.search)) this.anime.enabled = false;
     this.composer.addPass(this.anime);
@@ -500,7 +500,7 @@ export class Studio {
     this.mode = mode;
     const pb = mode === 'photobooth';
     this.keyPos = [-2.4, 2.6, 6.2];
-    if (this.anime) { const U = this.anime.uniforms; U.uLeak.value = pb ? 0.16 : 0.08; U.uRamp.value = 1; this.anime.reset(); }   // đèn chính chéo trên-trái 3/4 (khối mặt kiểu anime) thay Spot chính diện
+    if (this.anime) { const U = this.anime.uniforms; U.uLeak.value = pb ? 0.16 : 0.08; U.uRamp.value = 1; if (pb) U.uFx.value = 1; }   // đèn chính chéo trên-trái 3/4 (khối mặt kiểu anime) thay Spot chính diện
     this.curtain.visible = pb;
     if (pb) { for (const l of this.layers) { l.node.visible = false; this._pauseLayer(l); } this.bgTop = null; this.setCurtain(curtain); }
     this._applyLights(pb ? {pos: [1.6, 1.3, 4.4], col: [1.0, 0.85, 0.7], k: 0.3} : MAPS[map].fill);
@@ -566,6 +566,7 @@ export class Studio {
     l.mat.uniforms.uMix.value = 0; l.mat.uniforms.uFade.value = 1;
     if (l.act) { l.act.reset(); l.act.play(); l.act.paused = true; l.mixer.update(0); }
     l.node.visible = true; this._setTop(l); this._next = l; this._prev = cur;
+    if (!cur && this.anime) this.anime.uniforms.uFx.value = 0;   // nền còn đen lúc đầu: chưa bật quầng sáng / grade (khỏi lộ trên nền đen)
     return l;
   }
   // cuộn giấy ra HẾT rồi mới chạy video intro (trong lúc cuộn video đứng ở frame đầu); xong intro → idle lặp (nối mượt)
@@ -575,6 +576,7 @@ export class Studio {
     this._next = null;
     if (l.act) { l.act.paused = false; const tEnd = Math.min(l.clip.duration, l.rollEnd || l.clip.duration) - 1e-3;
       await new Promise(r => { const iv = setInterval(() => { if (l.act.time >= tEnd || !l.act.isRunning()) { clearInterval(iv); r(); } }, 16); }); }
+    this._fxIn();   // giấy cuộn xong → hậu kỳ (quầng sáng, ramp, vignette) hiện dần
     // lớp cũ đã bị phủ kín → ẩn, dừng video
     const old = this._prev; this._prev = null;
     if (old && old !== l) { old.node.visible = false; this._pauseLayer(old); }
@@ -903,25 +905,24 @@ export class Studio {
   // pass phụ (normal cho AO, độ sâu cho bóng): mesh skin DQ phải biến dạng Y HỆT lúc vẽ (DQ + 16 influence + shape key).
   // overrideMaterial chung (MeshNormal / MeshDepth) skin LBS 4 influence → cape / cổ áo lông lệch hình ở pass phụ → bóng tự đổ + AO nát bậc thang.
   _dnUpdate() { deformNormals(); }
-  // motion blur theo tốc độ: camera (dời + zoom) + đầu / tay nhân vật trên màn hình → độ trộn khung trước; đứng yên → 0
+  _fxIn(D = 700) {
+    const U = this.anime && this.anime.uniforms.uFx; if (!U || U.value >= 1) return;
+    const v0 = U.value, t0 = performance.now();
+    const f = () => { const k = Math.min(1, (performance.now() - t0) / D); U.value = v0 + (1 - v0) * k * k * (3 - 2 * k); this._dirty = Math.max(this._dirty, 1); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }
+  // motion blur camera: ánh xạ affine NDC khung này → khung trước trên mặt phẳng lấy nét (tâm nhân vật) → shader nhoè theo vận tốc mỗi pixel
   _motionBlur() {
     const A = this.anime; if (!A || !A.enabled) return;
-    const pts = [], v = new THREE.Vector3();
-    for (const k of this.who || []) { const c = this.chars[k]; if (!c || !c.root || !c.root.visible) continue;
-      if (c.head) { c.head.getWorldPosition(v); pts.push(v.clone()); }
-      if (!c.hands) { c.hands = []; c.root.traverse(o => { if (o.isBone && /^hand[lr]$|^hand\.[lr]$/.test(o.name)) c.hands.push(o); }); }
-      for (const h of c.hands) { h.getWorldPosition(v); pts.push(v.clone()); } }
     const cam = this.cam; cam.updateMatrixWorld(); const vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    const scr = pts.map(p => p.clone().applyMatrix4(vp));
-    let sp = 0; const prev = this._mbPrev;
-    if (prev && prev.length === scr.length) for (let i = 0; i < scr.length; i++) sp = Math.max(sp, Math.hypot(scr[i].x - prev[i].x, scr[i].y - prev[i].y));
-    const now = performance.now();
-    if (sp < 1e-6 && prev && prev.length === scr.length && now - (this._mbT || 0) < 70) { /* khung không có bước nhân vật mới: giữ mức cũ */ }
-    else { const dt = Math.max(1 / 240, Math.min(0.1, (now - (this._mbT || now)) / 1000 || 1 / 30)); this._mbT = now; this._mbPrev = scr; this._mbSpeed = sp / dt; }
-    const speed = this._mbSpeed || 0;   // đơn vị màn hình (NDC) / giây
-    const target = Math.min(window.__pbMBMax != null ? window.__pbMBMax : 0.55, Math.max(0, (speed - 0.15) * 0.6));
-    const U = A.uniforms.uMB; U.value += (target - U.value) * (target > U.value ? 0.6 : 0.35);
-    if (U.value < 0.01) U.value = 0; else this._dirty = Math.max(this._dirty, 1);   // vệt còn → vẽ tiếp tới khi tan
+    const prev = this._vpPrev; this._vpPrev = vp.clone();
+    const U = A.uniforms; U.uMBOn.value = 0; if (!prev || window.__pbNoMB) return;
+    const inv = vp.clone().invert(), z = new THREE.Vector3(-0.25, 0.8, 3.0).applyMatrix4(vp).z;
+    const P = [[0, 0], [1, 0], [0, 1]].map(([x, y]) => new THREE.Vector3(x, y, z).applyMatrix4(inv).applyMatrix4(prev));
+    const M = U.uMBA.value; M.set(P[1].x - P[0].x, P[2].x - P[0].x, P[0].x, P[1].y - P[0].y, P[2].y - P[0].y, P[0].y, 0, 0, 1);
+    // độ dời lớn nhất ở góc khung; quá nhỏ = đứng yên, quá lớn = cắt cảnh (không blur)
+    let mx = 0; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const q = new THREE.Vector3(x, y, 1).applyMatrix3(M); mx = Math.max(mx, Math.hypot(q.x - x, q.y - y)); }
+    if (mx > 0.004 && mx < 0.6) { U.uMBOn.value = 1; this._dirty = Math.max(this._dirty, 1); }
   }
   // tâm đầu (cho pháp tuyến cầu của mặt): tâm khối mặt lúc bind, gắn theo xương đầu
   _animeHead() {
@@ -971,10 +972,9 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
-    const mb = this.anime ? this.anime.uniforms.uMB.value : 0; if (this.anime) { this.anime.uniforms.uMB.value = 0; this.anime.reset(); }
+    if (this.anime) this.anime.uniforms.uMBOn.value = 0;   // ảnh chụp: không blur
     this._follow(); this.scene.updateMatrixWorld(true); for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } deformNormals(); this._renderShadow(); this._renderAO(this.cam, w, h);
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
-    if (this.anime) { this.anime.uniforms.uMB.value = mb; this.anime.reset(); }
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }
     this._camSig = null; this._dirty = 2;
@@ -990,6 +990,15 @@ export class Studio {
     this._prebind();
     onProgress(1);
     try { this._renderShadow(); if (this.composer) this.composer.render(); } catch (e) { console.warn('[studio] warm frame', e); }
+    // vẽ thử 1 khung CÓ nhân vật (bóng + AO + hình chính) ngoài màn hình: GPU / driver chỉ thật sự dựng shader ở lần vẽ đầu
+    // → không để lần vẽ đầu rơi vào lúc intro (trước đây khựng vài giây sau khi giấy cuộn xong)
+    try {
+      const roots = Object.values(this.chars).map(c => c.root).filter(Boolean), vis = roots.map(r => r.visible);
+      roots.forEach(r => { r.visible = true; }); this.scene.updateMatrixWorld(true);
+      for (const sk of this.dqSk) { sk.update(); dqTexture(sk); }
+      this._renderShadow(); this._renderAO(); if (this.composer) this.composer.render();
+      roots.forEach((r, i) => { r.visible = vis[i]; }); this._dirty = 2; this._shDirty = true;
+    } catch (e) { console.warn('[studio] warm chars frame', e); }
   }
   // gắn sẵn binding của mọi clip gom (PropertyBinding tìm node theo tên trên cả cây ~750 node × ~700 kênh / clip):
   // làm 1 lần lúc chuẩn bị thay vì ở lần bấm dáng đầu tiên (khựng 30–80 ms mỗi dáng lần đầu)
@@ -1019,6 +1028,15 @@ export class Studio {
     let p = null;
     try { R.setRenderTarget(this.composer ? this.composer.readBuffer : null); p = R.compileAsync ? R.compileAsync(this.scene, this.cam) : (R.compile(this.scene, this.cam), null); }
     catch (e) { console.warn('[studio] compile', e); }
+    // biến thể pass phụ (normal cho AO, độ sâu cho bóng) của mesh DQ: không biên dịch sẵn → lần đầu nhân vật hiện khựng vài giây
+    const ps = [p];
+    this._nMat = this._nMat || new THREE.MeshNormalMaterial({side: THREE.DoubleSide});
+    for (const [k, gm] of [['n', this._nMat], ['d', this._depthMat]]) {
+      if (!gm) continue; const back = this._auxSwap(k, gm);
+      try { ps.push(R.compileAsync ? R.compileAsync(this.scene, this.cam) : (R.compile(this.scene, this.cam), null)); } catch (e) { console.warn('[studio] compile aux', e); }
+      back();
+    }
+    p = Promise.all(ps.filter(Boolean));
     R.setRenderTarget(prevRT);
     keep.reverse().forEach(([o, v]) => { o.visible = v; });   // khôi phục ngay (lệnh biên dịch đã gửi xong) → không lộ ra màn hình
     if (p) { try { await p; } catch (e) {} }
