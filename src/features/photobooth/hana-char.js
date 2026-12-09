@@ -559,6 +559,9 @@ ${BL_LIB}
 ${NOISE}
 ${LIGHT}
 uniform mat4 uModel; uniform float uObjRand, uNoGrade; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
+#ifdef HANA_TINT
+uniform vec4 uTint; uniform float uTintK;   // rgb = màu đích (tuyến tính), w = độ sáng màu tấm gốc
+#endif
 // Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
 float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
 ${giDecl}
@@ -593,6 +596,12 @@ void main() {
   if ( r.a < 0.5 ) discard;
   #endif
   vec3 rc = max( r.rgb, 0.0 );
+  #ifdef HANA_TINT
+  { // đổi màu rèm: giữ nguyên độ sáng từng điểm của tấm gốc (nếp, nét cọ, bóng) → thay sắc độ bằng màu chọn (như chuyển hue, màu đúng ô màu)
+    float L = dot( rc, vec3( 0.2126, 0.7152, 0.0722 ) );
+    rc = mix( rc, uTint.rgb * ( L / max( 1e-4, uTint.w ) ), uTintK );
+  }
+  #endif
   gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

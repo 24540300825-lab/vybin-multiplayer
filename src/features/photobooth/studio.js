@@ -47,7 +47,21 @@ const RUN = {
 const POSE_KEY = (kind, n) => kind === 'couple' ? `rig.004|BIN_CP_${n}` : kind === 'bin' ? `rig.004|PTB_BIN_${n === 7 ? '7.001' : n}` : `rig.003|PTB_VY_${n}`;
 // camera chụp của file (đều nhìn thẳng -Z): PTB CAM 3 là camera render của Blender (orthographic), PTB CAM / PTB CAM 2 lệch tâm cho dáng lệch
 const PHOTO_CAMS = ['PTB CAM 3', 'PTB CAM', 'PTB CAM 2'];
-const ZOOM = {concept: [1, 1.6], photobooth: [0.65, 1.5]};   // giới hạn thanh thu phóng (không cho kéo lố)
+const ZOOM = {concept: [0.65, 1.5], photobooth: [0.65, 1.5]};
+// thời điểm clip thật sự hết chuyển động (sau đó chỉ là key giữ nguyên) → nối bước kế ngay, không chờ đuôi clip đứng yên
+function motionEnd(clip, eps = 2e-4) {
+  let end = 0;
+  for (const t of clip.tracks) {
+    const n = t.getValueSize(), v = t.values, T = t.times, K = T.length; if (K < 2) continue;
+    const last = (K - 1) * n; let j = -1;
+    for (let i = K - 2; i >= 0 && j < 0; i--) for (let c = 0; c < n; c++) if (Math.abs(v[i * n + c] - v[last + c]) > eps) { j = i; break; }
+    if (j >= 0) end = Math.max(end, T[j + 1]);
+  }
+  return Math.min(end || clip.duration, clip.duration);
+}
+// HSV (cho đổi màu rèm kiểu chuyển hue)
+const _hsvUnused = hex => { const c = new THREE.Color(hex), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0; if (d > 1e-6) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h / 6 + 1) % 1; return [h, mx > 0 ? d / mx : 0, mx]; };   // giới hạn thanh thu phóng (không cho kéo lố)
 const SHOT_ASPECT = 16 / 9;                                  // mọi ảnh chụp cùng 1 khổ
 const KEY = {bin: 'BIN', vy: 'VY'};
 // HANA_NPR_Surface (nhóm G0: da/BLACK, G2: Material.013–016): ô uGI của 'Pattern A Enable' / 'Pattern B Enable' (thứ tự input của group trong report)
@@ -277,6 +291,14 @@ export class Studio {
       const first = Object.values(this.curtainVariants)[0]; if (first) bb.setFromObject(first, true); this.curtain.visible = v0;
       this.curtainBox = bb.isEmpty() ? null : bb; }
     await Promise.all(jobs); step();
+    // rèm: 1 tấm gốc (CREAMY, đã nướng) + đổi màu kiểu chuyển hue / bão hoà / độ sáng theo màu chọn → màu đúng ý (bản HANA cũ: chọn hồng ra cam…)
+    { const base = this.curtainVariants[window.__pbCurBase || 'TEAL'] || Object.values(this.curtainVariants)[0];   // tấm gốc tối vừa: giữ rõ nếp / bóng (CREAMY quá sáng, gần trắng → mất chi tiết)
+      this.curtainBase = base;
+      if (base && base.material && base.material.uniforms) { const m = base.material; m.defines = {...(m.defines || {}), HANA_TINT: 1}; m.uniforms.uTint = {value: new THREE.Vector4(1, 1, 1, 1)}; m.uniforms.uTintK = {value: 0}; m.needsUpdate = true; }
+      // khung trực giao phóng rèm (ở sau xa) to như chủ thể → nếp rèm phình to, mất chi tiết: thu rèm quanh tâm khung theo độ cận (luôn phủ kín khung)
+      this.curtainWrap = new THREE.Group(); this.curtainWrap.matrixAutoUpdate = false; this.scene.add(this.curtainWrap); this.curtainWrap.add(this.curtain); }
+    // nền concept (giấy + video) gắn theo camera: camera đi theo nhân vật như photobooth, nền luôn hiện đủ như ở UnrollCam
+    { this.bgWrap = new THREE.Group(); this.bgWrap.matrixAutoUpdate = false; this.scene.add(this.bgWrap); for (const l of this.layers) this.bgWrap.add(l.node); }
     // skinning Preserve Volume (DQ kiểu Blender) + trọng số skin ĐẦY ĐỦ lấy thẳng từ .blend (studio_weights.*, tools/photobooth/weights.py):
     // glTF cắt còn 4 influence/đỉnh, cape / cổ áo lông của Vy có đỉnh tới 14 xương. Chỉ mesh bật Preserve Volume mới dùng DQ.
     this.dqSk = new Set(); const skByKey = new Map();
@@ -398,9 +420,10 @@ export class Studio {
       const c = bb.getCenter(new THREE.Vector3()).getComponent(ax), eps = Math.max(sz.getComponent(ax) * 0.5, Math.max(sz.x, sz.y, sz.z) * 0.002);
       const def = {ROLL_AXIS: ax, ROLL_C: c.toFixed(6), ROLL_EPS: eps.toFixed(6)};
       for (const m of mats) { m.defines = {...(m.defines || {}), ...def}; m.needsUpdate = true; }
+      { const wb = new THREE.Box3().setFromObject(paper, true); this._bgZ = wb.isEmpty() ? null : wb.getCenter(new THREE.Vector3()).z; }
       act.stop(); mixer.update(0);
     }
-    const L = {node, paper, back, vid, vtex, mat, mats, mixer, act, clip, map: null, vf: false};
+    const L = {node, paper, back, vid, vtex, mat, mats, mixer, act, clip, map: null, vf: false, rollEnd: clip ? motionEnd(clip) : 0};
     // video có khung mới → vẽ lại (chỉ vẽ khi có gì thay đổi)
     for (const v of [vid.a, vid.b]) {
       if (v.requestVideoFrameCallback) { const cb = () => { L.vf = true; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
@@ -449,7 +472,16 @@ export class Studio {
   }
   setCurtain(id) {
     const c = CURTAINS.find(x => x.id === id) || CURTAINS[0];
-    for (const [k, o] of Object.entries(this.curtainVariants)) o.visible = k === c.id;   // bật ngay, không animation
+    const base = this.curtainBase, U = base && base.material && base.material.uniforms && base.material.uniforms.uTint;
+    if (U) {
+      for (const o of Object.values(this.curtainVariants)) o.visible = o === base;
+      const lin = hex => new THREE.Color(hex), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      const bc = lin(CURTAINS.find(x => x.id === base.userData.sourceName)?.col || CURTAINS[0].col), tc = lin(c.col);
+      const own = c.id === base.userData.sourceName, Lt = lum(tc), sat = 1.15;   // màu rõ hơn một chút (bão hoà quanh độ sáng)
+      const t = own ? tc : new THREE.Color(Math.max(0, Lt + (tc.r - Lt) * sat), Math.max(0, Lt + (tc.g - Lt) * sat), Math.max(0, Lt + (tc.b - Lt) * sat));
+      // tấm gốc dưới đèn studio sáng ≈ 3.4× màu albedo của nó (đo); chia 2.7 → vùng sáng trung bình ≈ màu ô chọn, sáng hơn chút cho rõ màu
+      U.value.set(t.r, t.g, t.b, lum(bc) * 2.7); base.material.uniforms.uTintK.value = 1;
+    } else for (const [k, o] of Object.entries(this.curtainVariants)) o.visible = k === c.id;   // bật ngay, không animation
     this.curtainId = c.id; this._dirty = 2;
   }
   setGrade(g) {
@@ -467,6 +499,12 @@ export class Studio {
       l.map = map;
     }
   }
+  // nạp sẵn video của bối cảnh kế tiếp vào lớp giấy chưa hiện (chạy song song lúc nhân vật đang chạy ra)
+  preloadBackground(map) {
+    const cur = this.bgTop && this.bgTop.node.visible ? this.bgTop : null;
+    const l = this.layers.find(x => x !== cur) || this.layers[0];
+    return this._loadVideos(l, map).catch(() => {});
+  }
   // lớp giấy kế tiếp (không phải lớp đang hiện): nạp video, đặt ở frame đầu của CTRL_UnrollAction (cuộn tròn), video đứng ở frame 0, nằm trên lớp cũ
   async prepBackground(map) {
     const cur = this.bgTop && this.bgTop.node.visible ? this.bgTop : null;
@@ -483,7 +521,8 @@ export class Studio {
     let l = this._next;
     if (!l || l.map !== map) l = await this.prepBackground(map);
     this._next = null;
-    if (l.act) { l.act.paused = false; await new Promise(r => { const iv = setInterval(() => { if (l.act.time >= l.clip.duration - 1e-3 || !l.act.isRunning()) { clearInterval(iv); r(); } }, 30); }); }
+    if (l.act) { l.act.paused = false; const tEnd = Math.min(l.clip.duration, l.rollEnd || l.clip.duration) - 1e-3;
+      await new Promise(r => { const iv = setInterval(() => { if (l.act.time >= tEnd || !l.act.isRunning()) { clearInterval(iv); r(); } }, 16); }); }
     // lớp cũ đã bị phủ kín → ẩn, dừng video
     const old = this._prev; this._prev = null;
     if (old && old !== l) { old.node.visible = false; this._pauseLayer(old); }
@@ -565,7 +604,7 @@ export class Studio {
     for (const [k, a] of Object.entries(this._mouthOff)) { try { this.face.applyMouthAction(k, a, 0); } catch (e) {} }
   }
   // phát 1 lần các nhóm (đủ kênh: kênh không có trong clip tự về tư thế gốc), xong khi Action chính dài nhất chạy hết
-  _playOnce(keys, fade = 0, skip = 0) {
+  _playOnce(keys, fade = 0, skip = 0, early = null) {
     const gs = keys.map(k => this._grp(k)).filter(Boolean);
     const prevGroups0 = this.anim.cur ? this.anim.cur.groups : [];
     const acts = gs.map(g => g.act);
@@ -587,7 +626,9 @@ export class Studio {
     if (da) { da.reset(); da.setLoop(THREE.LoopOnce, 1); da.clampWhenFinished = false; da.startAt(this.mixer.time + (189 / 30)); da.play(); this._dropAct = da; }
     this._mouthSwitch(prevGroups0, gs);
     let main = null; for (const g of gs) if (!main || g.dur > main.dur) main = g;
-    return new Promise(r => { const iv = setInterval(() => { if (!main || main.act.time >= main.dur - 1e-3 || !main.act.isRunning()) { clearInterval(iv); this.anim.state = 'held'; if (fxOn) this.fx.forEach(o => { o.visible = false; }); r(); } }, 40); });
+    // xong = hết chuyển động thật (bỏ đuôi key đứng yên) hoặc điều kiện sớm (vd nhân vật đã ra khỏi khung)
+    const tEnd = main ? Math.min(main.dur, (main.mEnd ??= motionEnd(main.clip)) + 0.05) - 1e-3 : 0;
+    return new Promise(r => { const iv = setInterval(() => { if (!main || main.act.time >= tEnd || !main.act.isRunning() || (early && early())) { clearInterval(iv); this.anim.state = 'held'; if (fxOn && !(main && main.act.isRunning())) this.fx.forEach(o => { o.visible = false; }); r(); } }, 16); });
   }
   _runKeys(set, who) { return set.both ? [set.both] : who.map(k => set[k]); }
   // nhân vật vào khung: đôi + lần đầu = INTRO; đôi còn lại = RUNIN; một mình = bản SHOOTALONE. Camera: phối cảnh UnrollCam (cảm giác không gian)
@@ -601,7 +642,9 @@ export class Studio {
   runOut() {
     if (!this.who.length) return Promise.resolve();
     const set = this.who.length === 2 ? RUN.out2 : RUN.out1;
-    return this._playOnce(this._runKeys(set, this.who));
+    // ra khỏi khung là xong (không chờ đuôi clip) → cảnh kế tiếp nối ngay
+    const v = new THREE.Vector3(), out = () => this.cam && this.who.every(k => { const c = this.chars[k]; if (!c || !c.head) return true; c.head.getWorldPosition(v).project(this.cam); return Math.abs(v.x) > 1.25 || v.z > 1; });
+    return this._playOnce(this._runKeys(set, this.who), 0, 0, () => { this.scene.updateMatrixWorld(true); return out(); });
   }
   // pose: A → neutral (frame đầu của clip pose) → B; kênh clip mới không có thì tan về tư thế gốc
   pose(kind, n, {fast = false} = {}) {
@@ -623,7 +666,7 @@ export class Studio {
     this._assets([g]);
     this._mouthSwitch(prevGroups0, [g]);
     // photobooth: camera chụp hợp nhất cho dáng này (mặt cân giữa khung), chuyển mượt
-    if (this.mode === 'photobooth') this.camFocus(this.poseFaces[kind + n]);
+    this.camFocus(this.poseFaces[kind + n]);   // cả concept: camera theo trọng tâm nhân vật, nền gắn camera
     this._dirty = 2;
     return true;
   }
@@ -668,13 +711,12 @@ export class Studio {
       for (const n of PHOTO_CAMS) { const c = this._camState(n, true); if (c && Math.hypot(c.cx - best.cx, c.cy - best.cy) < 0.07) { best = {...best, name: n, cx: c.cx, cy: c.cy}; break; } }
     }
     // khung (zoom 1) luôn nằm trong rèm
-    const B = this.curtainBox;
+    const B = this.mode === 'photobooth' ? this.curtainBox : null;
     if (best && B) { best = {...best}; const m = 0.03, w = best.h * SHOT_ASPECT;
       best.cx = Math.min(B.max.x - w - m, Math.max(B.min.x + w + m, best.cx)); best.cy = Math.min(B.max.y - best.h - m, Math.max(B.min.y + best.h + m, best.cy)); }
     return best;
   }
   camFocus(faces, dur = 1.1) {
-    if (this.mode !== 'photobooth') return;
     if (!faces) { const k = this.who.length === 2 ? 'run2' : 'run1'; faces = this.poseFaces[k]; }
     // dáng không key vị trí object rig → rig giữ chỗ đứng sau khi chạy vào (vd Bin một mình lệch 0.25 m) → dời điểm mặt theo
     if (faces) { const f2 = {}; for (const [k, p] of Object.entries(faces)) { const c = this.chars[k]; f2[k] = p && c && c.rootDef ? p.clone().add(c.root.position).sub(c.rootDef) : p; } faces = f2; }
@@ -719,6 +761,23 @@ export class Studio {
       cam.near = Math.max(0.1, d - 3.6); cam.far = d + 40;
     }
     cam.quaternion.identity(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    // rèm: thu quanh tâm khung (ống kính trực giao không còn phóng nếp rèm to bằng chủ thể), luôn phủ kín khung
+    const B = this.curtainBox, CW = this.curtainWrap;
+    if (CW && B && this.mode === 'photobooth') {
+      const zc = B.min.z, hy = s.k < 2e-3 ? hs : (cam.position.z - zc) * Math.tan(cam.fov * Math.PI / 360), hx = hy * asp, H0 = (B.max.y - B.min.y) / 2;
+      const den = [s.cy - B.min.y, B.max.y - s.cy, s.cx - B.min.x, B.max.x - s.cx];
+      const cov = den.every(d => d > 1e-3) ? 1.03 * Math.max(hy / den[0], hy / den[1], hx / den[2], hx / den[3]) : 1;
+      const k = Math.min(1, Math.max(cov, Math.pow(Math.min(1, hy / H0), 0.55), 0.3));
+      const M = new THREE.Matrix4().makeTranslation(s.cx, s.cy, 0).multiply(new THREE.Matrix4().makeScale(k, k, 1)).multiply(new THREE.Matrix4().makeTranslation(-s.cx, -s.cy, 0));
+      if (!CW.matrix.equals(M)) { CW.matrix.copy(M); CW.matrixWorldNeedsUpdate = true; this._shDirty = true; }
+    }
+    // nền concept: giữ đúng vị trí trên khung như ở UnrollCam (zoom 1) dù camera đi theo nhân vật / zoom / chuyển trực giao
+    const BW = this.bgWrap, Hh = this._homeState || (this._homeState = this._camState('UnrollCam'));
+    if (BW && Hh && this._bgZ != null) {
+      const zp = this._bgZ, f = (s.h / this._zoom * (1 + (this.ZS - zp) * s.k)) / (Hh.h * (1 + (this.ZS - zp) * Hh.k));
+      const M = new THREE.Matrix4().makeTranslation(s.cx, s.cy, 0).multiply(new THREE.Matrix4().makeScale(f, f, 1)).multiply(new THREE.Matrix4().makeTranslation(-Hh.cx, -Hh.cy, 0));
+      if (!BW.matrix.equals(M)) { BW.matrix.copy(M); BW.matrixWorldNeedsUpdate = true; }
+    }
     if (this.cam !== cam) { this.cam = cam; if (this.renderPass) this.renderPass.camera = cam; }
     const sig = cam.projectionMatrix.elements.join() + cam.position.toArray().join();
     if (sig !== this._camSig) { this._camSig = sig; return true; }
@@ -806,7 +865,7 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
-    this._follow(); this.root.updateMatrixWorld(true); this._renderShadow();
+    this._follow(); this.scene.updateMatrixWorld(true); this._renderShadow(); this._renderAO(this.cam, w, h);
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }

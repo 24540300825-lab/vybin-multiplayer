@@ -23,11 +23,60 @@ export default {
     const cfg = {mode: ctx.store.get('mode', 'concept'), map: ctx.store.get('map', 'woodland'), frame: ctx.store.get('frame', 'grid_bow'), curtain: ctx.store.get('curtain', 'CREAMY'), who: 'solo'};
     if (!CURT.some(c => c[0] === cfg.curtain)) cfg.curtain = CURT[0][0];
     let ui = null, veil = null, studio = null, Studio = null, open = false, inStudio = false, hidden = [];
-    let peer = {present: false, state: 'idle'}, pendingInvite = null, session = null;   // session: {couple, host, cfg}
+    let peer = {present: false, state: 'idle', seen: 0}, pendingInvite = null, session = null;
+    const peerOn = () => peer.present || performance.now() - peer.seen < 20000;   // presence của kênh chập chờn → còn thấy nhau trong 20 s vẫn tính là online   // session: {couple, host, cfg}
     let shots = [], shooting = false, curPose = null, taps = {me: null, them: null}, shotAbort = false;
-    // chụp online cặp đôi: hai máy tự tải + dựng studio, rồi CHỜ NHAU (rdy) mới vào cảnh → intro / dáng / đếm ngược chạy cùng lúc trên cả hai máy
-    let peerRdy = null, peerLoad = 0, pickSync = null;
-    const live = () => !!(session && session.couple && !session.bot);
+    // ---------------- chụp online cặp đôi ----------------
+    // • phiên (sid) do lời mời tạo; KHÔNG dựa vào "presence" của kênh (hay chập chờn) → nhịp tim riêng (hb) mỗi 1.5 s, mất 7 s = mất kết nối
+    // • lệnh quan trọng (vào cảnh, dáng, chụp, đổi cảnh, chụp tiếp, rời) gửi kèm id + xác nhận (ack), tự gửi lại tới khi người kia nhận, chống trùng
+    // • hai máy tải xong → CHỜ NHAU → chủ phòng phát lệnh 'go' → cùng vào cảnh. Mất kết nối: người còn lại vẫn chụp (tự đồng ý dáng);
+    //   nối lại: chủ phòng gửi ảnh chụp trạng thái (snap) → máy kia khớp lại cảnh / rèm / khung / zoom / dáng / màn hình
+    let peerRdy = null, peerLoad = 0, pickSync = null, goSid = null, phase = 'idle';
+    let lastSeen = 0, peerLost = false, rtt = 0.15, hbTimer = 0, peerTap = null;
+    const live = () => !!(session && session.couple && session.online);            // đang chụp đôi với người thật
+    const auto = () => !!(session && session.couple && (!session.online || peerLost));  // người kia vắng → tự đồng ý dáng
+    const sidOf = () => (session && session.sid) || 'x';
+    let rseq = 0; const rpend = new Map(), rseen = new Set(), RH = {};
+    function rsend(k, d, sid = sidOf()) {
+      const id = sid + ':' + me + ':' + (++rseq) + ':' + Math.random().toString(36).slice(2, 5), msg = {id, sid, k, d}; let n = 0;
+      const go = () => { const p = rpend.get(id); if (!p) return; if (n++ > 14) { rpend.delete(id); return; } ctx.send('r', msg); p.t = setTimeout(go, Math.min(2500, 500 + n * 200)); };
+      rpend.set(id, {k}); go();
+    }
+    ctx.on('r', m => { if (!m || !m.id) return; ctx.send('ra', {id: m.id}); if (rseen.has(m.id)) return; rseen.add(m.id); if (rseen.size > 400) rseen.delete(rseen.values().next().value);
+      const f = RH[m.k]; if (f) try { f(m.d || {}, m.sid); } catch (e) { console.error('[photobooth] ' + m.k, e); } });
+    ctx.on('ra', d => { const p = d && rpend.get(d.id); if (p) { clearTimeout(p.t); rpend.delete(d.id); } });
+    function dropPending() { for (const p of rpend.values()) clearTimeout(p.t); rpend.clear(); }
+    // nhịp tim + đo trễ
+    function startHB() {
+      clearInterval(hbTimer); lastSeen = performance.now(); peerLost = false;
+      hbTimer = setInterval(() => {
+        if (!live()) { clearInterval(hbTimer); return; }
+        ctx.send('hb', {sid: sidOf(), t: performance.now(), ph: phase, tap: taps.me});
+        const gap = performance.now() - lastSeen;
+        if (!peerLost && gap > 7000) { peerLost = true; netChip(); if (ui) toast('Mất kết nối với ' + NAME[them] + ' — đang thử nối lại…'); }
+      }, 1500);
+    }
+    ctx.on('hb', d => {
+      if (!live() || !d || d.sid !== sidOf()) return;
+      ctx.send('hbe', {t: d.t});
+      lastSeen = performance.now(); if ((d.tap ?? null) !== peerTap) { peerTap = d.tap ?? null; taps.them = peerTap; if (ui && ui._paintPoses) ui._paintPoses(); }
+      if (peerLost) { peerLost = false; netChip(); if (ui) toast(NAME[them] + ' đã kết nối lại ✨'); if (session.host) sendSnap(); }
+      // người kia vẫn đang chờ vào cảnh trong khi mình đã vào → mời vào ngay
+      if (session.host && d.ph === 'ready' && phase !== 'load' && phase !== 'ready') { rsend('go', {}); sendSnap(); }
+    });
+    ctx.on('hbe', d => { if (d && d.t) { const r = (performance.now() - d.t) / 1000; if (r > 0 && r < 10) rtt = rtt * 0.7 + r * 0.3; } });
+    function netChip() { const w = ui && ui.querySelector('.title .with'); if (!w) return; w.classList.toggle('lost', peerLost); w.lastChild.textContent = peerLost ? NAME[them] + ' mất kết nối…' : 'cùng ' + NAME[them]; }
+    function sendSnap() { if (!live()) return; rsend('snap', {ph: phase, mode: cfg.mode, map: cfg.map, curtain: cfg.curtain, frame: cfg.frame, zoom: studio ? studio.zoom : 1, pose: curPose}); }
+    RH.snap = d => {
+      if (!session || !inStudio || !studio) return;
+      const sceneChg = d.mode !== cfg.mode || (d.mode === 'concept' && d.map !== cfg.map);
+      Object.assign(cfg, {mode: d.mode, map: d.map, curtain: d.curtain, frame: d.frame});
+      if (sceneChg) { shotAbort = true; changeScene(); return; }
+      if (cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); }
+      if (d.pose != null && d.pose !== curPose && phase !== 'scene') doPose('couple', d.pose);
+      if (d.zoom) { studio.setZoom(d.zoom); if (ui && ui._zoomPaint) ui._zoomPaint(); }
+      if (d.ph === 'shoot' && phase === 'pick') showShoot();
+    };
 
     // ------------------------------------------------------------ hiện / ẩn
     function hideGame(on) {
@@ -35,7 +84,8 @@ export default {
       else { hidden.forEach(([e, v]) => { e.style.visibility = v; }); hidden = []; }
     }
     function gameCanvas() { return (window.VY && window.VY.renderer && window.VY.renderer.domElement) || null; }
-    function setState(s) { ctx.send('st', {s}); }
+    function setState(s) { stNow = s; ctx.send('st', {s}); }
+    let stNow = 'idle'; setInterval(() => { if (stNow !== 'idle' || open) ctx.send('st', {s: stNow}); }, 5000);   // nhịp trạng thái (bổ sung cho presence)
     function toast(t) { const x = el('div', 'glass toast fade', t); ui.appendChild(x); setTimeout(() => { x.classList.add('out'); setTimeout(() => x.remove(), 400); }, 2200); }
     function clearUI(keep = []) { [...ui.children].forEach(c => { if (!keep.includes(c)) c.remove(); }); }
 
@@ -58,7 +108,7 @@ export default {
       window.__vyHold = false; hideGame(false);
       if (veil) { veil.style.opacity = '0'; const v = veil; setTimeout(() => v.remove(), 800); veil = null; }
       if (ui) { ui.remove(); ui = null; }
-      open = false; session = null; shooting = false; shotAbort = true; setState('idle');
+      open = false; session = null; shooting = false; shotAbort = true; setState('idle'); clearInterval(hbTimer); phase = 'idle'; peerLost = false;
     }
 
     // ------------------------------------------------------------ bảng kính chọn chế độ
@@ -90,16 +140,16 @@ export default {
       }
       function drawPeer() {
         const d = P.querySelector('.dot'), s = P.querySelector('.pst');
-        const busy = peer.present && (peer.state === 'studio' || peer.state === 'panel');
-        d.className = 'dot' + (peer.present ? (busy ? ' busy' : ' on') : '');
-        s.textContent = !peer.present ? NAME[them] + ' đang offline' : peer.state === 'studio' ? NAME[them] + ' đang chụp trong booth' : peer.state === 'panel' ? NAME[them] + ' đang ở booth' : NAME[them] + ' đang online';
+        const on = peerOn(), busy = on && (peer.state === 'studio' || peer.state === 'panel');
+        d.className = 'dot' + (on ? (busy ? ' busy' : ' on') : '');
+        s.textContent = !on ? NAME[them] + ' đang offline' : peer.state === 'studio' ? NAME[them] + ' đang chụp trong booth' : peer.state === 'panel' ? NAME[them] + ' đang ở booth' : NAME[them] + ' đang online';
         // giai đoạn test: chơi được mọi chế độ một mình — Cặp đôi khi người kia không online thì có NAME[them] tự động + bot đồng ý dáng
-        const live = cfg.who === 'couple' && peer.present && peer.state !== 'studio';
+        const live = cfg.who === 'couple' && peerOn() && peer.state !== 'studio';
         go.disabled = false; go.textContent = cfg.who === 'couple' ? (live ? 'Mời ' + NAME[them] : 'Bắt đầu · ' + NAME[them] + ' tự động') : 'Bắt đầu';
       }
       P.querySelectorAll('.seg button').forEach(b => b.onclick = () => { const g = b.parentNode.dataset.g; cfg[g] = b.dataset.v; if (g === 'mode') ctx.store.set('mode', cfg.mode); segs(); drawOpt(); drawPeer(); });
       P.querySelector('.x').onclick = closeBooth;
-      go.onclick = () => { if (cfg.who === 'couple' && peer.present && peer.state !== 'studio') sendInvite(); else startSession({couple: cfg.who === 'couple', bot: cfg.who === 'couple', host: true, cfg: {...cfg}}); };
+      go.onclick = () => { if (cfg.who === 'couple' && peerOn() && peer.state !== 'studio') sendInvite(); else startSession({couple: cfg.who === 'couple', bot: cfg.who === 'couple', host: true, cfg: {...cfg}}); };
       segs(); drawOpt(); drawPeer(); ui._drawPeer = drawPeer;
     }
 
@@ -107,10 +157,13 @@ export default {
     function sendInvite() {
       const id = Math.random().toString(36).slice(2, 8);
       pendingInvite = {id, cfg: {...cfg, sid: id}, t: setTimeout(() => { if (pendingInvite && pendingInvite.id === id) { pendingInvite = null; toast('⌛ ' + NAME[them] + ' chưa trả lời — lời mời đã hết hạn'); } }, INVITE_MS)};
-      ctx.send('inv', {id, cfg: pendingInvite.cfg});
+      { const go = ui && ui.querySelector('.panel .go'); if (go) { go.disabled = true; go.textContent = 'Đang chờ ' + NAME[them] + '…'; setTimeout(() => { if (ui && ui._drawPeer) ui._drawPeer(); }, INVITE_MS); } }
+      ctx.send('inv', {id, cfg: pendingInvite.cfg}); setTimeout(() => { if (pendingInvite && pendingInvite.id === id) ctx.send('inv', {id, cfg: pendingInvite.cfg}); }, 1500);   // gửi lại 1 lần phòng khi lỡ gói
       toast('Đã mời ' + NAME[them] + ' · chờ tối đa 20 giây');
     }
+    const invSeen = new Set();
     ctx.on('inv', d => {
+      if (!d || invSeen.has(d.id)) return; invSeen.add(d.id); peer.seen = performance.now();
       if (inStudio && session) { ctx.send('dec', {id: d.id, busy: true}); return; }
       const host = ui || (() => { const u = el('div'); u.id = 'pbUI'; document.body.appendChild(u); return u; })();
       if (!ui) ui = host;
@@ -122,9 +175,9 @@ export default {
       const to = setTimeout(done, INVITE_MS);
       box.querySelector('.no').onclick = () => { clearTimeout(to); ctx.send('dec', {id: d.id}); done(); };
       box.querySelector('.yes').onclick = async () => {
-        clearTimeout(to); done(); ctx.send('acc', {id: d.id});
+        clearTimeout(to); done(); rsend('acc', {}, d.id);   // gửi lại tới khi chủ phòng nhận
         if (!open) { await openBoothSilently(); }
-        startSession({couple: true, host: false, cfg: d.cfg});
+        startSession({couple: true, online: true, host: false, sid: d.id, cfg: d.cfg});
       };
     });
     async function openBoothSilently() {
@@ -133,19 +186,23 @@ export default {
       veil = el('div'); veil.id = 'pbVeil'; document.body.appendChild(veil); hideGame(true);
       if (window.__vyGoBooth) try { window.__vyGoBooth(); } catch (e) {}
     }
-    ctx.on('acc', d => { if (pendingInvite && pendingInvite.id === d.id) { clearTimeout(pendingInvite.t); const c = pendingInvite.cfg; pendingInvite = null; startSession({couple: true, host: true, cfg: c}); } });
+    RH.acc = (d, sid) => { if (pendingInvite && pendingInvite.id === sid) { clearTimeout(pendingInvite.t); const c = pendingInvite.cfg; pendingInvite = null; startSession({couple: true, online: true, host: true, sid, cfg: c}); } };
+    ctx.on('acc', d => RH.acc(d, d.id));   // tương thích bản cũ
     ctx.on('dec', d => { if (pendingInvite && pendingInvite.id === d.id) { clearTimeout(pendingInvite.t); pendingInvite = null; if (ui) toast(d.busy ? NAME[them] + ' đang bận chụp' : NAME[them] + ' để lần sau nha'); } });
-    ctx.on('st', d => { peer.state = d.s; if (ui && ui._drawPeer) ui._drawPeer(); });
-    ctx.on('rdy', d => { peerRdy = d.sid; if (ui && ui._drawWait) ui._drawWait(); });
-    ctx.on('ld', d => { peerLoad = d.p; if (ui && ui._drawWait) ui._drawWait(); });
+    ctx.on('st', d => { peer.state = d.s; peer.seen = performance.now(); if (ui && ui._drawPeer) ui._drawPeer(); });
+    ctx.on('rdy', d => { if (!d) return; peerRdy = d.sid; lastSeen = performance.now(); if (ui && ui._drawWait) ui._drawWait();
+      // mình đã ở trong cảnh mà người kia mới tải xong (vào muộn / tải lại) → cho vào ngay + khớp trạng thái
+      if (live() && session.host && d.sid === sidOf() && phase !== 'load' && phase !== 'ready') { rsend('go', {}); sendSnap(); } });
+    ctx.on('ld', d => { if (!d) return; peerLoad = d.p; lastSeen = performance.now(); if (ui && ui._drawWait) ui._drawWait(); });
+    RH.go = (d, sid) => { if (sid === sidOf()) goSid = sid; };
     ctx.on('pk', d => { if (live() && pickSync) pickSync(d); });
-    ctx.onPeer(p => { peer.present = !!(p && p.present); if (!peer.present) peer.state = 'idle'; else setState(inStudio ? 'studio' : open ? 'panel' : 'idle'); if (ui && ui._drawPeer) ui._drawPeer();
-      if (!peer.present && session && session.couple) { toast(NAME[them] + ' đã rời đi'); session.couple = false; } });
+    ctx.onPeer(p => { peer.present = !!(p && p.present); if (peer.present) peer.seen = performance.now(); else if (!peerOn()) peer.state = 'idle'; if (peer.present) setState(inStudio ? 'studio' : open ? 'panel' : 'idle'); if (ui && ui._drawPeer) ui._drawPeer();
+    });
 
     // ------------------------------------------------------------ studio
     function duo(s) {
       if (TEST_DUO && !s.couple && s.cfg.mode === 'concept') { s.couple = true; s.bot = true; }
-      if (s.couple && !peer.present) s.bot = true;
+      if (s.couple && !s.online) s.bot = true;
       return s.couple ? ['bin', 'vy'] : [me];
     }
     // tải + dựng studio MỘT lần (promise dùng chung): bắt đầu ngay khi mở bảng booth, chạy nền trong lúc người chơi chọn chế độ
@@ -163,7 +220,8 @@ export default {
       studio = st; return st;
     }
     async function startFresh(s) {
-      session = s; Object.assign(cfg, s.cfg); setState('studio');
+      session = s; Object.assign(cfg, s.cfg); setState('studio'); phase = 'load'; goSid = null; dropPending();
+      if (live()) startHB();
       const who = duo(s);
       clearUI();
       const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">Đang dựng studio…</div><div class="bar"><i style="width:4%"></i></div>');
@@ -177,6 +235,7 @@ export default {
       await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; sendLd(0.6 + k * 0.4); });
       if (live()) ctx.send('ld', {p: 1});
       await waitPeer(L);
+      phase = 'scene';
       if (!ui) return;
       window.__vyHold = true;
       const black = el('div', 'black'); ui.appendChild(black); L.remove();
@@ -187,36 +246,42 @@ export default {
     // chờ người kia tải xong studio (cặp đôi online) — hiện tiến độ của cả hai; quá 120 giây thì vào trước, người kia vào sau vẫn đồng bộ dáng / chụp
     async function waitPeer(L) {
       if (!live()) return;
-      const sid = session.cfg.sid || 'x';
-      ctx.send('rdy', {sid});
-      if (peerRdy === sid) return;
+      const sid = sidOf(); phase = 'ready';
       const draw = () => { if (!L || !L.isConnected) return; L.querySelector('.serif').textContent = 'Đang chờ ' + NAME[them] + ' vào studio…';
-        L.querySelector('i').style.width = Math.round(100 * Math.max(0.04, peerLoad)) + '%'; };
+        L.querySelector('i').style.width = Math.round(100 * Math.max(0.04, peerLoad)) + '%';
+        const sk = L.querySelector('.skip'); if (sk) sk.style.display = performance.now() - t0 > 45000 ? '' : 'none'; };
+      if (!L.querySelector('.skip')) { L.insertAdjacentHTML('beforeend', '<button class="btn skip" style="display:none;margin-top:14px">Vào trước</button>'); L.querySelector('.skip').onclick = () => { skip = true; }; }
+      let skip = false; const t0 = performance.now();
       ui._drawWait = draw; draw();
-      const t0 = performance.now();
-      await new Promise(res => { const iv = setInterval(() => {
-        if (peerRdy === sid || !session || !live() || performance.now() - t0 > 120000) { clearInterval(iv); res(); return; }
-        if ((performance.now() - t0) % 3000 < 260) ctx.send('rdy', {sid});   // gửi lại phòng khi tin nhắn đầu bị lỡ
-      }, 250); });
+      await new Promise(res => { let lastR = 0; const iv = setInterval(() => {
+        const now = performance.now();
+        if (now - lastR > 1000) { lastR = now; ctx.send('rdy', {sid}); }
+        if (session && session.host && peerRdy === sid && goSid !== sid) { goSid = sid; rsend('go', {}); }   // cả hai đã sẵn sàng → chủ phòng cho vào
+        const go = goSid === sid;
+        if (go || skip || !live() || now - t0 > 120000) { clearInterval(iv); res(); }
+      }, 100); });
       ui._drawWait = null;
-      if (peerRdy === sid) ctx.send('rdy', {sid});
+      if (session && session.host && goSid === sid) await wait(Math.min(250, rtt * 500));   // chủ phòng chờ nửa vòng trễ → hai máy vào cùng lúc
+      if (goSid !== sid && live()) { peerLost = true; toast(NAME[them] + ' chưa vào kịp — vào trước, ' + NAME[them] + ' sẽ vào sau'); }
     }
     // vào bối cảnh
     //  concept: đen → giấy cuộn ra (video đứng frame 0) → video intro → hết intro: idle + nhân vật vào (đôi lần đầu = INTRO, còn lại RUNIN / bản SHOOTALONE) → khung ngắm (từ full màn hình)
     //  photobooth: rèm có sẵn → nhân vật chạy vào → khung ngắm
     async function enterScene(who, black, first) {
-      const concept = cfg.mode === 'concept';
+      const concept = cfg.mode === 'concept'; phase = 'scene';
+      const pre = concept ? studio.preloadBackground(cfg.map) : null;   // nạp video bối cảnh mới song song lúc nhân vật chạy ra
       if (studio.who.length) { await studio.runOut(); }
+      if (pre) await pre;
       await studio.warm(cfg.mode);   // đổi chế độ lần đầu: biên dịch nền chế độ mới (lúc nhân vật đã chạy ra, màn hình đứng yên)
       studio.setChars([]); studio.setFullFrame();
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
       if (concept) await studio.prepBackground(cfg.map);          // lớp giấy mới: cuộn tròn + video đứng ở frame đầu (đè lên lớp cũ nếu có)
-      if (black) { await wait(250); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(950); }   // hiện hẳn rồi mới cuộn
+      if (black) { await wait(120); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(concept ? 500 : 200); }   // hiện gần hẳn là cuộn luôn
       if (concept) await studio.playBackground(cfg.map);        // cuộn hết → intro video → (hết intro) idle
-      else await wait(300);
+      
       // intro đôi lần đầu: cả concept lẫn photobooth (cùng cơ chế), camera phối cảnh UnrollCam để thấy không gian
       await studio.runIn({who, intro: first && who.length === 2});   // bật hiện nhân vật sau khi frame đầu của clip chạy vào đã áp
-      if (!concept) studio.camFocus();   // photobooth: chuyển mượt (dolly → trực giao) sang camera chụp hợp nhất
+      studio.camFocus();   // cả hai chế độ: chuyển mượt (dolly → trực giao) sang camera chụp theo trọng tâm nhân vật (concept: nền gắn camera)
       curPose = null; taps = {me: null, them: null};
       showShoot();
     }
@@ -225,7 +290,7 @@ export default {
       const pp = ui && ui.querySelector('.pp');
       if (pp) { Object.assign(pp.style, {left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'}); }
       [...ui.children].forEach(c => { if (c !== pp) c.remove(); });
-      await wait(700);   // khung ngắm giữ ở full màn hình (không tắt) trong lúc nhân vật chạy ra / giấy mới cuộn
+      // khung ngắm giãn ra full màn hình cùng lúc nhân vật chạy ra (không chờ)
       const who = studio.who.slice();
       await enterScene(who, null, false);
     }
@@ -245,7 +310,7 @@ export default {
     //   trên: [Rời studio] · [tên bối cảnh + tiến độ 6 kiểu] · [Concept | Photobooth] (+ Bối cảnh)
     //   trái: rèm + khung (photobooth) / ảnh vừa chụp (lúc chụp) · phải: thu phóng dọc · dưới: dáng + nút chụp tròn
     function showShoot() {
-      clearUI(); shotAbort = false; shots = []; ui.classList.add('live');
+      clearUI(); shotAbort = false; shots = []; ui.classList.add('live'); phase = 'shoot';
       const pp = el('div', 'pp', '<i></i><i></i><i></i><i></i>'); ui.appendChild(pp);
       Object.assign(pp.style, {transition: 'none', left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'});   // khung ngắm luôn bắt đầu full màn hình
       void pp.offsetWidth; pp.style.transition = '';
@@ -255,7 +320,7 @@ export default {
       // ---- thanh trên
       const bar = el('div', 'tbar fade');
       bar.innerHTML = `<button class="glass chip exit" title="Rời studio"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Rời studio</span></button>
-        <div class="glass chip title"><span class="serif">${concept ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span>${live() ? `<span class="with"><i class="dot on"></i>cùng ${NAME[them]}</span>` : ''}<div class="shots">${'<b></b>'.repeat(SHOTS)}</div></div>
+        <div class="glass chip title"><span class="serif">${concept ? (MAPS.find(m => m.id === cfg.map) || {}).name : 'Photobooth'}</span>${live() ? `<span class="with${peerLost ? ' lost' : ''}"><i class="dot on"></i><span>${peerLost ? NAME[them] + ' mất kết nối…' : 'cùng ' + NAME[them]}</span></span>` : ''}<div class="shots">${'<b></b>'.repeat(SHOTS)}</div></div>
         <div class="right"><div class="glass seg mode"><button data-v="concept">Concept</button><button data-v="photobooth">Photobooth</button></div>${concept ? '<button class="glass chip scn">Bối cảnh</button>' : ''}</div>`;
       ui.appendChild(bar);
       const exitB = bar.querySelector('.exit'), title = bar.querySelector('.title');
@@ -277,12 +342,12 @@ export default {
         left.innerHTML = `<div class="glass sw v">${CURT.map(([id, c, n]) => `<button data-c="${id}" title="${n}" style="--c:${c}"></button>`).join('')}</div>
           <button class="glass frbtn" title="Khung ảnh"><img alt=""><span>Khung</span></button>`;
         const paint = () => { left.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', b.dataset.c === cfg.curtain)); left.querySelector('.frbtn img').src = A('frames/' + cfg.frame + '.png'); };
-        left.querySelectorAll('.sw button').forEach(b => b.onclick = () => { if (shooting) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); studio.setCurtain(cfg.curtain); if (session.couple) ctx.send('scene', {curtain: cfg.curtain, mode: cfg.mode}); paint(); });
+        left.querySelectorAll('.sw button').forEach(b => b.onclick = () => { if (shooting) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); studio.setCurtain(cfg.curtain); if (live()) rsend('scene', {curtain: cfg.curtain, mode: cfg.mode}); paint(); });
         left.querySelector('.frbtn').onclick = () => {
           if (shooting) return; let pop = ui.querySelector('.frpop'); if (pop) { pop.remove(); return; }
           pop = el('div', 'glass frpop fade', list().map(f => `<button data-f="${f.id}" class="${f.id === cfg.frame ? 'on' : ''}" title="${f.name} · ${f.slots.length} ô"><img src="${A('frames/' + f.id + '.png')}"></button>`).join(''));
           ui.appendChild(pop);
-          pop.querySelectorAll('button').forEach(b => b.onclick = () => { cfg.frame = b.dataset.f; ctx.store.set('frame', cfg.frame); if (session.couple) ctx.send('scene', {frame: cfg.frame, mode: cfg.mode}); pop.remove(); paint(); });
+          pop.querySelectorAll('button').forEach(b => b.onclick = () => { cfg.frame = b.dataset.f; ctx.store.set('frame', cfg.frame); if (live()) rsend('scene', {frame: cfg.frame, mode: cfg.mode}); pop.remove(); paint(); });
         };
         paint(); ui._drawPbo = paint;
       }
@@ -291,7 +356,7 @@ export default {
       const zm = el('div', 'glass zoom fade', '<span>+</span><input type="range" min="0" max="1000" step="1" orient="vertical"><span>−</span>'); ui.appendChild(zm);
       const zr = zm.querySelector('input');
       const zPaint = () => { const [a, b] = studio.zoomRange(); zr.value = String(Math.round((studio.zoom - a) / Math.max(1e-6, b - a) * 1000)); zm.classList.toggle('busy', b - a < 1e-3); };
-      zr.oninput = () => { const [a, b] = studio.zoomRange(); const z = studio.setZoom(a + (b - a) * (+zr.value / 1000)); if (session.couple) ctx.send('zoom', {z}); };
+      zr.oninput = () => { const [a, b] = studio.zoomRange(); const z = studio.setZoom(a + (b - a) * (+zr.value / 1000)); if (live()) { clearTimeout(zr._t); const now = performance.now(); if (!(zr._l > now - 120)) { zr._l = now; ctx.send('zoom', {z}); } zr._t = setTimeout(() => ctx.send('zoom', {z: studio.zoom}), 200); } };
       zPaint(); ui._zoomPaint = zPaint;
       // ---- dưới: dáng + nút chụp
       const kind = session.couple ? 'couple' : me, plist = studio.poses(kind);
@@ -313,16 +378,16 @@ export default {
       dock.querySelectorAll('.pose').forEach(b => b.onpointerdown = e => {
         if (e.button) return; const n = +b.dataset.n;
         if (!session.couple) { doPose(me, n); return; }
-        if (session.bot) { taps.me = n; taps.them = null; paintPoses(); setTimeout(() => { if (taps.me !== n) return; taps.them = n; paintPoses(); setTimeout(() => { if (taps.me === n) doPose('couple', n); }, 160); }, 200); return; }
+        if (auto()) { taps.me = n; taps.them = null; paintPoses(); setTimeout(() => { if (taps.me !== n) return; taps.them = n; paintPoses(); setTimeout(() => { if (taps.me === n) doPose('couple', n); }, 160); }, 200); return; }
         taps.me = taps.me === n ? null : n; ctx.send('tap', {n: taps.me});
-        if (taps.me && taps.me === taps.them) { ctx.send('pose', {n}); doPose('couple', n); }
+        if (taps.me && taps.me === taps.them) { rsend('pose', {n}); doPose('couple', n); }
         paintPoses();
       });
       const shootBtn = dock.querySelector('.shoot');
-      shootBtn.onclick = () => { if (shooting) return; if (session.couple) ctx.send('shoot', {}); runShots(); };
+      shootBtn.onclick = async () => { if (shooting) return; if (live() && !peerLost) { rsend('shoot', {}); shooting = 'pending'; await wait(Math.min(250, rtt * 500)); shooting = false; } runShots(); };   // chờ nửa vòng trễ → hai máy đếm cùng nhịp
       ui._runShots = runShots;
       async function runShots() {
-        if (shooting) return; shooting = true; ui.classList.add('shooting'); shootBtn.disabled = true; exitB.disabled = true;
+        if (shooting === true) return; shooting = true; phase = 'shooting'; ui.classList.add('shooting'); shootBtn.disabled = true; exitB.disabled = true;
         ui.querySelectorAll('.strip,.frpop').forEach(x => x.remove());
         for (si = 0; si < SHOTS; si++) {
           frameTo(si);
@@ -341,32 +406,32 @@ export default {
     function switchScene(d) {
       if (shooting) return;
       Object.assign(cfg, d); if (d.mode) ctx.store.set('mode', cfg.mode); if (d.map) ctx.store.set('map', cfg.map);
-      if (session.couple) ctx.send('scene', {...d, mode: cfg.mode, map: cfg.map});
+      if (live()) rsend('scene', {...d, mode: cfg.mode, map: cfg.map});
       shotAbort = true; changeScene();
     }
     // ------------------------------------------------------------ rời studio: một mình = rời ngay; cặp đôi = người kia phải đồng ý. Đang chụp thì không rời được.
     let exitReq = null;
     function requestExit() {
       if (shooting) return;
-      if (!session || !session.couple || session.bot || !peer.present) { leaveStudio(); return; }
+      if (!live() || peerLost) { leaveStudio(); return; }
       if (exitReq) return;
       const id = Math.random().toString(36).slice(2, 8); exitReq = id;
-      ctx.send('exitReq', {id}); toast('Đang chờ ' + NAME[them] + ' đồng ý rời studio…');
+      rsend('exitReq', {id}); toast('Đang chờ ' + NAME[them] + ' đồng ý rời studio…');
       setTimeout(() => { if (exitReq === id) { exitReq = null; toast(NAME[them] + ' chưa trả lời — vẫn ở lại studio'); } }, 15000);
     }
-    function leaveStudio() { if (session && session.couple) ctx.send('exitGo', {}); closeBooth(); }
-    ctx.on('exitReq', d => {
-      if (!ui || !inStudio) { ctx.send('exitAns', {id: d.id, ok: true}); return; }
+    function leaveStudio() { if (live()) { rsend('exitGo', {}); setTimeout(closeBooth, 120); } else closeBooth(); }
+    RH.exitReq = d => {
+      if (!ui || !inStudio) { rsend('exitAns', {id: d.id, ok: true}); return; }
       ui.querySelector('.ask')?.remove();
       const box = el('div', 'glass ask fade', `<div class="q"><b>${NAME[them]}</b> muốn rời studio</div><button class="btn no">Ở lại</button><button class="btn pri yes">Rời cùng</button><div class="t"><i style="animation-duration:15000ms"></i></div>`);
       ui.appendChild(box);
-      const done = ok => { box.remove(); ctx.send('exitAns', {id: d.id, ok}); if (ok) closeBooth(); };
+      const done = ok => { box.remove(); rsend('exitAns', {id: d.id, ok}); if (ok) setTimeout(closeBooth, 150); };
       const to = setTimeout(() => done(false), 15000);
       box.querySelector('.no').onclick = () => { clearTimeout(to); done(false); };
       box.querySelector('.yes').onclick = () => { clearTimeout(to); done(true); };
-    });
-    ctx.on('exitAns', d => { if (exitReq !== d.id) return; exitReq = null; if (d.ok) closeBooth(); else toast(NAME[them] + ' muốn chụp thêm — ở lại studio'); });
-    ctx.on('exitGo', () => { if (open) closeBooth(); });
+    };
+    RH.exitAns = d => { if (exitReq !== d.id) return; exitReq = null; if (d.ok) closeBooth(); else toast(NAME[them] + ' muốn chụp thêm — ở lại studio'); };
+    RH.exitGo = () => { if (open) closeBooth(); };
     function doPose(kind, n) {
       if (!studio) return;
       curPose = n; taps = {me: null, them: null};
@@ -374,16 +439,16 @@ export default {
       if (ui && ui._paintPoses) ui._paintPoses();
       if (ui && ui._zoomPaint) setTimeout(() => ui._zoomPaint && ui._zoomPaint(), 50);   // giới hạn zoom theo camera của dáng
     }
-    ctx.on('tap', d => { if (!session || !session.couple) return; taps.them = d.n; if (taps.them && taps.them === taps.me) { ctx.send('pose', {n: d.n}); doPose('couple', d.n); } if (ui && ui._paintPoses) ui._paintPoses(); });
-    ctx.on('pose', d => { if (session && session.couple && curPose !== d.n) doPose('couple', d.n); });
-    ctx.on('zoom', d => { if (session && session.couple && studio) { studio.setZoom(d.z); if (ui && ui._zoomPaint) ui._zoomPaint(); } });
-    ctx.on('shoot', () => { if (session && session.couple && ui && ui._runShots && !shooting) ui._runShots(); });
-    ctx.on('again', () => { if (session && session.couple && inStudio && !shooting) showShoot(); });
-    ctx.on('scene', d => { if (session && session.couple && inStudio) { Object.assign(cfg, d); if (studio.mode === cfg.mode && cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } });
+    ctx.on('tap', d => { if (!live()) return; taps.them = d.n; if (taps.them && taps.them === taps.me) { rsend('pose', {n: d.n}); doPose('couple', d.n); } if (ui && ui._paintPoses) ui._paintPoses(); });
+    RH.pose = d => { if (live() && curPose !== d.n && phase !== 'scene') doPose('couple', d.n); };
+    ctx.on('zoom', d => { if (live() && studio && d) { studio.setZoom(d.z); if (ui && ui._zoomPaint) ui._zoomPaint(); } });
+    RH.shoot = () => { if (!live() || !inStudio || phase === 'scene' || phase === 'load' || phase === 'ready') return; if (phase === 'pick') showShoot(); if (ui && ui._runShots && shooting !== true) ui._runShots(); };
+    RH.again = () => { if (live() && inStudio && shooting !== true && phase === 'pick') showShoot(); };
+    RH.scene = d => { if (live() && inStudio) { Object.assign(cfg, d); if (studio.mode === cfg.mode && cfg.mode === 'photobooth' && phase !== 'scene') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } };
 
     // ------------------------------------------------------------ chọn ảnh vào ô + lọc + xuất
     function showPick() {
-      clearUI(); studio.setFullFrame();
+      clearUI(); studio.setFullFrame(); phase = 'pick';
       const concept = cfg.mode === 'concept', fr = FRAMES.find(f => f.id === cfg.frame) || FRAMES[0];
       const nSlots = concept ? 4 : fr.slots.length;
       const pick = Array(nSlots).fill(null); let filter = 'none', cur = 0;
@@ -396,7 +461,8 @@ export default {
       // cặp đôi online: ô / ảnh / căn / bộ lọc dùng chung (ai chỉnh người kia thấy ngay) — mỗi máy giữ bản ảnh của chính mình (cùng dáng, cùng nhịp)
       let pkT = 0, pkLate = 0;
       const sendPk = () => { if (!live()) return; const now = performance.now(), go = () => { pkT = performance.now(); ctx.send('pk', {pick, tr, filter}); };
-        if (now - pkT > 160) go(); else { clearTimeout(pkLate); pkLate = setTimeout(go, 170 - (now - pkT)); } };
+        if (now - pkT > 160) go(); else { clearTimeout(pkLate); pkLate = setTimeout(go, 170 - (now - pkT)); }
+        clearTimeout(sendPk._t2); sendPk._t2 = setTimeout(go, 1200); };   // gửi lại bản cuối phòng khi gói trước bị lỡ
       pickSync = d => { if (!P.isConnected) return; if (Array.isArray(d.pick) && d.pick.length === nSlots) d.pick.forEach((v, k) => { pick[k] = v != null && v < shots.length ? v : null; });
         if (Array.isArray(d.tr) && d.tr.length === nSlots) d.tr.forEach((t, k) => { tr[k] = {s: +t.s || 1, x: +t.x || 0, y: +t.y || 0}; });
         if (d.filter && FILTERS.some(f => f.id === d.filter)) filter = d.filter; render(); };
@@ -457,7 +523,7 @@ export default {
       const save = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
       P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG ✨'); }, 'image/png'));
       P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF ✨'); }, 'image/jpeg', 0.93));
-      P.querySelector('.again').onclick = () => { if (session && session.couple) ctx.send('again', {}); showShoot(); };
+      P.querySelector('.again').onclick = () => { if (live()) rsend('again', {}); showShoot(); };
       P.querySelector('.leave').onclick = requestExit;
       render();
     }
@@ -467,7 +533,9 @@ export default {
       if (inStudio && studio) {
         session = s; const prevMode = studio.mode, prevMap = studio.map; Object.assign(cfg, s.cfg); setState('studio');
         const who = duo(s);
-        if (live()) { clearUI(); const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">…</div><div class="bar"><i style="width:4%"></i></div>'); ui.appendChild(L); ctx.send('ld', {p: 1}); await waitPeer(L); L.remove(); }
+        goSid = null; dropPending();
+        if (live()) { startHB(); clearUI(); const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">…</div><div class="bar"><i style="width:4%"></i></div>'); ui.appendChild(L); ctx.send('ld', {p: 1}); await waitPeer(L); L.remove(); }
+        phase = 'scene';
         if (prevMode === cfg.mode && (cfg.mode === 'photobooth' || prevMap === cfg.map) && studio.who.join() === who.join()) { if (cfg.mode === 'photobooth') studio.setCurtain(cfg.curtain); showShoot(); return; }
         clearUI(); await enterScene(who, null, false); return;
       }
