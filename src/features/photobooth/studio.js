@@ -12,7 +12,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals} from './hana-char.js';
+import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals, deformNormalsAsync, onDeformNormals} from './hana-char.js';
 import {LITE} from './hana-lite.js';
 import {LazyRigThree} from './lazyrig-three.js';
 import {BL_MATS} from './npr-graphs.js';
@@ -331,6 +331,7 @@ export class Studio {
     { const byMat = new Map(); root.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) { const L = byMat.get(o.material) || []; L.push(o); byMat.set(o.material, L); } });
       for (const [m, L] of byMat) { if (!m.defines || !m.defines.HANA_DQ || /[?&]pbnodn/.test(location.search)) continue;
         if (L.every(o => o.isSkinnedMesh && o.geometry.attributes.skinIndex3 && o.geometry.attributes.normal && o.geometry.attributes.position.count <= 12000) && L.every(o => setupDeformNormals(o))) { m.defines = {...m.defines, HANA_DNRM: 1}; m.needsUpdate = true; } } }
+    onDeformNormals(() => { this._dirty = Math.max(this._dirty, 1); this._shDirty = true; });
     this._shRT = new THREE.WebGLRenderTarget(2048, 2048, {depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType)});
     this._shCam = new THREE.PerspectiveCamera(18, 1, 2, 20);
     this._depthMat = new THREE.MeshDepthMaterial({side: THREE.DoubleSide});
@@ -889,7 +890,7 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
-    this._follow(); this.scene.updateMatrixWorld(true); this._renderShadow(); this._renderAO(this.cam, w, h);
+    this._follow(); this.scene.updateMatrixWorld(true); for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } deformNormals(); this._renderShadow(); this._renderAO(this.cam, w, h);
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }
@@ -1043,7 +1044,7 @@ export class Studio {
     if (this._dirty > 0) this._dirty--;
     this._follow();
     this.scene.updateMatrixWorld(true);
-    if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } deformNormals(); }
+    if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } deformNormalsAsync(); }
     if (this._shDirty) { this._shDirty = false; this._renderShadow(); }
     this._renderAO();
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.cam);
