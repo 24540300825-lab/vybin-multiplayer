@@ -55,7 +55,7 @@ export class AnimePass extends Pass {
     super();
     this.uniforms = {
       tDiffuse: {value: null}, tPrev: {value: null}, uHasPrev: {value: 0},
-      uMB: {value: 0}, uMBOn: {value: 0}, uFx: {value: 1}, uTr: {value: 0}, tSoft: {value: null}, uSoftK: {value: 0.45}, uMBA: {value: new THREE.Matrix3()}, uRamp: {value: 1}, uLow: {value: 0.34}, uLowC: {value: new THREE.Vector3(0.66, 0.64, 0.74)}, uLeak: {value: 0.22}, uVig: {value: 0.18}, uAspect: {value: 16 / 9},
+      uMB: {value: 0}, uMBOn: {value: 0}, uFx: {value: 1}, uTr: {value: 0}, tSoft: {value: null}, uSoftK: {value: 0.22}, uMBA: {value: new THREE.Matrix3()}, uRamp: {value: 1}, uLow: {value: 0.34}, uLowC: {value: new THREE.Vector3(0.66, 0.64, 0.74)}, uLeak: {value: 0.22}, uVig: {value: 0.18}, uAspect: {value: 16 / 9},
       uShT: {value: new THREE.Vector3(0.95, 0.96, 1.06)},   // tối: lạnh rất nhẹ
       uHiT: {value: new THREE.Vector3(1.02, 1.0, 0.97)},    // sáng: gần trung tính
       uMidT: {value: new THREE.Vector3(1, 1, 1)}, uMidK: {value: 0.22},   // midtone: màu môi trường (studio đặt theo rèm / map)
@@ -71,7 +71,7 @@ export class AnimePass extends Pass {
     this.pre = new THREE.ShaderMaterial({uniforms: {t: {value: null}, px: {value: new THREE.Vector2()}}, vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: `uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
         void main() { vec3 c = ( texture2D( t, vUv + px * vec2( -1, -1 ) ).rgb + texture2D( t, vUv + px * vec2( 1, -1 ) ).rgb + texture2D( t, vUv + px * vec2( -1, 1 ) ).rgb + texture2D( t, vUv + px * vec2( 1, 1 ) ).rgb ) * 0.25;
-          float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); gl_FragColor = vec4( c * smoothstep( 0.55, 1.3, l ), 1.0 ); }`});
+          float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); gl_FragColor = vec4( c * smoothstep( 0.65, 1.4, l ), 1.0 ); }`});
     this.blur = new THREE.ShaderMaterial({uniforms: {t: {value: null}, d: {value: new THREE.Vector2()}}, vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: `uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
         void main() { vec3 a = texture2D( t, vUv ).rgb * 0.1964825501511404;
