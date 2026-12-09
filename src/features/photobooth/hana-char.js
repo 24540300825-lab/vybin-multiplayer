@@ -627,10 +627,13 @@ void main() {
   { // khối sáng-tối kiểu anime: đèn chính chéo trên-bên, ranh giới gọn (ramp), bóng đổ của tóc / cằm, vùng tối ngả màu (không đen)
     vec3 Na = normalize( mix( Nw, normalize( vWP - uAHead ), uAFace ) );   // mặt: pháp tuyến cầu quanh đầu → mảng tối sạch như vẽ tay
     float ndl = dot( Na, normalize( uAKey.xyz ) );
-    float th = uAThr.x + uAThrAdd; float lit = smoothstep( th - uAThr.y, th + uAThr.y, ndl );
+    float L0 = hLum( rc ), wh = smoothstep( 0.4, 0.9, L0 );   // vật liệu trắng / rất sáng (lông, râu, cổ áo)
+    float th = uAThr.x + uAThrAdd + 0.12 * wh; float lit = smoothstep( th - uAThr.y, th + uAThr.y, ndl );
     lit *= mix( 1.0, smoothstep( 0.3, 0.7, hShadowC( vWP, Nw ) ), uACast );
     vec3 sc = rc * uAShTint; float sl = hLum( sc ); sc = max( mix( vec3( sl ), sc, uASat ), 0.0 );
-    rc = mix( mix( rc, sc, uAK * uAKey.w ), rc, lit );
+    rc = mix( mix( rc, sc, min( 1.0, uAK * uAKey.w * mix( 1.0, 1.6, wh ) ) ), rc, lit );   // vùng tối trên đồ trắng rõ hơn
+    // vai nén highlight: trắng không cháy bệt (giữ khối), vẫn sáng sạch, không ngả xám bạc
+    { float L = hLum( rc ), a = 0.55, m = 0.88; if ( L > a ) rc *= ( a + ( L - a ) / ( 1.0 + ( L - a ) / ( m - a ) ) ) / L; }
   }
   #endif
   #ifdef HANA_TINT
