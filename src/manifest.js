@@ -12,8 +12,8 @@ export const FILES = {
  },
  "char-vy_weights": {
   "file": "char-vy_weights.json",
-  "v": "b46e434a",
-  "size": 1758
+  "v": "7ed48eed",
+  "size": 1978
  },
  "flora-hana": {
   "file": "flora-hana.glb",
