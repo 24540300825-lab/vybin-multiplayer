@@ -220,6 +220,8 @@ export const CSS = `
 #pbUI .sw.v{flex-direction:column;flex-wrap:nowrap;padding:10px;border-radius:999px;gap:9px}
 #pbUI .sw.v button{width:26px;height:26px;background:var(--c);border:2px solid rgba(255,255,255,.3);transition:transform .15s}
 #pbUI .sw.v button:hover{transform:scale(1.12)}
+#pbUI .sw button[data-c$="STAR"]{position:relative}
+#pbUI .sw button[data-c$="STAR"]::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#f3e7c8;text-shadow:0 0 4px rgba(255,240,200,.8)}
 #pbUI .frbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:16px;width:62px;font-size:10px;font-weight:800;letter-spacing:.08em}
 #pbUI .frbtn img{width:44px;height:54px;object-fit:contain}
 #pbUI .frpop{position:absolute;left:96px;top:50%;translate:0 -50%;display:grid;grid-template-columns:repeat(3,74px);gap:8px;padding:12px;border-radius:18px;max-height:80vh;overflow:auto}

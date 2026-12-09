@@ -33,6 +33,8 @@ export const FABRICS = {
   satin: {sheen: 0.55, aniso: 46, velvet: 0, glit: 0},
   velvet: {sheen: 0.1, aniso: 8, velvet: 0.5, glit: 0},
   lame: {sheen: 0.6, aniso: 30, velvet: 0.05, glit: 1},
+  // nhung đậm bóng (kiểu rèm nhung photobooth): thân vải tối sâu, vệt bóng sáng mượt trên sống nếp
+  deepvelvet: {sheen: 0.75, aniso: 20, velvet: 0.45, glit: 0.5, ceil: 2.6, sheenTint: 1, stars: 0.32, starSize: 0.2, starCells: 9},
 };
 export const CURTAINS = [
   {id: 'CREAMY', col: '#efe2c8', name: 'Creamy', fab: 'linen'},
@@ -43,6 +45,9 @@ export const CURTAINS = [
   {id: 'PURPLE', col: '#a98cc8', name: 'Purple', fab: 'silk', glit: 0.7},
   {id: 'TEAL', col: '#3f8078', name: 'Teal', fab: 'satin'},
   {id: 'COBAN', col: '#2c3a64', name: 'Coban', fab: 'velvet', glit: 0.8},
+  {id: 'WINE STAR', col: '#5c0a1d', name: 'Wine star', fab: 'deepvelvet'},
+  {id: 'NIGHT STAR', col: '#131a42', name: 'Night star', fab: 'deepvelvet'},
+  {id: 'EMERALD STAR', col: '#0a3a30', name: 'Emerald star', fab: 'deepvelvet', starCol: '#f3e2b0'},
 ];
 // clip theo nhóm AnimationFlow (owner|master → clip gom 'AnimationFlow | owner | master' trong GLB); '=' = clip lẻ (không có nhóm)
 // vào / ra khung: đôi lần đầu = INTRO (gồm INTRO_VY), còn lại RUNIN / RUNOUT (gồm VY_IN AGAIN / VY_RUN OUT); một mình = bản SHOOTALONE
@@ -319,7 +324,7 @@ export class Studio {
       this.curtainBase = base;
       if (base && base.material && base.material.uniforms) { const m = base.material; m.defines = {...(m.defines || {}), HANA_TINT: 1}; m.uniforms.uTint = {value: new THREE.Vector4(1, 1, 1, 1)}; m.uniforms.uTintK = {value: 0};
         Object.assign(m.uniforms, {uFabShC: {value: new THREE.Color()}, uFabHiC: {value: new THREE.Color()}, uFabSheenC: {value: new THREE.Color()},
-          uFabT: {value: new THREE.Vector4(0.7, 1.35, 0.2, 0.45)}, uFabS: {value: new THREE.Vector4()}, uFabGlitScale: {value: 160}});
+          uFabT: {value: new THREE.Vector4(0.7, 1.35, 0.2, 0.45)}, uFabS: {value: new THREE.Vector4()}, uFabGlitScale: {value: 160}, uFabX: {value: new THREE.Vector4(1.45, 0, 0.2, 9)}, uFabStarC: {value: new THREE.Color(0.9, 0.9, 0.92)}});
         m.needsUpdate = true; }
       // khung trực giao phóng rèm (ở sau xa) to như chủ thể → nếp rèm phình to, mất chi tiết: thu rèm quanh tâm khung theo độ cận (luôn phủ kín khung)
       this.curtainWrap = new THREE.Group(); this.curtainWrap.matrixAutoUpdate = false; this.scene.add(this.curtainWrap); this.curtainWrap.add(this.curtain); }
@@ -521,8 +526,11 @@ export class Studio {
       M.uFabShC.value.setHSL((hsl.h + (hsl.h >= 0.04 && hsl.h < 0.2 ? -0.035 : hsl.h >= 0.2 && hsl.h < 0.78 ? 0.035 : -0.02) + 1) % 1, Math.min(1, hsl.s * 1.15 + 0.06), hsl.l * 0.72);
       M.uFabHiC.value.copy(t).lerp(new THREE.Color(1, 0.95, 0.86), 0.2).multiplyScalar(1.08);
       const F = {...FABRICS[c.fab || 'satin']}; if (c.glit != null) F.glit = c.glit;
-      M.uFabSheenC.value.copy(new THREE.Color(1, 0.97, 0.92)).lerp(t, 0.35).multiplyScalar(1.1 * (1 - 0.65 * Math.min(1, lum(t) * 1.4)));
+      if (F.sheenTint) M.uFabSheenC.value.copy(t).multiplyScalar(2.4 / Math.max(0.2, Math.max(t.r, t.g, t.b) * 3)).lerp(new THREE.Color(1, 0.9, 0.9), 0.08);   // vải đậm: bóng cùng màu, đậm-bão hoà (không phủ trắng mờ)
+      else M.uFabSheenC.value.copy(new THREE.Color(1, 0.97, 0.92)).lerp(t, 0.35).multiplyScalar(1.1 * (1 - 0.65 * Math.min(1, lum(t) * 1.4)));
       M.uFabS.value.set(F.sheen, F.aniso, F.velvet, F.glit);
+      M.uFabX.value.set(F.ceil || 1.45, F.stars || 0, F.starSize || 0.2, F.starCells || 9);
+      M.uFabStarC.value.set(c.starCol || '#e8e8ee');
       if (window.__pbFab) Object.assign(M.uFabS.value, window.__pbFab);
       this.glitter = F.glit > 0;
     } else for (const [k, o] of Object.entries(this.curtainVariants)) o.visible = k === c.id;   // bật ngay, không animation

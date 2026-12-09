@@ -572,7 +572,12 @@ uniform mat4 uModel; uniform float uObjRand, uNoGrade; uniform sampler2D uAOTex;
 #ifdef HANA_TINT
 uniform vec4 uTint; uniform float uTintK;   // rgb = màu đích (tuyến tính), w = độ sáng màu tấm gốc
 // rèm toon: 3 vùng (tối / trung / sáng) + bóng vải (satin / lụa: dải sáng dọc nếp, nhung: viền sáng) + kim tuyến lấp lánh
-uniform vec3 uFabShC, uFabHiC, uFabSheenC; uniform vec4 uFabT, uFabS; uniform float uFabGlitScale;
+uniform vec3 uFabShC, uFabHiC, uFabSheenC, uFabStarC; uniform vec4 uFabT, uFabS, uFabX; uniform float uFabGlitScale;   // uFabX: trần sáng, mật độ sao, cỡ sao, ô sao / m
+float fStar5( vec2 p, float r, float rf ) {   // SDF ngôi sao 5 cánh (iq)
+  const vec2 k1 = vec2( 0.809016994375, -0.587785252292 ), k2 = vec2( -k1.x, k1.y );
+  p.x = abs( p.x ); p -= 2.0 * max( dot( k1, p ), 0.0 ) * k1; p -= 2.0 * max( dot( k2, p ), 0.0 ) * k2; p.x = abs( p.x ); p.y -= r;
+  vec2 ba = rf * vec2( -k1.y, k1.x ) - vec2( 0.0, 1.0 ); float h = clamp( dot( p, ba ) / dot( ba, ba ), 0.0, r );
+  return length( p - ba * h ) * sign( p.y * ba.x - p.x * ba.y ); }
 float fHash( vec3 p ) { p = fract( p * vec3( 443.897, 441.423, 437.195 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }
 vec3 fHash3( vec3 p ) { return vec3( fHash( p ), fHash( p + 17.3 ), fHash( p + 41.7 ) ); }
 #endif
@@ -637,7 +642,21 @@ void main() {
     aniso = mix( aniso, smoothstep( 0.45, 0.6, aniso ), 0.5 );                         // nửa toon: mép dải sáng gọn
     float velvet = pow( 1.0 - max( 0.0, dot( Nw, V ) ), 2.5 ) * ( 0.4 + 0.6 * lam ); // nhung: viền sáng ở nếp nghiêng
     c += uFabSheenC * ( uFabS.x * aniso + uFabS.z * velvet ) * ( 1.0 - 0.6 * sh ) * 0.6;
-    c = min( c, uTint.rgb * 1.45 + 0.04 );   // trần sáng theo màu vải: không bệt trắng
+    c = min( c, uTint.rgb * uFabX.x + 0.04 );   // trần sáng theo màu vải: không bệt trắng (vải đậm bóng: trần cao hơn cho vệt bóng nhung)
+    if ( uFabX.y > 0.0 ) {   // in sao bạc trên vải (theo mặt phẳng rèm lúc nghỉ → bám theo nếp)
+      vec2 q = vec2( vObj.x, vObj.z ) * uFabX.w, ce = floor( q ), fq = fract( q );
+      float st = 0.0, aa = fwidth( q.x ) * 1.5;
+      for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+        vec2 cc = ce + vec2( i, j ); vec3 r = fHash3( vec3( cc, 7.0 ) );
+        if ( r.x > uFabX.y ) continue;
+        float sz = uFabX.z * mix( 0.35, 1.0, r.y * r.y ), a = r.z * 1.2566;
+        vec2 o = fq - vec2( i, j ) - ( 0.2 + 0.6 * fHash3( vec3( cc, 11.0 ) ).xy );
+        o = mat2( cos( a ), -sin( a ), sin( a ), cos( a ) ) * o;
+        st = max( st, 1.0 - smoothstep( -aa, aa, fStar5( o, sz, 0.45 ) ) );
+      }
+      vec3 stc = uFabStarC * ( 0.65 + 0.35 * lam ) + uFabSheenC * pow( max( 0.0, dot( Nw, H ) ), 16.0 ) * 0.8;   // sao bạc, lóe nhẹ khi bắt sáng
+      c = mix( c, stc, st );
+    }
     if ( uFabS.w > 0.0 ) {   // kim tuyến: hạt nhỏ cố định trên vải, mỗi hạt có mặt phản xạ riêng → lóe khi hướng đúng + nhấp nháy chậm
       vec3 p = vObj * uFabGlitScale, cell = floor( p ), f = fract( p ) - 0.5;
       vec3 r = fHash3( cell ); float on = step( 1.0 - 0.35 * uFabS.w, r.x );
