@@ -186,7 +186,7 @@ void dqAdd( vec4 ix, vec4 wt, inout vec4 dQ, inout vec4 dD, inout vec4 q0, inout
   for ( int k = 0; k < 4; k++ ) {
     float w = wt[ k ]; if ( w <= 0.0 ) continue;
     vec4 q, d; mat4 S; float sw; dqFetch( ix[ k ], q, d, S, sw );
-    if ( dTot == 0.0 ) q0 = q; else if ( dot( q0, q ) < 0.0 ) { q = -q; d = -d; }
+    if ( dot( dQ, q ) < 0.0 ) { q = -q; d = -d; }   // như add_weighted_dq_dq của Blender: so với TỔNG đang cộng dồn
     dQ += w * q; dD += w * d; dTot += w;
     if ( sw > 0.5 ) { dSS += w * S; dSW += w; }
   }
@@ -771,8 +771,8 @@ export function deformNormals(force = false) {
   for (const e of _dn) {
     const o = e.o; if (!o.visible || !o.parent) continue;
     let vis = true; for (let p = o; p; p = p.parent) if (!p.visible) { vis = false; break; } if (!vis) continue;
-    const sk = o.skeleton, D = sk && sk.userData && sk.userData.dq; if (!D) continue;
-    const dq = D.data, g = o.geometry, mp = g.morphAttributes.position, inf = o.morphTargetInfluences;
+    const T = o.material && o.material.uniforms && o.material.uniforms.uDQTex && o.material.uniforms.uDQTex.value; if (!T || !T.image) continue;   // đúng texture DQ shader đang đọc (bộ xương dùng chung)
+    const dq = T.image.data, g = o.geometry, mp = g.morphAttributes.position, inf = o.morphTargetInfluences;
     const {n, base, J, Wt, KK, dp} = e;
     // morph
     dp.set(base);
@@ -788,7 +788,7 @@ export function deformNormals(force = false) {
         const w = Wt[i * KK + k]; if (w <= 0) continue;
         const o2 = J[i * KK + k] * 24;
         let a = dq[o2], b = dq[o2 + 1], c = dq[o2 + 2], d = dq[o2 + 3], ex = dq[o2 + 4], ey = dq[o2 + 5], ez = dq[o2 + 6], ew = dq[o2 + 7];
-        if (tot === 0) { q0x = a; q0y = b; q0z = c; q0w = d; } else if (q0x * a + q0y * b + q0z * c + q0w * d < 0) { a = -a; b = -b; c = -c; d = -d; ex = -ex; ey = -ey; ez = -ez; ew = -ew; }
+        if (qx * a + qy * b + qz * c + qw * d < 0) { a = -a; b = -b; c = -c; d = -d; ex = -ex; ey = -ey; ez = -ez; ew = -ew; }
         qx += w * a; qy += w * b; qz += w * c; qw += w * d; dx += w * ex; dy += w * ey; dz += w * ez; dw += w * ew; tot += w;
         if (dq[o2 + 20] > 0.5) { ssw += w; s00 += w * dq[o2 + 8]; s01 += w * dq[o2 + 9]; s02 += w * dq[o2 + 10]; s03 += w * dq[o2 + 11]; s10 += w * dq[o2 + 12]; s11 += w * dq[o2 + 13]; s12 += w * dq[o2 + 14]; s13 += w * dq[o2 + 15]; s20 += w * dq[o2 + 16]; s21 += w * dq[o2 + 17]; s22 += w * dq[o2 + 18]; s23 += w * dq[o2 + 19]; }
       }

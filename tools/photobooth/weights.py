@@ -125,7 +125,9 @@ for ni,n in enumerate(N):
         if gn in KNOWN and gn not in DEF: nondef.add(gn); continue
         if gn in jix: ws[jix[gn]]=ws.get(jix[gn],0)+w
         else: lost.add(gn)
-      rows.append(sorted(ws.items(),key=lambda t:-t[1])[:16])
+      it=list(ws.items())   # GIỮ thứ tự vertex group của Blender (MDeformVert): DQ của Blender lật dấu quaternion theo tổng đang cộng dồn → thứ tự có ảnh hưởng
+      if len(it)>16: keep={j for j,_ in sorted(it,key=lambda t:-t[1])[:16]}; it=[t for t in it if t[0] in keep]
+      rows.append(it)
     K=max(4,min(16,-(-max(len(r) for r in rows)//4)*4))
     J=np.zeros((cnt,K),np.uint16); Wt=np.zeros((cnt,K),np.float32)
     for r,ws in enumerate(rows):
