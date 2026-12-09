@@ -28,6 +28,7 @@ export const SU = {           // uniform dùng chung (studio cập nhật mỗi 
   ...BLU,
   uRimBoost: {value: 1.0}, uRimTint: {value: new THREE.Color(1, 1, 1)},
   uShDbg: {value: 0}, uShMap: {value: null}, uAOTex: {value: null}, uAOOn: {value: 0}, uRes: {value: new THREE.Vector2(1, 1)}, uShMat: {value: new THREE.Matrix4()}, uShOn: {value: 0}, uKeyIdx: {value: 0}, uShTexel: {value: 1 / 2048},
+  uAKey: {value: new THREE.Vector4(-0.55, 0.62, 0.56, 0)}, uAShTint: {value: new THREE.Vector3(0.83, 0.72, 0.81)}, uAThr: {value: new THREE.Vector2(0.12, 0.22)}, uACast: {value: 0.5}, uASat: {value: 1.08},
   uGLift: {value: new THREE.Vector3(0, 0, 0)}, uGGamma: {value: new THREE.Vector3(1, 1, 1)}, uGGain: {value: new THREE.Vector3(1, 1, 1)}, uGSat: {value: 1},
 };
 
@@ -104,6 +105,7 @@ vec3 hSoftLight( vec3 a, vec3 b ) { return mix( 2.0 * a * b + a * a * ( 1.0 - 2.
 const LIGHT = `
 uniform vec3 uKeyDir; uniform vec3 uLPos[3]; uniform vec3 uLCol[3]; uniform float uLAmb, uCapGain, uTime;
 uniform sampler2D uShMap; uniform mat4 uShMat; uniform float uShOn, uKeyIdx, uShTexel, uShDbg;
+uniform vec4 uAKey; uniform vec3 uAShTint; uniform vec2 uAThr; uniform float uACast, uASat;   // lớp sáng-tối anime (photobooth)
 // bóng đổ từ đèn chính (shadow map tự render trong studio): 1 = sáng, 0 = bị che
 float hShadow( vec3 P, vec3 N ) {
   if ( uShOn < 0.5 ) return 1.0;
@@ -581,6 +583,9 @@ vec3 bWorldToObjP( vec3 p ) { return bW2O * ( p - bObjLoc ); }
 vec3 bWorldToCamP( vec3 p ) { return bW2C * ( p - toB( cameraPosition ) ); }
 // Shader to RGB của Diffuse (EEVEE) với 2 đèn của scene — N theo Blender
 float bCapture( vec3 N ) { return bBW( hCaptureB( vec3( N.x, N.z, -N.y ), vWP ) ); }
+#ifdef HANA_ANIME
+uniform float uAK, uAFace, uAThrAdd; uniform vec3 uAHead;
+#endif
 ${lite ? 'varying vec2 vBk;\n' + lite.fn : grp ? grp.src : def.inline.replace('BLFN', 'BLG_I')}
 void main() {
   #ifdef ROLL_AXIS
@@ -604,6 +609,16 @@ void main() {
   if ( r.a < 0.5 ) discard;
   #endif
   vec3 rc = max( r.rgb, 0.0 );
+  #ifdef HANA_ANIME
+  { // khối sáng-tối kiểu anime: đèn chính chéo trên-bên, ranh giới gọn (ramp), bóng đổ của tóc / cằm, vùng tối ngả màu (không đen)
+    vec3 Na = normalize( mix( Nw, normalize( vWP - uAHead ), uAFace ) );   // mặt: pháp tuyến cầu quanh đầu → mảng tối sạch như vẽ tay
+    float ndl = dot( Na, normalize( uAKey.xyz ) );
+    float th = uAThr.x + uAThrAdd; float lit = smoothstep( th - uAThr.y, th + uAThr.y, ndl );
+    lit *= mix( 1.0, smoothstep( 0.3, 0.7, hShadowC( vWP, Nw ) ), uACast );
+    vec3 sc = rc * uAShTint; float sl = hLum( sc ); sc = max( mix( vec3( sl ), sc, uASat ), 0.0 );
+    rc = mix( mix( rc, sc, uAK * uAKey.w ), rc, lit );
+  }
+  #endif
   #ifdef HANA_TINT
   { // đổi màu rèm: giữ nguyên độ sáng từng điểm của tấm gốc (nếp, nét cọ, bóng) → thay sắc độ bằng màu chọn (như chuyển hue, màu đúng ô màu)
     float L = dot( rc, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -849,35 +864,43 @@ export function deformNormals() {
 }
 
 // bất đồng bộ (mỗi khung hình): Worker tính, luồng chính chỉ so sánh + chép kết quả. Đứng yên = không tính gì.
-let _dnW = null, _dnBusy = false, _dnPend = false, _dnSeq = 0, _dnCb = null;
+let _dnW = null, _dnBusy = false, _dnPend = false, _dnSeq = 0, _dnCb = null, _dnFail = false;
 export function onDeformNormals(cb) { _dnCb = cb; }
 function _dnWorker() {
   if (_dnW) return _dnW;
+  if (_dnFail) return null;   // worker hỏng trên máy này → tính trên luồng chính
   const src = dnCompute.toString() + `
 const E = new Map();
 onmessage = ev => {
   const m = ev.data;
   if (m.init) { for (const e of m.init) E.set(e.id, e); return; }
   const res = [];
-  for (const j of m.jobs) { const e = E.get(j.id); if (!e) continue; const out = new Float32Array(e.n * 3); dnCompute(e, j.dq, j.inf, out); res.push({id: j.id, out}); }
+  for (const j of m.jobs) { const e = E.get(j.id); if (!e) continue; const out = new Float32Array(e.n * 3); try { dnCompute(e, j.dq, j.inf, out); res.push({id: j.id, out}); } catch (err) {} }
   postMessage({seq: m.seq, res}, res.map(r => r.out.buffer));
 };`;
   try {
     _dnW = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
   } catch (err) { _dnW = null; return null; }
   _dnW.postMessage({init: _dn.map(e => ({id: e.id, n: e.n, base: e.base, idx: e.idx, grp: e.grp, J: e.J, Wt: e.Wt, KK: e.KK, morphs: e.morphs, B: e.B, Mi: e.Mi, dp: new Float32Array(e.n * 3), acc: new Float32Array(e.n * 3)}))});
+  _dnW.onerror = () => { try { _dnW.terminate(); } catch (e) {} _dnW = null; _dnBusy = false; _dnFail = true; for (const e of _dn) e.sent = null; deformNormals(); };
   _dnW.onmessage = ev => {
     _dnBusy = false;
     if (ev.data.seq === _dnSeq) {
       for (const r of ev.data.res) { const e = _dn[r.id]; if (e && e.sent) { e.attr.array.set(r.out); e.attr.needsUpdate = true; e.last = e.sent; e.sent = null; } }
+      for (const e of _dn) if (e.sent) e.sent = null;   // mesh lỗi trong worker → lần sau tính lại
       _dnCb && _dnCb();
     }
     if (_dnPend) { _dnPend = false; deformNormalsAsync(); }
   };
   return _dnW;
 }
+let _dnBusyT = 0;
 export function deformNormalsAsync() {
   const jobs = [], dqCache = new Map();
+  // mesh chưa từng có normal đúng (vừa hiện / vừa nạp) → tính NGAY, đồng bộ: không bao giờ hiện normal tư thế nghỉ
+  let first = false; for (const e of _dn) if (!e.last && !e.sent && _dnState(e)) { first = true; break; }
+  if (first) { deformNormals(); return; }
+  if (_dnBusy && performance.now() - _dnBusyT > 600) { _dnBusy = false; for (const e of _dn) e.sent = null; _dnSeq++; }   // worker treo / lỗi → bỏ lượt, làm lại
   if (_dnBusy) { _dnPend = true; return; }   // kết quả về sẽ tự gọi lại
   _dnPass++;
   for (const e of _dn) {
@@ -889,5 +912,5 @@ export function deformNormalsAsync() {
   if (!jobs.length) return;
   const w = _dnWorker();
   if (!w) { for (const j of jobs) { const e = _dn[j.id]; dnCompute(e, j.dq, j.inf, e.attr.array); e.attr.needsUpdate = true; e.last = e.sent; e.sent = null; } return; }
-  _dnBusy = true; w.postMessage({seq: ++_dnSeq, jobs});
+  _dnBusy = true; _dnBusyT = performance.now(); w.postMessage({seq: ++_dnSeq, jobs});
 }

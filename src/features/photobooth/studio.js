@@ -12,6 +12,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {AnimePass} from './anime-post.js';
 import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals, deformNormalsAsync, onDeformNormals} from './hana-char.js';
 import {LITE} from './hana-lite.js';
 import {LazyRigThree} from './lazyrig-three.js';
@@ -160,6 +161,20 @@ export class Studio {
     const unrollNode = findSrc(root, 'UNROLL_RIG'); if (unrollNode) unrollNode.parent.remove(unrollNode);
     // ---- vật liệu nhân vật: graph HANA theo report (PBR_X.N → HANA_X.N); LazyRig_* do runtime LazyRig lo
     const jobs = [];
+    // lớp sáng-tối anime cho nhân vật: mặt dùng pháp tuyến cầu quanh đầu; mắt / mi / miệng không nhận
+    const ANIME_FACE = {'GEO_Retopo_Object_2.002': 'vy', 'CHAR_GEO_Retopo_Object_2': 'bin'};
+    this._animeFace = [];
+    const animeMat = (g, o, bn) => {
+      let p = o; while (p && !p.userData.sourceName) p = p.parent; const sname = p ? src(p) : '';
+      const face = ANIME_FACE[sname] && !/014|BLACK/.test(bn) ? ANIME_FACE[sname] : null;
+      const eye = /Nurbs_Curve|Plane_02|^Sphere/.test(sname) || /^EYE|Mouth/i.test(bn) || (ANIME_FACE[sname] && !face);   // mắt, mi, lông mày, miệng
+      const hair = /toufa|^HAIR_/.test(sname) ? (/toufa/.test(sname) ? 'vy' : 'bin') : null;
+      g.defines = {...(g.defines || {}), HANA_ANIME: 1};
+      // tóc: ranh sáng-tối đẩy cao (≥ nửa đầu chìm trong tối), theo khối cầu của đầu cho mảng tối gọn
+      g.uniforms.uAK = {value: eye ? 0 : hair ? 1.45 : 1}; g.uniforms.uAFace = {value: face ? 0.8 : hair ? 0.7 : 0}; g.uniforms.uAThrAdd = {value: hair ? 0.32 : 0};
+      g.uniforms.uAHead = {value: new THREE.Vector3()};
+      if (face || hair) this._animeFace.push([g, face || hair, !!face]);
+    };
     const applyGraph = (o, set) => {
       const m = o.material; if (!m || /^LazyRig_/.test(m.name)) return;
       let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn];
@@ -171,7 +186,7 @@ export class Studio {
           const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
           if (lite) {
             const g = liteMaterial(bn, L, tx, bk); if (set) g.uniforms.uNoGrade.value = 1;
-            g.uniforms.uObjRand.value = hashStr(o.name); o.material = g;
+            g.uniforms.uObjRand.value = hashStr(o.name); o.material = g; if (!set) animeMat(g, o, bn);
             { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && NO_RECV_SHADOW.has(src(p))) g.uniforms.uShOn = {value: 0}; }
             { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && DEPTH_PUSH[src(p)]) g.defines = {...g.defines, HANA_DPUSH: DEPTH_PUSH[src(p)].toFixed(4)}; }
             const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
@@ -182,7 +197,7 @@ export class Studio {
           const g = graphMaterial(bn, tx, BAKE ? {bake: true, zero: set ? null : NPR_PATTERN[def.group]} : null); if (!g) return;
           if (set) g.uniforms.uNoGrade.value = 1;
           if (!BAKE && !set && NPR_PATTERN[def.group]) for (const k of NPR_PATTERN[def.group]) g.uniforms.uGI.value[k].set(0, 0, 0, 0);
-          g.uniforms.uObjRand.value = Math.random(); o.material = g;
+          g.uniforms.uObjRand.value = Math.random(); o.material = g; if (!set) animeMat(g, o, bn);
           // râu + ria của Bin: bóng đổ (shadow map) tự đổ lên nhau sát mép miệng thành vệt xám răng cưa → không nhận bóng đổ (vẫn shading HANA)
           { let p = o; while (p && !p.userData.sourceName) p = p.parent; if (p && NO_RECV_SHADOW.has(src(p))) g.uniforms.uShOn = {value: 0}; }
           // thân trong của Bin (Retopo_geometry_0.003, hiện khi tụt quần ở intro) nằm sát dưới quần / belt vài mm → lùi độ sâu để quần luôn phủ lên như Blender
@@ -345,6 +360,8 @@ export class Studio {
     this.composer.addPass(this.renderPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.45, 0.93);
     this.composer.addPass(this.bloom);
+    this.anime = new AnimePass(); if (/[?&]pbnopost/.test(location.search)) this.anime.enabled = false;
+    this.composer.addPass(this.anime);
     this.composer.addPass(new OutputPass());
     this.ready = true;
     step();
@@ -466,6 +483,8 @@ export class Studio {
   setMode(mode, {map = 'woodland', curtain = CURTAINS[0].id} = {}) {
     this.mode = mode;
     const pb = mode === 'photobooth';
+    this.keyPos = [-2.4, 2.6, 6.2];
+    if (this.anime) { const U = this.anime.uniforms; U.uLeak.value = pb ? 0.16 : 0.08; U.uRamp.value = 1; this.anime.reset(); }   // đèn chính chéo trên-trái 3/4 (khối mặt kiểu anime) thay Spot chính diện
     this.curtain.visible = pb;
     if (pb) { for (const l of this.layers) { l.node.visible = false; this._pauseLayer(l); } this.bgTop = null; this.setCurtain(curtain); }
     this._applyLights(pb ? {pos: [1.6, 1.3, 4.4], col: [1.0, 0.85, 0.7], k: 0.3} : MAPS[map].fill);
@@ -794,17 +813,20 @@ export class Studio {
     const P = SU.uLPos.value, Cc = SU.uLCol.value; let i = 0;
     const ls = this.lights.slice().sort((a, b) => (b.isSpotLight ? 1 : 0) - (a.isSpotLight ? 1 : 0));   // đèn chính (Spot) ở ô 0 → có bóng đổ
     for (const l of ls) { if (i > 1) break; l.getWorldPosition(P[i]); const k = 1 / 4000; Cc[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * k); i++; }
+    const KP = window.__pbKey || this.keyPos; if (KP) P[0].fromArray(KP);
     SU.uKeyIdx.value = 0;
+    { // đèn anime: hướng từ đầu nhân vật tới đèn chính
+      const h = new THREE.Vector3(-0.07, 0.95, 2.95), d = P[0].clone().sub(h).normalize(); const A = SU.uAKey.value; A.set(d.x, d.y, d.z, window.__pbAnime != null ? window.__pbAnime : (this.animeK != null ? this.animeK : 0.6)); }
     for (; i < 3; i++) Cc[i].set(0, 0, 0);
     this._fill = fill;
     const key = ls[0];
-    if (key) { const p = new THREE.Vector3(); key.getWorldPosition(p); SU.uKeyDir.value.copy(p).sub(new THREE.Vector3(0, 1, 3)).normalize(); }
+    if (key) { const p = new THREE.Vector3(); key.getWorldPosition(p); if (KP) p.fromArray(KP); SU.uKeyDir.value.copy(p).sub(new THREE.Vector3(0, 1, 3)).normalize(); }
     // hiệu chỉnh: mặt nhìn thẳng camera ở ngang đầu nhân vật ~ sáng gần đủ (như ảnh mẫu Material Preview)
     const head = new THREE.Vector3(-0.3, 1.05, 3.1), n = (this.cams.UnrollCam ? this.cams.UnrollCam.pos : new THREE.Vector3(-0.28, 1.1, 6.37)).clone().sub(head).normalize();
     let s = SU.uLAmb.value * (0.62 + 0.38 * n.y); for (let j = 0; j < 3; j++) { const d = P[j].clone().sub(head), r2 = Math.max(d.lengthSq(), 0.05); s += Math.max(n.dot(d.normalize()), 0) * (0.2126 * Cc[j].x + 0.7152 * Cc[j].y + 0.0722 * Cc[j].z) / r2; }
     SU.uCapGain.value = (window.__pbGain || 1.6) / Math.max(s, 1e-3);   // ~ mức Shader to RGB của EEVEE dưới Spot 14481 W (mặt chính diện sáng gần trọn)
     // bóng đổ: camera đặt tại đèn chính, nhìn vào nhân vật
-    if (key) { const kp = new THREE.Vector3(); key.getWorldPosition(kp); this._shCam.position.copy(kp); this._shCam.lookAt(-0.3, 0.75, 3.0); this._shCam.updateMatrixWorld(true);
+    if (key) { const kp = new THREE.Vector3(); key.getWorldPosition(kp); if (KP) kp.fromArray(KP); this._shCam.position.copy(kp); this._shCam.lookAt(-0.3, 0.75, 3.0); this._shCam.updateMatrixWorld(true);
       SU.uShMat.value.multiplyMatrices(this._shCam.projectionMatrix, this._shCam.matrixWorldInverse); }
   }
   // AO màn hình (thay cho node Ambient Occlusion của EEVEE): độ sâu + pháp tuyến của nhân vật → che khuất trong bán kính ~0.35 m
@@ -853,6 +875,37 @@ export class Studio {
   // pass phụ (normal cho AO, độ sâu cho bóng): mesh skin DQ phải biến dạng Y HỆT lúc vẽ (DQ + 16 influence + shape key).
   // overrideMaterial chung (MeshNormal / MeshDepth) skin LBS 4 influence → cape / cổ áo lông lệch hình ở pass phụ → bóng tự đổ + AO nát bậc thang.
   _dnUpdate() { deformNormals(); }
+  // motion blur theo tốc độ: camera (dời + zoom) + đầu / tay nhân vật trên màn hình → độ trộn khung trước; đứng yên → 0
+  _motionBlur() {
+    const A = this.anime; if (!A || !A.enabled) return;
+    const pts = [], v = new THREE.Vector3();
+    for (const k of this.who || []) { const c = this.chars[k]; if (!c || !c.root || !c.root.visible) continue;
+      if (c.head) { c.head.getWorldPosition(v); pts.push(v.clone()); }
+      if (!c.hands) { c.hands = []; c.root.traverse(o => { if (o.isBone && /^hand[lr]$|^hand\.[lr]$/.test(o.name)) c.hands.push(o); }); }
+      for (const h of c.hands) { h.getWorldPosition(v); pts.push(v.clone()); } }
+    const cam = this.cam; cam.updateMatrixWorld(); const vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    const scr = pts.map(p => p.clone().applyMatrix4(vp));
+    let sp = 0; const prev = this._mbPrev;
+    if (prev && prev.length === scr.length) for (let i = 0; i < scr.length; i++) sp = Math.max(sp, Math.hypot(scr[i].x - prev[i].x, scr[i].y - prev[i].y));
+    const now = performance.now();
+    if (sp < 1e-6 && prev && prev.length === scr.length && now - (this._mbT || 0) < 70) { /* khung không có bước nhân vật mới: giữ mức cũ */ }
+    else { const dt = Math.max(1 / 240, Math.min(0.1, (now - (this._mbT || now)) / 1000 || 1 / 30)); this._mbT = now; this._mbPrev = scr; this._mbSpeed = sp / dt; }
+    const speed = this._mbSpeed || 0;   // đơn vị màn hình (NDC) / giây
+    const target = Math.min(window.__pbMBMax != null ? window.__pbMBMax : 0.55, Math.max(0, (speed - 0.15) * 0.6));
+    const U = A.uniforms.uMB; U.value += (target - U.value) * (target > U.value ? 0.6 : 0.35);
+    if (U.value < 0.01) U.value = 0; else this._dirty = Math.max(this._dirty, 1);   // vệt còn → vẽ tiếp tới khi tan
+  }
+  // tâm đầu (cho pháp tuyến cầu của mặt): tâm khối mặt lúc bind, gắn theo xương đầu
+  _animeHead() {
+    if (!this._animeFace || !this._animeFace.length) return;
+    if (!this._aHead) { this._aHead = {};
+      for (const [g, who, isFace] of this._animeFace) { if (!isFace || this._aHead[who]) continue; const c = this.chars[who]; if (!c || !c.head) continue;
+        let mesh = null; c.root.traverse(o => { if (!mesh && o.isSkinnedMesh && o.material === g) mesh = o; });
+        if (!mesh) continue; mesh.geometry.computeBoundingBox(); const ctr = mesh.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(mesh.bindMatrix);
+        const hi = mesh.skeleton.bones.indexOf(c.head); if (hi < 0) continue;
+        this._aHead[who] = {bone: c.head, off: ctr.applyMatrix4(mesh.skeleton.boneInverses[hi])}; } }
+    for (const [g, who] of this._animeFace) { const h = this._aHead[who]; if (!h) continue; h.bone.updateWorldMatrix(true, false); g.uniforms.uAHead.value.copy(h.off).applyMatrix4(h.bone.matrixWorld); }
+  }
 
   _auxSwap(kind, generic) {
     const sw = [];
@@ -890,8 +943,10 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
+    const mb = this.anime ? this.anime.uniforms.uMB.value : 0; if (this.anime) { this.anime.uniforms.uMB.value = 0; this.anime.reset(); }
     this._follow(); this.scene.updateMatrixWorld(true); for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } deformNormals(); this._renderShadow(); this._renderAO(this.cam, w, h);
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
+    if (this.anime) { this.anime.uniforms.uMB.value = mb; this.anime.reset(); }
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }
     this._camSig = null; this._dirty = 2;
@@ -975,6 +1030,7 @@ export class Studio {
     if (cur && cur.groups) for (const g of cur.groups) for (const m of g.mouth) { try { F.applyMouthAction(m.c, m.a, Math.max(0, g.act.time - m.o)); } catch (e) {} }
   }
   _follow() {
+    this._animeHead();
     { const c = this.chars.bin; if (this.heartFollow && c && c.root && c.rootDef) this.heartFollow.position.copy(c.root.position).sub(c.rootDef); }
     const G = this.glassFit; if (!G) return;
     // kính đỏ: scale của node (action) quanh tâm kính, trước skin
@@ -1042,6 +1098,7 @@ export class Studio {
     if (this._lastDraw && now - this._lastDraw < 1000 / 62 && !window.__pbAlwaysDraw) { this._dirty = Math.max(this._dirty, 1); if (cdt > 0) this._shDirty = this._dqDirty = true; return; }
     this._lastDraw = now;
     if (this._dirty > 0) this._dirty--;
+    this._motionBlur();
     this._follow();
     this.scene.updateMatrixWorld(true);
     if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } deformNormalsAsync(); }
