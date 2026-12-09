@@ -626,6 +626,7 @@ void main() {
   #ifdef HANA_TINT
   { // rèm toon: độ sáng tấm gốc (nếp, nét cọ, bóng đèn) → ramp 3 vùng của màu chọn; vùng tối ngả màu (không xám đen)
     float t = dot( rc, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( 1e-4, uTint.w );   // ≈ 1 ở vùng trung tính
+    t = 1.0 + ( t - 1.0 ) / ( 1.0 + abs( t - 1.0 ) * 0.9 ) * 0.85;   // nén tương phản: có khối nhưng không gắt, không cháy trắng (rèm không tranh chủ thể)
     float sh = 1.0 - smoothstep( uFabT.x - uFabT.z, uFabT.x + uFabT.z, t ), hi = smoothstep( uFabT.y - uFabT.z, uFabT.y + uFabT.z, t );
     vec3 toon = mix( mix( uTint.rgb, uFabShC, sh ), uFabHiC, hi );
     vec3 c = toon * mix( 1.0, clamp( t, 0.35, 1.9 ), uFabT.w );   // giữ một phần nét vẽ / nếp của tấm gốc
@@ -635,7 +636,8 @@ void main() {
     float aniso = pow( sqrt( max( 0.0, 1.0 - th * th ) ), uFabS.y ) * lam;           // satin / lụa: dải sáng chạy dọc nếp
     aniso = mix( aniso, smoothstep( 0.45, 0.6, aniso ), 0.5 );                         // nửa toon: mép dải sáng gọn
     float velvet = pow( 1.0 - max( 0.0, dot( Nw, V ) ), 2.5 ) * ( 0.4 + 0.6 * lam ); // nhung: viền sáng ở nếp nghiêng
-    c += uFabSheenC * ( uFabS.x * aniso + uFabS.z * velvet ) * ( 1.0 - 0.6 * sh );
+    c += uFabSheenC * ( uFabS.x * aniso + uFabS.z * velvet ) * ( 1.0 - 0.6 * sh ) * 0.6;
+    c = min( c, uTint.rgb * 1.45 + 0.04 );   // trần sáng theo màu vải: không bệt trắng
     if ( uFabS.w > 0.0 ) {   // kim tuyến: hạt nhỏ cố định trên vải, mỗi hạt có mặt phản xạ riêng → lóe khi hướng đúng + nhấp nháy chậm
       vec3 p = vObj * uFabGlitScale, cell = floor( p ), f = fract( p ) - 0.5;
       vec3 r = fHash3( cell ); float on = step( 1.0 - 0.35 * uFabS.w, r.x );

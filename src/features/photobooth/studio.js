@@ -319,7 +319,7 @@ export class Studio {
       this.curtainBase = base;
       if (base && base.material && base.material.uniforms) { const m = base.material; m.defines = {...(m.defines || {}), HANA_TINT: 1}; m.uniforms.uTint = {value: new THREE.Vector4(1, 1, 1, 1)}; m.uniforms.uTintK = {value: 0};
         Object.assign(m.uniforms, {uFabShC: {value: new THREE.Color()}, uFabHiC: {value: new THREE.Color()}, uFabSheenC: {value: new THREE.Color()},
-          uFabT: {value: new THREE.Vector4(0.62, 1.55, 0.14, 0.62)}, uFabS: {value: new THREE.Vector4()}, uFabGlitScale: {value: 160}});
+          uFabT: {value: new THREE.Vector4(0.7, 1.35, 0.2, 0.45)}, uFabS: {value: new THREE.Vector4()}, uFabGlitScale: {value: 160}});
         m.needsUpdate = true; }
       // khung trực giao phóng rèm (ở sau xa) to như chủ thể → nếp rèm phình to, mất chi tiết: thu rèm quanh tâm khung theo độ cận (luôn phủ kín khung)
       this.curtainWrap = new THREE.Group(); this.curtainWrap.matrixAutoUpdate = false; this.scene.add(this.curtainWrap); this.curtainWrap.add(this.curtain); }
@@ -518,8 +518,8 @@ export class Studio {
       U.value.set(t.r, t.g, t.b, lum(bc) * 2.7); base.material.uniforms.uTintK.value = 1;
       // ramp toon: tối = màu chọn đậm hơn, ngả tím-lạnh và bão hoà hơn (không xám); sáng = nhạt ấm
       const M = base.material.uniforms, hsl = {}; t.getHSL(hsl);
-      M.uFabShC.value.setHSL((hsl.h + (hsl.h >= 0.04 && hsl.h < 0.2 ? -0.035 : hsl.h >= 0.2 && hsl.h < 0.78 ? 0.035 : -0.02) + 1) % 1, Math.min(1, hsl.s * 1.15 + 0.06), hsl.l * 0.62);
-      M.uFabHiC.value.copy(t).lerp(new THREE.Color(1, 0.95, 0.86), 0.35).multiplyScalar(1.2);
+      M.uFabShC.value.setHSL((hsl.h + (hsl.h >= 0.04 && hsl.h < 0.2 ? -0.035 : hsl.h >= 0.2 && hsl.h < 0.78 ? 0.035 : -0.02) + 1) % 1, Math.min(1, hsl.s * 1.15 + 0.06), hsl.l * 0.72);
+      M.uFabHiC.value.copy(t).lerp(new THREE.Color(1, 0.95, 0.86), 0.2).multiplyScalar(1.08);
       const F = {...FABRICS[c.fab || 'satin']}; if (c.glit != null) F.glit = c.glit;
       M.uFabSheenC.value.copy(new THREE.Color(1, 0.97, 0.92)).lerp(t, 0.35).multiplyScalar(1.1 * (1 - 0.65 * Math.min(1, lum(t) * 1.4)));
       M.uFabS.value.set(F.sheen, F.aniso, F.velvet, F.glit);
