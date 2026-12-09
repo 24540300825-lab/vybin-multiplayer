@@ -193,6 +193,9 @@ void dqAdd( vec4 ix, vec4 wt, inout vec4 dQ, inout vec4 dD, inout vec4 q0, inout
 }
 vec3 dqRot( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }
 #endif
+#ifdef HANA_DNRM
+attribute vec3 _dnrm;   // pháp tuyến tính lại từ hình ĐÃ biến dạng (shape key + DQ), như Blender (deformNormals)
+#endif
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
 void main() {
   #include <uv_vertex>
@@ -217,6 +220,9 @@ void main() {
     objectNormal = ( bindMatrixInverse * vec4( dqRot( dQ, nW ), 0.0 ) ).xyz; }
   #else
   #include <skinnormal_vertex>
+  #endif
+  #ifdef HANA_DNRM
+  objectNormal = _dnrm;
   #endif
   #include <defaultnormal_vertex>
   #include <begin_vertex>
@@ -726,4 +732,95 @@ export function dqTexture(sk) {
   }
   D.tex.needsUpdate = true;
   return D.tex;
+}
+
+// ---- Pháp tuyến sau biến dạng, như Blender: Blender TÍNH LẠI normal từ lưới đã biến dạng (shape key + Armature),
+// glTF/three chỉ cộng delta normal của shape key rồi xoay theo xương → ở chỗ biến dạng mạnh (cape gập, nhiều xương DQ trộn)
+// normal lệch hẳn, ramp toon cắt thành mảng xám răng cưa. Ở đây: dựng lại vị trí đỉnh y hệt shader (morph + DQ),
+// normal theo góc góc-mặt (như Blender), gộp đỉnh tách seam UV (cùng chỗ, cùng normal gốc) và giữ nguyên cạnh sharp.
+const _dn = []; export const _dnList = _dn;
+export function setupDeformNormals(o, K = 4) {
+  const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, n = P.count;
+  if (!N || !g.attributes.skinIndex) return false;
+  const base = new Float32Array(n * 3), nb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { base[i * 3] = P.getX(i); base[i * 3 + 1] = P.getY(i); base[i * 3 + 2] = P.getZ(i); nb[i * 3] = N.getX(i); nb[i * 3 + 1] = N.getY(i); nb[i * 3 + 2] = N.getZ(i); }
+  const idx = g.index ? g.index.array : Uint32Array.from({length: n}, (_, i) => i);
+  // nhóm hàn: cùng vị trí + normal gốc gần như trùng (seam UV) — normal khác hẳn = cạnh sharp → giữ tách
+  const grp = new Int32Array(n), map = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(base[i * 3] * 1e5) + ',' + Math.round(base[i * 3 + 1] * 1e5) + ',' + Math.round(base[i * 3 + 2] * 1e5);
+    let L = map.get(k); if (!L) map.set(k, L = []);
+    let gi = -1;
+    for (const j of L) if (nb[i * 3] * nb[j * 3] + nb[i * 3 + 1] * nb[j * 3 + 1] + nb[i * 3 + 2] * nb[j * 3 + 2] > 0.95) { gi = grp[j]; break; }
+    grp[i] = gi >= 0 ? gi : i; L.push(i);
+  }
+  const sets = [];
+  for (let s4 = 0; s4 < K; s4++) { const si = g.attributes[s4 ? 'skinIndex' + s4 : 'skinIndex'], sw = g.attributes[s4 ? 'skinWeight' + s4 : 'skinWeight']; if (si && sw) sets.push([si, sw]); }
+  // gói gọn: chỉ giữ influence > 0 (K thực của mesh, thường 4–8 thay vì 16)
+  let KK = 1;
+  for (let i = 0; i < n; i++) { let c = 0; for (const [, sw] of sets) for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0) c++; KK = Math.max(KK, c); }
+  const J = new Uint16Array(n * KK), Wt = new Float32Array(n * KK);
+  for (let i = 0; i < n; i++) { let c = 0; for (const [si, sw] of sets) for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0) { J[i * KK + c] = si.getComponent(i, k); Wt[i * KK + c] = w; c++; } } }
+  const out = new Float32Array(n * 3); out.set(nb);
+  const attr = new THREE.BufferAttribute(out, 3); attr.setUsage(THREE.DynamicDrawUsage); g.setAttribute('_dnrm', attr);
+  const e = {o, n, base, idx, grp, J, Wt, KK, attr, dp: new Float32Array(n * 3), acc: new Float32Array(n * 3), key: ''};
+  _dn.push(e); o.userData.dn = e; return true;
+}
+const _bm = new THREE.Matrix4(), _bmi = new THREE.Matrix4();
+export function deformNormals(force = false) {
+  for (const e of _dn) {
+    const o = e.o; if (!o.visible || !o.parent) continue;
+    let vis = true; for (let p = o; p; p = p.parent) if (!p.visible) { vis = false; break; } if (!vis) continue;
+    const sk = o.skeleton, D = sk && sk.userData && sk.userData.dq; if (!D) continue;
+    const dq = D.data, g = o.geometry, mp = g.morphAttributes.position, inf = o.morphTargetInfluences;
+    const {n, base, J, Wt, KK, dp} = e;
+    // morph
+    dp.set(base);
+    if (mp && inf) for (let t = 0; t < mp.length; t++) { const w = inf[t]; if (!w) continue; const a = mp[t].array; for (let i = 0; i < n * 3; i++) dp[i] += w * a[i]; }
+    // DQ (y hệt shader HANA_DQ)
+    const B = o.bindMatrix.elements;
+    for (let i = 0; i < n; i++) {
+      const x0 = dp[i * 3], y0 = dp[i * 3 + 1], z0 = dp[i * 3 + 2];
+      const bx = B[0] * x0 + B[4] * y0 + B[8] * z0 + B[12], by = B[1] * x0 + B[5] * y0 + B[9] * z0 + B[13], bz = B[2] * x0 + B[6] * y0 + B[10] * z0 + B[14];
+      let qx = 0, qy = 0, qz = 0, qw = 0, dx = 0, dy = 0, dz = 0, dw = 0, tot = 0, ssw = 0, q0x = 0, q0y = 0, q0z = 0, q0w = 0;
+      let s00 = 0, s01 = 0, s02 = 0, s03 = 0, s10 = 0, s11 = 0, s12 = 0, s13 = 0, s20 = 0, s21 = 0, s22 = 0, s23 = 0;
+      for (let k = 0; k < KK; k++) {
+        const w = Wt[i * KK + k]; if (w <= 0) continue;
+        const o2 = J[i * KK + k] * 24;
+        let a = dq[o2], b = dq[o2 + 1], c = dq[o2 + 2], d = dq[o2 + 3], ex = dq[o2 + 4], ey = dq[o2 + 5], ez = dq[o2 + 6], ew = dq[o2 + 7];
+        if (tot === 0) { q0x = a; q0y = b; q0z = c; q0w = d; } else if (q0x * a + q0y * b + q0z * c + q0w * d < 0) { a = -a; b = -b; c = -c; d = -d; ex = -ex; ey = -ey; ez = -ez; ew = -ew; }
+        qx += w * a; qy += w * b; qz += w * c; qw += w * d; dx += w * ex; dy += w * ey; dz += w * ez; dw += w * ew; tot += w;
+        if (dq[o2 + 20] > 0.5) { ssw += w; s00 += w * dq[o2 + 8]; s01 += w * dq[o2 + 9]; s02 += w * dq[o2 + 10]; s03 += w * dq[o2 + 11]; s10 += w * dq[o2 + 12]; s11 += w * dq[o2 + 13]; s12 += w * dq[o2 + 14]; s13 += w * dq[o2 + 15]; s20 += w * dq[o2 + 16]; s21 += w * dq[o2 + 17]; s22 += w * dq[o2 + 18]; s23 += w * dq[o2 + 19]; }
+      }
+      let px = bx, py = by, pz = bz;
+      if (ssw > 0 && tot > 0) { const a = tot - ssw, it = 1 / tot; s00 += a; s11 += a; s22 += a;
+        px = (s00 * bx + s01 * by + s02 * bz + s03) * it; py = (s10 * bx + s11 * by + s12 * bz + s13) * it; pz = (s20 * bx + s21 * by + s22 * bz + s23) * it; }
+      const ln = Math.max(Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw), 1e-8); qx /= ln; qy /= ln; qz /= ln; qw /= ln; dx /= ln; dy /= ln; dz /= ln; dw /= ln;
+      // v + 2 q×(q×v + w v)
+      let cx = qy * pz - qz * py + qw * px, cy = qz * px - qx * pz + qw * py, cz = qx * py - qy * px + qw * pz;
+      let rx = px + 2 * (qy * cz - qz * cy), ry = py + 2 * (qz * cx - qx * cz), rz = pz + 2 * (qx * cy - qy * cx);
+      rx += 2 * (qw * dx - dw * qx + (qy * dz - qz * dy)); ry += 2 * (qw * dy - dw * qy + (qz * dx - qx * dz)); rz += 2 * (qw * dz - dw * qz + (qx * dy - qy * dx));
+      dp[i * 3] = rx; dp[i * 3 + 1] = ry; dp[i * 3 + 2] = rz;
+    }
+    // normal theo góc ở góc mặt (Blender), cộng dồn vào nhóm hàn
+    const acc = e.acc; acc.fill(0); const idx = e.idx, grp = e.grp;
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      const ax = dp[a * 3], ay = dp[a * 3 + 1], az = dp[a * 3 + 2], bx = dp[b * 3], by = dp[b * 3 + 1], bz = dp[b * 3 + 2], cx = dp[c * 3], cy = dp[c * 3 + 1], cz = dp[c * 3 + 2];
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, wx = cx - bx, wy = cy - by, wz = cz - bz;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz); if (nl < 1e-14) continue; nx /= nl; ny /= nl; nz /= nl;
+      const lu = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1, lv = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1, lw = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1;
+      const A = Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy + uz * vz) / (lu * lv))));
+      const Bq = Math.acos(Math.max(-1, Math.min(1, (-ux * wx - uy * wy - uz * wz) / (lu * lw))));
+      const C = Math.max(0, Math.PI - A - Bq);
+      let v = grp[a] * 3; acc[v] += nx * A; acc[v + 1] += ny * A; acc[v + 2] += nz * A; v = grp[b] * 3; acc[v] += nx * Bq; acc[v + 1] += ny * Bq; acc[v + 2] += nz * Bq; v = grp[c] * 3; acc[v] += nx * C; acc[v + 1] += ny * C; acc[v + 2] += nz * C;
+    }
+    _bmi.copy(o.bindMatrixInverse); const M = _bmi.elements, out = e.attr.array;
+    for (let i = 0; i < n; i++) {
+      const gi = grp[i]; let x = acc[gi * 3], y = acc[gi * 3 + 1], z = acc[gi * 3 + 2];
+      let ox = M[0] * x + M[4] * y + M[8] * z, oy = M[1] * x + M[5] * y + M[9] * z, oz = M[2] * x + M[6] * y + M[10] * z;
+      const l = Math.sqrt(ox * ox + oy * oy + oz * oz); if (l < 1e-12) continue; out[i * 3] = ox / l; out[i * 3 + 1] = oy / l; out[i * 3 + 2] = oz / l;
+    }
+    e.attr.needsUpdate = true;
+  }
 }

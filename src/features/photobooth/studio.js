@@ -12,7 +12,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs} from './hana-char.js';
+import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals} from './hana-char.js';
 import {LITE} from './hana-lite.js';
 import {LazyRigThree} from './lazyrig-three.js';
 import {BL_MATS} from './npr-graphs.js';
@@ -327,6 +327,10 @@ export class Studio {
       let sk = skByKey.get(key); if (!sk) { sk = o.skeleton; skByKey.set(key, sk); this.dqSk.add(sk); sk.userData = sk.userData || {}; sk.userData.owner = ownerOf(o); }
       const m = o.material; m.defines = {...(m.defines || {}), HANA_DQ: 1, HANA_SKIN_K: 4}; m.uniforms.uDQTex = {value: dqTexture(sk)}; m.needsUpdate = true;
     });
+    // normal tính lại từ hình đã biến dạng (như Blender) cho mesh DQ (trừ tóc nhiều đỉnh: card tóc gần như cứng, xoay normal theo xương là đủ) — vật liệu dùng chung: chỉ bật khi MỌI mesh dùng nó đều dựng được
+    { const byMat = new Map(); root.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) { const L = byMat.get(o.material) || []; L.push(o); byMat.set(o.material, L); } });
+      for (const [m, L] of byMat) { if (!m.defines || !m.defines.HANA_DQ || /[?&]pbnodn/.test(location.search)) continue;
+        if (L.every(o => o.isSkinnedMesh && o.geometry.attributes.skinIndex3 && o.geometry.attributes.normal && o.geometry.attributes.position.count <= 12000) && L.every(o => setupDeformNormals(o))) { m.defines = {...m.defines, HANA_DNRM: 1}; m.needsUpdate = true; } } }
     this._shRT = new THREE.WebGLRenderTarget(2048, 2048, {depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType)});
     this._shCam = new THREE.PerspectiveCamera(18, 1, 2, 20);
     this._depthMat = new THREE.MeshDepthMaterial({side: THREE.DoubleSide});
@@ -847,6 +851,8 @@ export class Studio {
   }
   // pass phụ (normal cho AO, độ sâu cho bóng): mesh skin DQ phải biến dạng Y HỆT lúc vẽ (DQ + 16 influence + shape key).
   // overrideMaterial chung (MeshNormal / MeshDepth) skin LBS 4 influence → cape / cổ áo lông lệch hình ở pass phụ → bóng tự đổ + AO nát bậc thang.
+  _dnUpdate() { deformNormals(); }
+
   _auxSwap(kind, generic) {
     const sw = [];
     this.scene.traverse(o => {
@@ -1037,7 +1043,7 @@ export class Studio {
     if (this._dirty > 0) this._dirty--;
     this._follow();
     this.scene.updateMatrixWorld(true);
-    if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } }
+    if (cdt > 0 || !this._dqInit || this._dqDirty) { this._dqInit = true; this._dqDirty = false; for (const sk of this.dqSk) { const ow = sk.userData.owner; if (ow && !ow.visible) continue; sk.update(); dqTexture(sk); } deformNormals(); }
     if (this._shDirty) { this._shDirty = false; this._renderShadow(); }
     this._renderAO();
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.cam);
