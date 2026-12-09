@@ -94,7 +94,12 @@ uniform vec3 uGLift, uGGamma, uGGain; uniform float uGSat;
 // grade kiểu lift / gamma / gain (trên giá trị hiển thị) + bão hoà — khớp nhân vật với nền của từng map
 vec3 hGrade( vec3 lin ) {
   vec3 c = pow( max( lin, 0.0 ), vec3( 1.0 / 2.2 ) );
-  c = c * uGGain + uGLift * ( 1.0 - c );
+  // màu môi trường chủ yếu ở midtone; highlight / shadow chỉ ám nhẹ (không đục vàng highlight, không đục sữa vùng tối);
+  // giữ nguyên độ sáng (chia theo luma của màu gain) → không làm tối / bẩn màu
+  float lv = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float mid = smoothstep( 0.0, 0.35, lv ) * ( 1.0 - smoothstep( 0.62, 0.95, lv ) );
+  vec3 g = mix( vec3( 1.0 ), uGGain, mix( 0.2, 1.0, mid ) ); g /= max( 1e-3, dot( g, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+  c = c * g + uGLift * ( 1.0 - c ) * 0.3;
   c = pow( max( c, 0.0 ), 1.0 / max( uGGamma, vec3( 0.05 ) ) );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); c = mix( vec3( l ), c, uGSat );
   return pow( max( c, 0.0 ), vec3( 2.2 ) );

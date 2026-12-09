@@ -374,7 +374,7 @@ export class Studio {
     this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4, stencilBuffer: true}));
     this.renderPass = new RenderPass(this.scene, this.cam);
     this.composer.addPass(this.renderPass);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.2, 0.85, 0.72);   // bloom mềm rộng, rất nhẹ (kiểu anime)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.1, 0.55, 0.9);   // bloom rất nhẹ, chỉ highlight (anime không chói)
     this.composer.addPass(this.bloom);
     this.anime = new AnimePass(); if (/[?&]pbnopost/.test(location.search)) this.anime.enabled = false;
     this.composer.addPass(this.anime);
@@ -497,10 +497,12 @@ export class Studio {
 
   // ------------------------------------------------------------------ nền
   setMode(mode, {map = 'woodland', curtain = CURTAINS[0].id} = {}) {
+    if (this.mode && this.mode !== mode) this.pulse(1, 520);
     this.mode = mode;
     const pb = mode === 'photobooth';
     this.keyPos = [-2.4, 2.6, 6.2];
-    if (this.anime) { const U = this.anime.uniforms; U.uLeak.value = pb ? 0.16 : 0.08; U.uRamp.value = 1; if (pb) U.uFx.value = 1; }   // đèn chính chéo trên-trái 3/4 (khối mặt kiểu anime) thay Spot chính diện
+    if (this.anime) { const U = this.anime.uniforms; U.uLeak.value = pb ? 0.12 : 0.08; U.uRamp.value = 1; if (pb) U.uFx.value = 1;
+      else { const f = (MAPS[map] || MAPS.woodland).fill.col, L = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; const k = 0.5; U.uMidT.value.set(1 + (Math.min(2, f[0] / L) - 1) * k, 1 + (Math.min(2, f[1] / L) - 1) * k, 1 + (Math.min(2, f[2] / L) - 1) * k); } }   // đèn chính chéo trên-trái 3/4 (khối mặt kiểu anime) thay Spot chính diện
     this.curtain.visible = pb;
     if (pb) { for (const l of this.layers) { l.node.visible = false; this._pauseLayer(l); } this.bgTop = null; this.setCurtain(curtain); }
     this._applyLights(pb ? {pos: [1.6, 1.3, 4.4], col: [1.0, 0.85, 0.7], k: 0.3} : MAPS[map].fill);
@@ -512,6 +514,7 @@ export class Studio {
   }
   setCurtain(id) {
     const c = CURTAINS.find(x => x.id === id) || CURTAINS[0];
+    if (this.curtainId && this.curtainId !== c.id && this.mode === 'photobooth') this.pulse(0.7);
     const base = this.curtainBase, U = base && base.material && base.material.uniforms && base.material.uniforms.uTint;
     if (U) {
       for (const o of Object.values(this.curtainVariants)) o.visible = o === base;
@@ -533,6 +536,7 @@ export class Studio {
       M.uFabStarC.value.set(c.starCol || '#e8e8ee');
       if (window.__pbFab) Object.assign(M.uFabS.value, window.__pbFab);
       this.glitter = F.glit > 0;
+      if (this.anime) { const e = this.anime.uniforms.uMidT.value, L = Math.max(1e-3, lum(t)), k = 0.35; e.set(1 + (Math.min(2, t.r / L) - 1) * k, 1 + (Math.min(2, t.g / L) - 1) * k, 1 + (Math.min(2, t.b / L) - 1) * k); }   // midtone ngả theo màu rèm
     } else for (const [k, o] of Object.entries(this.curtainVariants)) o.visible = k === c.id;   // bật ngay, không animation
     this.curtainId = c.id; this._dirty = 2;
   }
@@ -702,6 +706,7 @@ export class Studio {
   }
   // pose: A → neutral (frame đầu của clip pose) → B; kênh clip mới không có thì tan về tư thế gốc
   pose(kind, n, {fast = false} = {}) {
+    this.pulse(0.35, 360);   // đổi dáng: loé + nhoè rất nhẹ
     const g = this._grp(POSE_KEY(kind, n)); if (!g) return false;
     const next = [g.act];
     const prev = this.anim.cur ? this.anim.cur.acts : [], prevGroups0 = this.anim.cur ? this.anim.cur.groups : [];
@@ -905,6 +910,14 @@ export class Studio {
   // pass phụ (normal cho AO, độ sâu cho bóng): mesh skin DQ phải biến dạng Y HỆT lúc vẽ (DQ + 16 influence + shape key).
   // overrideMaterial chung (MeshNormal / MeshDepth) skin LBS 4 influence → cape / cổ áo lông lệch hình ở pass phụ → bóng tự đổ + AO nát bậc thang.
   _dnUpdate() { deformNormals(); }
+  // nhịp chuyển cảnh: nhoè toả tâm + loé sáng nhẹ, lên nhanh xuống chậm (đổi chế độ / rèm / dáng)
+  pulse(k = 1, D = 420) {
+    const U = this.anime && this.anime.uniforms.uTr; if (!U || window.__pbNoPulse) return;
+    const t0 = performance.now(); this._pulseId = (this._pulseId || 0) + 1; const id = this._pulseId;
+    const f = () => { if (id !== this._pulseId) return; const x = Math.min(1, (performance.now() - t0) / D);
+      U.value = k * (x < 0.25 ? x / 0.25 : Math.pow(1 - (x - 0.25) / 0.75, 2)); this._dirty = Math.max(this._dirty, 1); if (x < 1) requestAnimationFrame(f); else U.value = 0; };
+    requestAnimationFrame(f);
+  }
   _fxIn(D = 700) {
     const U = this.anime && this.anime.uniforms.uFx; if (!U || U.value >= 1) return;
     const v0 = U.value, t0 = performance.now();
@@ -972,9 +985,10 @@ export class Studio {
     const pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2());
     R.setPixelRatio(1); R.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(1); this.composer.setSize(w, h); }
     this._applyCam(w, h, 1, SHOT_ASPECT);
-    if (this.anime) this.anime.uniforms.uMBOn.value = 0;   // ảnh chụp: không blur
+    const trv = this.anime ? this.anime.uniforms.uTr.value : 0; if (this.anime) { this.anime.uniforms.uMBOn.value = 0; this.anime.uniforms.uTr.value = 0; }   // ảnh chụp: không blur / loé
     this._follow(); this.scene.updateMatrixWorld(true); for (const sk of this.dqSk) { sk.update(); dqTexture(sk); } deformNormals(); this._renderShadow(); this._renderAO(this.cam, w, h);
     if (this.composer) this.composer.render(); else R.render(this.scene, this.cam);
+    if (this.anime) this.anime.uniforms.uTr.value = trv;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
     R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(sz.x, sz.y); }
     this._camSig = null; this._dirty = 2;
