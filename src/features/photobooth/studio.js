@@ -835,16 +835,34 @@ export class Studio {
     }
     const hide = this._bgNodes(), vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
-    const ov = this.scene.overrideMaterial; this.scene.overrideMaterial = this._nMat;
+    const back = this._auxSwap('n', this._nMat);
     const bg = R.getClearColor(new THREE.Color()), ba = R.getClearAlpha(); R.setClearColor(0x8080ff, 1);
     R.setRenderTarget(this._aoN); R.clear(); R.render(this.scene, cam);
-    this.scene.overrideMaterial = ov; hide.forEach((o, i) => { o.visible = vis[i]; }); R.setClearColor(bg, ba);
+    back(); hide.forEach((o, i) => { o.visible = vis[i]; }); R.setClearColor(bg, ba);
     const u = this._aoMat.uniforms; u.tN.value = this._aoN.texture; u.tD.value = this._aoN.depthTexture; u.uP.value.copy(cam.projectionMatrix); u.uPi.value.copy(cam.projectionMatrixInverse);
     R.setRenderTarget(this._aoT); R.render(this._aoScene, this._aoCam);
     this._aoQuad.material = this._blurMat; const bu = this._blurMat.uniforms; bu.tA.value = this._aoT.texture; bu.tD.value = this._aoN.depthTexture; bu.uTx.value.set(1 / W, 1 / H);
     R.setRenderTarget(this._aoB); R.render(this._aoScene, this._aoCam); R.setRenderTarget(null); this._aoQuad.material = this._aoMat;
     SU.uAOTex.value = this._aoB.texture; SU.uAOOn.value = this.aoOn ? 1 : 0; SU.uRes.value.set(w || sz.x, h || sz.y);
   }
+  // pass phụ (normal cho AO, độ sâu cho bóng): mesh skin DQ phải biến dạng Y HỆT lúc vẽ (DQ + 16 influence + shape key).
+  // overrideMaterial chung (MeshNormal / MeshDepth) skin LBS 4 influence → cape / cổ áo lông lệch hình ở pass phụ → bóng tự đổ + AO nát bậc thang.
+  _auxSwap(kind, generic) {
+    const sw = [];
+    this.scene.traverse(o => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      const m = o.material; let a = generic;
+      if (m.defines && m.defines.HANA_DQ) {
+        const k = 'aux_' + kind; a = m.userData[k];
+        if (!a) a = m.userData[k] = new THREE.ShaderMaterial({name: m.name + '_' + kind, uniforms: m.uniforms, vertexShader: m.vertexShader, defines: {...m.defines}, side: THREE.DoubleSide,
+          fragmentShader: kind === 'n' ? 'varying vec3 vWN;\nvoid main(){ vec3 n = normalize( ( viewMatrix * vec4( vWN, 0.0 ) ).xyz ); if ( !gl_FrontFacing ) n = -n; gl_FragColor = vec4( n * 0.5 + 0.5, 1.0 ); }'
+            : 'void main(){ gl_FragColor = vec4( 1.0 ); }'});
+      }
+      sw.push(o, m); o.material = a;
+    });
+    return () => { for (let i = 0; i < sw.length; i += 2) sw[i].material = sw[i + 1]; };
+  }
+
   _renderShadow() {
     const R = this.renderer, hide = this._bgNodes(), vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
@@ -853,9 +871,9 @@ export class Studio {
       if (!bb.isEmpty()) { const sp = bb.getBoundingSphere(new THREE.Sphere()), c = this._shCam, d = c.position.distanceTo(sp.center);
         c.lookAt(sp.center); c.fov = THREE.MathUtils.radToDeg(2 * Math.asin(Math.min(0.99, sp.radius * 1.08 / d))); c.near = Math.max(0.1, d - sp.radius * 1.5); c.far = d + sp.radius * 1.5; c.updateProjectionMatrix(); } }
     this._shCam.updateMatrixWorld(true); SU.uShMat.value.multiplyMatrices(this._shCam.projectionMatrix, this._shCam.matrixWorldInverse);
-    const ov = this.scene.overrideMaterial; this.scene.overrideMaterial = this._depthMat;
+    const back = this._auxSwap('d', this._depthMat);
     R.setRenderTarget(this._shRT); R.clear(); R.render(this.scene, this._shCam); R.setRenderTarget(null);
-    this.scene.overrideMaterial = ov; hide.forEach((o, i) => { o.visible = vis[i]; });
+    back(); hide.forEach((o, i) => { o.visible = vis[i]; });
     SU.uShMap.value = this._shRT.depthTexture; SU.uShOn.value = 1;
   }
 
