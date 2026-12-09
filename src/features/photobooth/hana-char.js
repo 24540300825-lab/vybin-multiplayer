@@ -571,6 +571,10 @@ ${LIGHT}
 uniform mat4 uModel; uniform float uObjRand, uNoGrade; uniform sampler2D uAOTex; uniform float uAOOn; uniform vec2 uRes;
 #ifdef HANA_TINT
 uniform vec4 uTint; uniform float uTintK;   // rgb = màu đích (tuyến tính), w = độ sáng màu tấm gốc
+// rèm toon: 3 vùng (tối / trung / sáng) + bóng vải (satin / lụa: dải sáng dọc nếp, nhung: viền sáng) + kim tuyến lấp lánh
+uniform vec3 uFabShC, uFabHiC, uFabSheenC; uniform vec4 uFabT, uFabS; uniform float uFabGlitScale;
+float fHash( vec3 p ) { p = fract( p * vec3( 443.897, 441.423, 437.195 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }
+vec3 fHash3( vec3 p ) { return vec3( fHash( p ), fHash( p + 17.3 ), fHash( p + 41.7 ) ); }
 #endif
 // Ambient Occlusion node của EEVEE ≈ AO màn hình (studio tính trước mỗi khung hình)
 float bAO() { return uAOOn > 0.5 ? texture( uAOTex, gl_FragCoord.xy / uRes ).r : 1.0; }
@@ -620,9 +624,27 @@ void main() {
   }
   #endif
   #ifdef HANA_TINT
-  { // đổi màu rèm: giữ nguyên độ sáng từng điểm của tấm gốc (nếp, nét cọ, bóng) → thay sắc độ bằng màu chọn (như chuyển hue, màu đúng ô màu)
-    float L = dot( rc, vec3( 0.2126, 0.7152, 0.0722 ) );
-    rc = mix( rc, uTint.rgb * ( L / max( 1e-4, uTint.w ) ), uTintK );
+  { // rèm toon: độ sáng tấm gốc (nếp, nét cọ, bóng đèn) → ramp 3 vùng của màu chọn; vùng tối ngả màu (không xám đen)
+    float t = dot( rc, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( 1e-4, uTint.w );   // ≈ 1 ở vùng trung tính
+    float sh = 1.0 - smoothstep( uFabT.x - uFabT.z, uFabT.x + uFabT.z, t ), hi = smoothstep( uFabT.y - uFabT.z, uFabT.y + uFabT.z, t );
+    vec3 toon = mix( mix( uTint.rgb, uFabShC, sh ), uFabHiC, hi );
+    vec3 c = toon * mix( 1.0, clamp( t, 0.35, 1.9 ), uFabT.w );   // giữ một phần nét vẽ / nếp của tấm gốc
+    vec3 V = normalize( cameraPosition - vWP ), Lk = normalize( uKeyDir );
+    vec3 Tv = normalize( vec3( 0.0, 1.0, 0.0 ) - Nw * Nw.y + 1e-5 ), H = normalize( Lk + V );
+    float th = dot( Tv, H ), lam = smoothstep( -0.1, 0.4, dot( Nw, Lk ) );
+    float aniso = pow( sqrt( max( 0.0, 1.0 - th * th ) ), uFabS.y ) * lam;           // satin / lụa: dải sáng chạy dọc nếp
+    aniso = mix( aniso, smoothstep( 0.45, 0.6, aniso ), 0.5 );                         // nửa toon: mép dải sáng gọn
+    float velvet = pow( 1.0 - max( 0.0, dot( Nw, V ) ), 2.5 ) * ( 0.4 + 0.6 * lam ); // nhung: viền sáng ở nếp nghiêng
+    c += uFabSheenC * ( uFabS.x * aniso + uFabS.z * velvet ) * ( 1.0 - 0.6 * sh );
+    if ( uFabS.w > 0.0 ) {   // kim tuyến: hạt nhỏ cố định trên vải, mỗi hạt có mặt phản xạ riêng → lóe khi hướng đúng + nhấp nháy chậm
+      vec3 p = vObj * uFabGlitScale, cell = floor( p ), f = fract( p ) - 0.5;
+      vec3 r = fHash3( cell ); float on = step( 1.0 - 0.35 * uFabS.w, r.x );
+      vec3 fn = normalize( Nw + ( fHash3( cell + 3.1 ) - 0.5 ) * 1.4 );
+      float flash = pow( max( 0.0, dot( fn, H ) ), 40.0 ) + 0.35 * pow( max( 0.0, sin( uTime * ( 1.5 + 2.5 * r.y ) + r.z * 6.283 ) ), 12.0 );
+      float d = length( f - ( fHash3( cell + 7.7 ) - 0.5 ) * 0.5 );
+      c += vec3( 1.0, 0.97, 0.9 ) * on * flash * smoothstep( 0.22, 0.0, d ) * 2.2 * uFabS.w;
+    }
+    rc = mix( rc, c, uTintK );
   }
   #endif
   gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
