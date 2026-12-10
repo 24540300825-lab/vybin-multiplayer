@@ -28,18 +28,23 @@ Object.assign(OU, {
 // thang giá trị: đèn KEY của studio cho capture ≈ 3.4 (độ sáng) ở mặt nhân vật, đèn phụ ≈ 1.6 → nắng trưa / trời quy về cùng thang
 export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};
 
-export async function setupHanaChar(root, renderer, {assets = 'assets/', weights = 'char-vy_weights', url = u => u} = {}) {
+// who: 'VY' (char-vy.glb, rig.003) | 'BIN' (char-bin.glb, rig.004 — từ Bin_Personal_FULL, tách hẳn với Bin photobooth)
+export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'assets/', weights = null, url = u => u} = {}) {
+  const BIN = who === 'BIN';
+  weights = weights || (BIN ? 'char-bin_weights' : 'char-vy_weights');
+  const LITE_C = BIN ? (await import('./features/photobooth/hana-lite-bin.js')).LITE : LITE_VY, LZ = assets + (BIN ? 'bin/' : 'vy/');
   if (!OU.uNoise3D.value) makeNoise3D(renderer, OU);
   dequantMorphs(root);
   const T = new THREE.TextureLoader(), texCache = {};
   const getTex = f => (texCache[f] ||= new Promise(res => T.load(url(PB + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
   const getBk = f => (texCache['bk:' + f] ||= new Promise(res => T.load(url(assets + 'lite/' + f), t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
   const [lzData, lzCtrl, lzDrv, skW, skB] = await Promise.all([
-    getJSON(url(assets + 'vy/LazyRig_Data.json')), getJSON(url(assets + 'vy/LazyRig_Controls.json')), getJSON(url(assets + 'vy/LazyRig_ShapeDrivers.json')),
+    getJSON(url(LZ + 'LazyRig_Data.json')), getJSON(url(LZ + 'LazyRig_Controls.json')), getJSON(url(LZ + 'LazyRig_ShapeDrivers.json')),
     getJSON(url(assets + weights + '.json')).catch(() => null), fetch(url(assets + weights + '.bin')).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]);
   // helper của rig (custom shape, widget LazyRig, mặt FaceBoard…): không render
   const isHelper = o => o.userData.sourceHiddenInRender || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET' || /^cs_/.test(src(o));
-  root.traverse(o => { if (!o.isMesh) return; const h = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (h && isHelper(h))) o.visible = false; });
+  root.traverse(o => { if (o.isLine || o.isPoints) { o.visible = false; return; }   // cạnh rời / khung LazyRig: Blender không render
+    if (!o.isMesh) return; const h = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (h && isHelper(h))) o.visible = false; });
   // ---- vật liệu graph HANA (bản nướng, ánh sáng ngoài map)
   const jobs = [];
   root.traverse(o => {
@@ -48,7 +53,7 @@ export async function setupHanaChar(root, renderer, {assets = 'assets/', weights
     let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn]; if (!def || /^FX_/.test(bn)) return;
     if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }
     // HANA "lite": phần tĩnh của graph đã nướng ra texture (tools/hana-bake), phần ánh sáng / rim / gloss chạy y nguyên
-    const L = LITE_VY[bn], lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length);
+    const L = LITE_C[bn], lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length);
     jobs.push(Promise.all([Promise.all(def.images.map(([, img]) => (IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null])))),
       lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
       const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
@@ -86,7 +91,7 @@ export async function setupHanaChar(root, renderer, {assets = 'assets/', weights
   // ---- mặt LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard, atlas + pin miệng, lông mày)
   root.updateMatrixWorld(true);
   const face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
-  const part = face.parts.VY;
+  const part = face.parts[who];
   // chớp mắt / nhắm mắt của game → thanh Blink của FaceBoard (đúng như kéo trong Blender: mi, mi dưới, lông mi, mắt cùng chạy)
   const eye = {cur: 0, from: 0, to: 0, t: 1, dur: 0.1, blink: 0};
   const eyes = {
@@ -95,16 +100,16 @@ export async function setupHanaChar(root, renderer, {assets = 'assets/', weights
     blink(sp = 1) { if (eye.to > 0.5) return; eye.blink = 0.001; eye.bdur = 0.3 / sp; },
   };
   // miệng: API kiểu LazyMouth cũ (setExpression theo ô atlas, loop nhép nói) — ô atlas đặt qua runtime LazyRig
-  const mouth = part ? new FaceMouth(face, 'VY', part.atlas) : null;
+  const mouth = part ? new FaceMouth(face, who, part.atlas) : null;
   return {
-    face, mouth, eyes, dqSk,
+    face, mouth, eyes, dqSk, who,
     // gọi SAU mixer.update (clip ACT có key thanh FaceBoard) và TRƯỚC khi vẽ
     update(dt) {
       if (part) {
         if (eye.t < 1) { eye.t = Math.min(1, eye.t + dt / eye.dur); const k = eye.t * eye.t * (3 - 2 * eye.t); eye.cur = eye.from + (eye.to - eye.from) * k; }
         let v = eye.cur;
         if (eye.blink > 0) { eye.blink += dt; const u = eye.blink / eye.bdur; if (u >= 1) eye.blink = 0; else v = Math.max(v, Math.sin(Math.PI * u)); }
-        face.setBlink('VY', v);
+        face.setBlink(who, v);
         face.update();
       }
       for (const sk of dqSk) { sk.update(); dqTexture(sk); }

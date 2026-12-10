@@ -627,13 +627,16 @@ ${HANA_COLOR}
   }
   const char=chrG.scene;
   // Vy từ handoff Vy_Personal_FULL (rig.003): vật liệu graph HANA + skin DQ + mặt LazyRig như photobooth (src/char-hana.js), dựng bất đồng bộ — ẩn tới khi xong
-  const HANA=DEF.id==='vy'&&(()=>{let f=false;char.traverse(o=>{if(o.userData&&o.userData.sourceName==='rig.003')f=true});return f})();
+  // Bin từ handoff Bin_Personal_FULL (rig.004) — cùng đường HANA; Bin photobooth là file riêng (studio_chars.glb)
+  const HANA_RIG=DEF.id==='vy'?'rig.003':DEF.id==='bin'?'rig.004':null;
+  const HANA=!!HANA_RIG&&(()=>{let f=false;char.traverse(o=>{if(o.userData&&o.userData.sourceName===HANA_RIG)f=true});return f})();
   let hana=null;
   if(HANA){
     // file mới: không có REST / ngủ lặp → đứng = STANDING_IDLE, ngủ = giữ khung cuối của leo lên giường; 2 clip nhảy của Vy (đặt nhầm tên ACT_BIN_*, đã đổi lúc build)
-    K={...K,REST:'ACT_NEUTRAL',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
+    if(DEF.id==='vy')K={...K,REST:'ACT_NEUTRAL',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
+    else K={...K,REST:'ACT_BIN_NEUTRAL',IDLE:'ACT_BIN_NEUTRAL'};   // Bin: chưa có idle → đứng dáng NEUTRAL của file (không nhịp idle ngẫu nhiên)
     char.visible=false;
-    setupHanaChar(char,renderer).then(h=>{hana=h;
+    setupHanaChar(char,renderer,{who:DEF.id==='bin'?'BIN':'VY'}).then(h=>{hana=h;
       if(h.mouth){mouth=h.mouth;MZ.rest=h.mouth.meta.rest??0;MZ.talk=h.mouth.loops&&h.mouth.loops[0]?h.mouth.loops[0].name:null;MZ.n=h.mouth.cells.length}
       char.visible=true}).catch(e=>{console.warn('[hana char]',e);char.visible=true});
   }
@@ -694,7 +697,10 @@ ${HANA_COLOR}
     else if(n.startsWith(DEF.eye.open))eye.OPEN.push(mixer.clipAction(c));
     else if(n.startsWith(DEF.eye.blink))eye.BLINK.push(mixer.clipAction(c));
     else if(n.startsWith('ACT_')&&!n.includes('__'))acts[n]=mixer.clipAction(c);});
-  if(HANA){   // dáng đứng trung tính (theo file): khung cuối của ACT_OFFCHAIR_R — cũng là khung đầu của leo ghế / leo giường → mọi lúc đứng yên về dáng này
+  if(HANA&&DEF.id==='bin'){   // NEUTRAL của Bin là clip 1 khung (thời lượng 0) → clip giữ dáng 0.5s cho mixer lặp ổn định
+    const a=acts[K.REST];if(a&&a.getClip().duration<0.05){const c=a.getClip();const tr=c.tracks.map(t=>new t.constructor(t.name,[0],Array.from(t.createInterpolant().evaluate(0))));
+      acts[K.REST]=mixer.clipAction(new THREE.AnimationClip(K.REST,0.5,tr))}}
+  if(HANA&&DEF.id==='vy'){   // dáng đứng trung tính (theo file): khung cuối của ACT_OFFCHAIR_R — cũng là khung đầu của leo ghế / leo giường → mọi lúc đứng yên về dáng này
     const a=acts['ACT_OFFCHAIR_R'];if(a&&!acts['ACT_NEUTRAL']){const c=a.getClip();const tr=c.tracks.map(t=>{const v=t.createInterpolant().evaluate(c.duration);return new t.constructor(t.name,[0],Array.from(v))});
       acts['ACT_NEUTRAL']=mixer.clipAction(new THREE.AnimationClip('ACT_NEUTRAL',0.5,tr))}}
   if(HANA){   // ngủ: giữ khung cuối của clip leo lên giường (file không có clip thở khi ngủ)
@@ -741,7 +747,7 @@ ${HANA_COLOR}
   // ===== MIỆNG (LazyRig): biểu cảm tự động theo ngữ cảnh — người chơi không điều khiển =====
   // Ô atlas (giống nhau ở 2 file, 15 ô đầu): 0 cười hở răng · 1 cười mím · 2 nhếch mép · 3 nhe răng · 4 buồn · 5 há "ồ" · 6 khóc · 7 cười lớn
   // 8 chu môi · 9 lè lưỡi · 10 gầm · 11 méo · 12 ngáp · 13 nhăn · 14 mèo "w". Bin có thêm khung nhép nói (vòng lặp đầu tiên trong file).
-  let mouth=null;try{mouth=new LazyMouth(char)}catch(e){console.warn('[mouth]',e.message)}
+  let mouth=null;if(!HANA)try{mouth=new LazyMouth(char)}catch(e){console.warn('[mouth]',e.message)}
   const MZ={rest:mouth?(mouth.meta.rest??0):0,talk:mouth&&mouth.loops&&mouth.loops[0]?mouth.loops[0].name:null,n:mouth?mouth.cells.length:0,burst:null,next:4+Math.random()*6,talking:false,prevMode:'free',prevBusy:null};
   const mzOk=i=>i>=0&&i<MZ.n;
   function mouthSay(seq){if(!mouth)return;MZ.burst={seq:seq.filter(s=>mzOk(s[0])),i:0,t:0}}
@@ -1031,7 +1037,7 @@ ${HANA_COLOR}
     if(hana){   // HANA: đặt EyeTarget của LazyRig (giới hạn khung mắt của file), runtime LazyRig xoay mắt
       gaze.next-=dt;if(gaze.next<=0)pickGaze();gaze.cur.lerp(gaze.tgt,1-Math.exp(-dt*(gaze.fast?CFG.eyeSpeed:7)));
       const jx=Math.sin(clock*9.1)*0.004+Math.sin(clock*3.7)*0.003,jy=Math.sin(clock*7.7+1)*0.003;
-      hana.face.setEyeTarget('VY',clamp(gaze.cur.x+jx,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(gaze.cur.y+jy,-CFG.eyeBoxY,CFG.eyeBoxY));return}
+      hana.face.setEyeTarget(hana.who,clamp(gaze.cur.x+jx,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(gaze.cur.y+jy,-CFG.eyeBoxY,CFG.eyeBoxY));return}
     if(!ER.ok)return;
     gaze.next-=dt;if(gaze.next<=0)pickGaze();
     gaze.cur.lerp(gaze.tgt,1-Math.exp(-dt*(gaze.fast?CFG.eyeSpeed:7)));
