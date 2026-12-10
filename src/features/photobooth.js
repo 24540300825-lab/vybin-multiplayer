@@ -272,7 +272,10 @@ export default {
     async function enterScene(who, black, first) {
       const concept = cfg.mode === 'concept'; phase = 'scene';
       const pre = concept ? studio.preloadBackground(cfg.map) : null;   // nạp video bối cảnh mới song song lúc nhân vật chạy ra
+      const fromPb = concept && studio.mode === 'photobooth';
       if (studio.who.length) { await studio.runOut(); }
+      // photobooth → concept: nhân vật chạy ra hết → màn hình chuyển đen → (đổi cảnh sau màn đen) → giấy cuộn ra trên nền đen
+      if (fromPb && !black && ui) { black = el('div', 'black'); black.style.opacity = '0'; ui.appendChild(black); void black.offsetWidth; black.style.transition = 'opacity .45s ease'; black.style.opacity = '1'; await wait(480); }
       if (pre) await pre;
       await studio.warm(cfg.mode);   // đổi chế độ lần đầu: biên dịch nền chế độ mới (lúc nhân vật đã chạy ra, màn hình đứng yên)
       studio.setChars([]); studio.setFullFrame();

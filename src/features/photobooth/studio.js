@@ -552,7 +552,19 @@ export class Studio {
     SU.uRimTint.value.setRGB(g.rim[0], g.rim[1], g.rim[2]); SU.uRimBoost.value = g.rimK;
     this._dirty = 2;
   }
-  _pauseLayer(l) { try { l.vid.a.pause(); l.vid.b.pause(); } catch (e) {} }
+  // video nền phải luôn chạy khi đang hiện: tab ẩn / tiết kiệm pin có thể làm trình duyệt dừng video (hoặc play() bị từ chối)
+  // → video idle đứng yên không có khung mới = texture đen. Kiểm mỗi khung (rẻ) + khi quay lại tab.
+  _videoGuard() {
+    if (document.hidden || this.mode !== 'concept') return;
+    const now = performance.now(); if (this._vgT && now - this._vgT < 500) return; this._vgT = now;
+    for (const l of this.layers) {
+      if (!l.node.visible || !l.state) continue;
+      const v = l.state === 'idle' ? l.vid.b : l.vid.a;
+      if (l.state === 'intro' && v.ended) { if (v.onended) v.onended(); continue; }
+      if (v.paused && v.readyState >= 1) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+  }
+  _pauseLayer(l) { l.state = null; try { l.vid.a.pause(); l.vid.b.pause(); } catch (e) {} }
   async _loadVideos(l, map) {
     const s = n => this.url(BASE + 'video/' + map + '_' + n + '.mp4');
     if (l.map !== map) {
@@ -572,7 +584,7 @@ export class Studio {
     const cur = this.bgTop && this.bgTop.node.visible ? this.bgTop : null;
     const l = this.layers.find(x => x !== cur) || this.layers[0];
     await this._loadVideos(l, map);
-    const A = l.vid.a; A.pause(); try { A.currentTime = 0; } catch (e) {}
+    const A = l.vid.a; A.pause(); l.state = null; try { A.currentTime = 0; } catch (e) {}
     l.mat.uniforms.uMix.value = 0; l.mat.uniforms.uFade.value = 1;
     if (l.act) { l.act.reset(); l.act.play(); l.act.paused = true; l.mixer.update(0); }
     l.node.visible = true; this._setTop(l); this._next = l; this._prev = cur;
@@ -591,10 +603,10 @@ export class Studio {
     const old = this._prev; this._prev = null;
     if (old && old !== l) { old.node.visible = false; this._pauseLayer(old); }
     const A = l.vid.a, B = l.vid.b, um = l.mat.uniforms;
-    A.currentTime = 0; try { await A.play(); } catch (e) {}
+    l.state = 'intro'; A.currentTime = 0; try { await A.play(); } catch (e) {}
     return new Promise(res => {
       const end = () => {
-        A.onended = null;
+        A.onended = null; l.state = 'idle';
         try { B.currentTime = 0; B.play(); } catch (e) {}
         const t0 = performance.now(), D = 180;
         const f = () => { const k = Math.min(1, (performance.now() - t0) / D); um.uMix.value = k; this._dirty = 1; if (k < 1) requestAnimationFrame(f); };
@@ -1159,6 +1171,7 @@ export class Studio {
       this._syncEyes();
       if (this.who.length) { draw = true; this._shDirty = true; }
     }
+    this._videoGuard();
     for (const l of this.layers) if (l.node.visible) {
       if (l.act && l.act.isRunning()) { l.mixer.update(dt); draw = true; }
       const v = l.vid.a.paused ? l.vid.b : l.vid.a;
