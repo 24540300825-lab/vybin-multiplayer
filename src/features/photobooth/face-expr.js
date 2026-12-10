@@ -3,17 +3,16 @@
 //    Tham số mỗi bên: up (cả mày, m) · inn (đầu trong) · out (đuôi) → nội suy dọc chuỗi.
 //  • Mắt hẹp: Vy có shape key narrow_l / narrow_r (FaceBoard); Bin chưa có → khép mi một phần bằng Blink.
 //    Mắt hẹp kéo lông mày xuống tương ứng (Vy: đúng action narrow_l / narrow_r của file; Bin: cùng biên độ 1.5 cm).
-//  • Miệng: tên ô atlas (Talk_Frame_… của file hoặc Emote_NN_… mới thêm) hoặc chỉ số.
+//  • Miệng: chỉ số ô atlas (0–23 = khung nói của file: 9 cười mím răng · 12 cười hé răng · 13 cười há · 7 / 18 há to) hoặc Emote_NN (ô mới).
 // Mày luôn vẽ sau tóc và kéo sâu 4 mm về phía camera (LazyRigThree.layerBrows) → không bao giờ lún mất vào da.
 
-const T = n => 'Talk_Frame_' + String(n).padStart(3, '0');
 const E = n => 'Emote_' + n;   // tiền tố, tìm theo startsWith
 const S = (up = 0, inn = 0, out = 0) => ({up, inn, out});
 // preset: brow {L, R} (hoặc {both}), nar [trái, phải] 0..1, close 0..1 (nhắm), mouth
 export const EMOTES = [
   {id: 'pose', ico: '✨', name: 'Theo dáng'},
-  {id: 'smile', ico: '😊', name: 'Vui', brow: {both: S(0.004, -0.001, 0.003)}, nar: [0.15, 0.15], mouth: T(9)},
-  {id: 'laugh', ico: '😆', name: 'Cười tít', brow: {both: S(0.008, 0.002, 0.004)}, close: 1, mouth: T(18)},
+  {id: 'smile', ico: '😊', name: 'Vui', brow: {both: S(0.004, -0.001, 0.003)}, nar: [0.15, 0.15], mouth: 12},
+  {id: 'laugh', ico: '😆', name: 'Cười tít', brow: {both: S(0.008, 0.002, 0.004)}, close: 1, mouth: 13},
   {id: 'squeal', ico: '🤩', name: 'Phấn khích', brow: {both: S(0.012, 0.004, 0.006)}, mouth: E(18)},
   {id: 'snicker', ico: '🤭', name: 'Phì cười', brow: {both: S(0.004, 0.004, -0.002)}, nar: [0.55, 0.55], mouth: E(19)},
   {id: 'cocky', ico: '😏', name: 'Đắc ý', brow: {L: S(0.008, -0.002, 0.004), R: S(-0.004, -0.004, 0)}, nar: [0.2, 0.45], mouth: E(17)},
