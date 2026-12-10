@@ -644,6 +644,9 @@ ${HANA_COLOR}
     const c=DEF.colors[m.name];if(c&&m.color){m.color.set(c);if('metalness' in m){m.metalness=0;m.roughness=1;}}})});
   toonify(char);scene.add(char);
   const beltWind={a:0,t:0,x:1,z:0};let belt=null;try{belt=makeBelt(char)}catch(e){console.warn('[belt]',e)}   // đai lưng Bin: vật lý lò xo nhẹ (src/belt.js)
+  // helper của rig (Blender: ẩn khi render / widget điều khiển / chữ nhãn FaceBoard / khung mắt LazyRig / cạnh rời) → không bao giờ vẽ, kể cả khi HANA lỗi
+  const rigHelper=o=>{const u=o.userData||{};return o.isLine||o.isPoints||u.sourceHiddenInRender||u.sourceControlWidget||u.sourceType==='FONT'||/^LazyRig_(WGT_|EyeShapes|EyeFrame)/.test(u.sourceName||'')||u.sourceName==='MOUTH TARGET'};
+  char.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints)&&(rigHelper(o)||(o.parent&&!o.userData.sourceName&&rigHelper(o.parent)))){o.visible=false;o.layers.disable(0);return}});
   char.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&(()=>{for(let p=o;p&&p!==char;p=p.parent)if(/^cs_/.test(p.name))return true;return false})()){o.visible=false;o.layers.disable(0);}
     else if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;}});
   ['Workstation','Workstation001','LIVING_STUDIO','SleepingArea'].forEach(n=>{const o=char.getObjectByName(n);if(o)o.removeFromParent()});
@@ -2255,6 +2258,9 @@ ${HANA_COLOR}
   let theaterAcc=0;
   Perf.context(()=>({map:MAPID,q:TP.quality,pr:+curPR.toFixed(2)}));
   if(!TEST)loop();
+  // TAB ẨN: rAF dừng hẳn → vẫn chạy LOGIC (nhân vật, mạng, hoạt ảnh) 10 lần/giây bằng đồng hồ Web Worker, không vẽ 3D.
+  // Quay lại tab: loop() vẽ tiếp ngay, không nhảy vọt (resumeN).
+  if(!TEST)import('./bg-tick.js').then(({onHiddenTick})=>onHiddenTick(()=>{if(!document.hidden)return;let dt=R.getDelta();dt=Math.min(dt,0.5);while(dt>0.0501){tick(0.05,false);dt-=0.05}if(dt>0)tick(dt,false)}));
   // ===== API cho lớp mạng =====
   api.snapshot=()=>{const p=local.P,mv=p.sp>0.05||!!local.busy||local.plan.length>0,mov=p.sp>0.05&&p.mode==='free'&&!local.busy;
     return{x:r3(p.pos.x),y:r3(p.pos.y),z:r3(p.pos.z),w:r3(p.yaw),l:p.level,m:p.mode,b:local.busy?local.busy.kind:0,vx:mov?r3(Math.sin(p.yaw)*p.sp):0,vz:mov?r3(Math.cos(p.yaw)*p.sp):0,mv:mv?1:0,mp:MAPID,s:p.mode==='watch'?p.seat:undefined,ts:Math.round(performance.now())}};

@@ -7,6 +7,7 @@ import {LITE as LITE_VY} from './features/photobooth/hana-lite-vy.js';
 import {LazyRigThree} from './features/photobooth/lazyrig-three.js';
 import {FaceExpr, FaceExprAuto} from './features/photobooth/face-expr.js';
 import {BL_MATS} from './features/photobooth/npr-graphs.js';
+import {vurl} from './manifest.js';   // assets/ cache immutable → luôn kèm ?v=hash (trọng số .bin, LazyRig json, texture nướng…)
 
 const PB = 'assets/photobooth/';
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};          // tắt gạch bóng (Pattern A / B) trên da, tóc, mặt — như photobooth
@@ -30,7 +31,7 @@ Object.assign(OU, {
 export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};
 
 // who: 'VY' (char-vy.glb, rig.003) | 'BIN' (char-bin.glb, rig.004 — từ Bin_Personal_FULL, tách hẳn với Bin photobooth)
-export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'assets/', weights = null, url = u => u} = {}) {
+export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'assets/', weights = null, url = vurl} = {}) {
   const BIN = who === 'BIN';
   weights = weights || (BIN ? 'char-bin_weights' : 'char-vy_weights');
   const LITE_C = BIN ? (await import('./features/photobooth/hana-lite-bin.js')).LITE : LITE_VY, LZ = assets + (BIN ? 'bin/' : 'vy/');
@@ -43,7 +44,7 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
     getJSON(url(LZ + 'LazyRig_Data.json')), getJSON(url(LZ + 'LazyRig_Controls.json')), getJSON(url(LZ + 'LazyRig_ShapeDrivers.json')),
     getJSON(url(assets + weights + '.json')).catch(() => null), fetch(url(assets + weights + '.bin')).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]);
   // helper của rig (custom shape, widget LazyRig, mặt FaceBoard…): không render
-  const isHelper = o => o.userData.sourceHiddenInRender || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET' || /^cs_/.test(src(o));
+  const isHelper = o => o.userData.sourceHiddenInRender || o.userData.sourceControlWidget || o.userData.sourceType === 'FONT' || /^LazyRig_(WGT_|EyeShapes)/.test(src(o)) || src(o) === 'MOUTH TARGET' || /^cs_/.test(src(o));
   root.traverse(o => { if (o.isLine || o.isPoints) { o.visible = false; return; }   // cạnh rời / khung LazyRig: Blender không render
     if (!o.isMesh) return; const h = o.userData.sourceName ? o : o.parent; if (isHelper(o) || (h && isHelper(h))) o.visible = false; });
   // ---- vật liệu graph HANA (bản nướng, ánh sáng ngoài map)

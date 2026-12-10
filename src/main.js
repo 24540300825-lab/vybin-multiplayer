@@ -70,7 +70,7 @@ async function boot() {
   let hanaKit = null;
   if (files['flora-hana']) { try { const {buildHanaKits} = await import('./hana.js'); hanaKit = await buildHanaKits(files['flora-hana'], files['ground-hana'] || null); } catch (e) { console.warn('[hana]', e); } }
   LB(75, 'Dựng cảnh...');
-  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  await (await import('./bg-tick.js')).nextFrame();   // tab ẩn: không đứng chờ khung hình (trình duyệt dừng rAF)
   const EXT = extAsset(), mapKey = mapId === 'exterior' ? EXT : 'map-' + mapId;
   eng.init({env: files[mapKey], ext: mapId !== 'exterior' ? files[EXT] || null : null, houseL2: EXT !== 'map-exterior', houseLv: EXT === 'map-exterior-l4' ? 4 : EXT === 'map-exterior-l3' ? 3 : EXT === 'map-exterior-l2' ? 2 : 1, localGlb: files['char-' + slot], localSlot: slot, mapId, hana: hanaKit, season: SEASON ? {id: SEASON, glb: seasonAsset ? files[seasonAsset] : null, glbs: [seasonAsset, ...seasonParts].filter(Boolean).map(k => files[k]).filter(Boolean), rooftop: rooftopSeason(houseLevel())} : null});
   const api = eng.api;
