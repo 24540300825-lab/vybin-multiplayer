@@ -16,6 +16,7 @@ import {AnimePass} from './anime-post.js';
 import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals, deformNormalsAsync, onDeformNormals} from './hana-char.js';
 import {LITE} from './hana-lite.js';
 import {LazyRigThree} from './lazyrig-three.js';
+import {FaceExpr} from './face-expr.js';
 import {BL_MATS} from './npr-graphs.js';
 
 const BASE = 'assets/photobooth/';
@@ -60,6 +61,9 @@ const RUN = {
 // dáng: đôi = BIN_CP_n (gồm VY_CP_n + mắt / chớp / tim…), một mình = PTB_BIN_n / PTB_VY_n (tên lỗi '.001' giữ nguyên như file)
 const POSE_KEY = (kind, n) => kind === 'couple' ? `rig.004|BIN_CP_${n}` : kind === 'bin' ? `rig.004|PTB_BIN_${n === 7 ? '7.001' : n}` : `rig.003|PTB_VY_${n}`;
 // camera chụp của file (đều nhìn thẳng -Z): PTB CAM 3 là camera render của Blender (orthographic), PTB CAM / PTB CAM 2 lệch tâm cho dáng lệch
+// action BrowRig theo nhóm dáng (Runtime/AnimationFlow_Links.json của handoff: owner LazyRig_BrowRig_rig_003[.001])
+const POSE_BROW = {'rig.003|PTB_VY_1': {VY: 'PTB 1'}, 'rig.003|PTB_VY_5': {VY: 'BROW UP'}, 'rig.003|PTB_VY_7': {VY: 'BROW UP'}, 'rig.003|PTB_VY_8': {VY: 'ANGRY'},
+  'rig.003|PTB_VY_10': {VY: 'BROW UP'}, 'rig.003|PTB_VY_11': {VY: 'BROW UP'}, 'rig.004|PTB_BIN_7.001': {BIN: 'PTB 7 EYEBROW'}};
 const PHOTO_CAMS = ['PTB CAM 3', 'PTB CAM', 'PTB CAM 2'];
 const ZOOM = {concept: [0.65, 1.5], photobooth: [0.65, 1.5]};
 // thời điểm clip thật sự hết chuyển động (sau đó chỉ là key giữ nguyên) → nối bước kế ngay, không chờ đuôi clip đứng yên
@@ -299,6 +303,8 @@ export class Studio {
       for (const [k, other] of [['BIN', 2], ['VY', 1]]) for (const {material: m} of this.face.parts[k].materials) {
         m.stencilWrite = true; m.stencilRef = other; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = m.stencilFail = m.stencilZFail = THREE.KeepStencilOp; } }
     for (const k of ['BIN', 'VY']) { const p = this.face.parts[k]; p.rnd = {next: 1.5 + Math.random() * 2, t0: -9, dbl: false}; }
+    // biểu cảm chọn được (mày + mắt + miệng); 'pose' = biểu cảm gốc của dáng (action BrowRig của dáng + miệng / mắt của clip)
+    this.expr = {BIN: new FaceExpr(this.face, 'BIN'), VY: new FaceExpr(this.face, 'VY')};
     // file lưu lúc đang bật BIN_CP_6 → miệng ở trạng thái "CP6 vừa tắt" (frame 1 của action miệng của nhóm đó), như phần thân đã nướng sẵn trong GLB
     this._mouthSwitch([this._grp('rig.004|BIN_CP_6')].filter(Boolean), []);
     this._ft = 0;
@@ -318,7 +324,7 @@ export class Studio {
     { this.curtain.updateMatrixWorld(true); const bb = new THREE.Box3(), v0 = this.curtain.visible; this.curtain.visible = true;
       const first = Object.values(this.curtainVariants)[0]; if (first) bb.setFromObject(first, true); this.curtain.visible = v0;
       this.curtainBox = bb.isEmpty() ? null : bb; }
-    await Promise.all(jobs); step();
+    await Promise.all(jobs); step(); this.face.layerBrows();
     // rèm: 1 tấm gốc (CREAMY, đã nướng) + đổi màu kiểu chuyển hue / bão hoà / độ sáng theo màu chọn → màu đúng ý (bản HANA cũ: chọn hồng ra cam…)
     { const base = this.curtainVariants[window.__pbCurBase || 'TEAL'] || Object.values(this.curtainVariants)[0];   // tấm gốc tối vừa: giữ rõ nếp / bóng (CREAMY quá sáng, gần trắng → mất chi tiết)
       this.curtainBase = base;
@@ -666,6 +672,7 @@ export class Studio {
     const gs = keys.map(k => this._grp(k)).filter(Boolean);
     const prevGroups0 = this.anim.cur ? this.anim.cur.groups : [];
     const acts = gs.map(g => g.act);
+    if (this.expr) for (const k of ['BIN', 'VY']) this.expr[k].setBase(null);
     const fxOn = keys.includes(RUN.intro.both);
     const fxActs = fxOn ? this.fxClips.map(n => this.mixer.clipAction(this.clips.get(n))) : [];
     this.fx.forEach(o => { o.visible = fxOn; });
@@ -724,6 +731,8 @@ export class Studio {
     this.fx.forEach(o => { o.visible = false; });
     this._assets([g]);
     this._mouthSwitch(prevGroups0, [g]);
+    // lông mày gốc của dáng (action BrowRig mà AnimationFlow gắn cho nhóm này — giữ key cuối)
+    if (this.expr) for (const k of ['BIN', 'VY']) this.expr[k].setBase((POSE_BROW[POSE_KEY(kind, n)] || {})[k] || null);
     // photobooth: camera chụp hợp nhất cho dáng này (mặt cân giữa khung), chuyển mượt
     this.camFocus(this.poseFaces[kind + n]);   // cả concept: camera theo trọng tâm nhân vật, nền gắn camera
     this._dirty = 2;
@@ -954,6 +963,8 @@ export class Studio {
     this.scene.traverse(o => {
       if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
       const m = o.material; let a = generic;
+      // decal miệng (quad trong suốt): không vào pass normal / depth / bóng → không có quầng AO hay vệt bóng quanh miệng
+      if (o.userData.noAux) { sw.push(o, m); o.material = (this._noneMat ||= new THREE.MeshBasicMaterial({visible: false})); return; }
       if (m.defines && m.defines.HANA_DQ) {
         const k = 'aux_' + kind; a = m.userData[k];
         if (!a) a = m.userData[k] = new THREE.ShaderMaterial({name: m.name + '_' + kind, uniforms: m.uniforms, vertexShader: m.vertexShader, defines: {...m.defines}, side: THREE.DoubleSide,
@@ -1083,12 +1094,17 @@ export class Studio {
       const r = Math.max(blinkAt(c.t0), c.dbl ? blinkAt(c.t0 + 0.24) : 0);
       // giá trị Blink do clip đặt (nếu không clip nào ghi slider thì giữ base cũ, không dính giá trị mình đã ghi)
       const cur = p.slider.position.x - p.blinkRest; if (cur !== c.w) c.base = cur;
-      c.w = Math.min(1, Math.max(c.base || 0, r)); F.setBlink(k, c.w); c.w = p.slider.position.x - p.blinkRest;
+      const X = this.expr && this.expr[k]; if (X) X.update(dt);
+      c.w = Math.min(1, Math.max(c.base || 0, r, X ? X.eyeBase() : 0)); F.setBlink(k, c.w); c.w = p.slider.position.x - p.blinkRest;
     }
     // miệng theo Action custom property (LazyRig_Data) của nhóm đang phát, cùng đồng hồ với clip gom
     const cur = this.anim.cur;
     if (cur && cur.groups) for (const g of cur.groups) for (const m of g.mouth) { try { F.applyMouthAction(m.c, m.a, Math.max(0, g.act.time - m.o)); } catch (e) {} }
+    if (this.expr) for (const k of ['BIN', 'VY']) this.expr[k].applyMouth();
   }
+  // biểu cảm người chơi chọn (giữ qua các dáng) · who: 'bin' | 'vy'
+  setEmote(who, id) { const X = this.expr && this.expr[who.toUpperCase()]; if (!X) return; X.set(id, 0.22); if (id !== 'pose') this.pulse(0.18, 220); this._dirty = 2; }
+  emote(who) { const X = this.expr && this.expr[who.toUpperCase()]; return X ? X.id : 'pose'; }
   _follow() {
     this._animeHead();
     { const c = this.chars.bin; if (this.heartFollow && c && c.root && c.rootDef) this.heartFollow.position.copy(c.root.position).sub(c.rootDef); }

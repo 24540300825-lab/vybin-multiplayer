@@ -244,6 +244,14 @@ export const CSS = `
 #pbUI .shoot span{font-weight:900;font-size:22px;color:#2a1a10}
 #pbUI .shoot[disabled]{pointer-events:none;filter:saturate(.6)}
 #pbUI .title .with{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-left:4px}#pbUI .title .with .dot{width:7px;height:7px}#pbUI .title .with.lost .dot{background:#f3c66b;color:#f3c66b}
+#pbUI .emo{position:absolute;left:50%;bottom:118px;translate:-50% 0;display:flex;gap:4px;padding:6px 8px;border-radius:999px;max-width:calc(100vw - 40px);overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+#pbUI .emo.duo{bottom:146px}
+#pbUI .emo button{flex:0 0 38px;height:38px;border-radius:50%;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;transition:transform .12s,background .2s,box-shadow .2s;touch-action:manipulation;cursor:pointer}
+#pbUI .emo button span{filter:saturate(.9);transition:transform .15s}
+#pbUI .emo button:hover{background:rgba(255,245,230,.12)}#pbUI .emo button:hover span{transform:scale(1.15)}
+#pbUI .emo button:active{transform:scale(.9)}
+#pbUI .emo button.on{background:rgba(233,201,143,.22);border-color:var(--g);box-shadow:0 0 14px rgba(233,201,143,.45)}
+#pbUI.shooting .emo{opacity:.25;pointer-events:none}
 #pbUI .dock .duohint{position:absolute;left:50%;bottom:100%;translate:-50% -8px;white-space:nowrap;font-size:12px;padding:5px 12px;border-radius:99px;background:rgba(20,14,18,.62);color:rgba(255,240,220,.9);pointer-events:none}
 #pbUI .ask{position:absolute;left:50%;top:84px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:12px 14px 16px 18px;z-index:3}
 #pbUI .ask .q{font-size:14px;margin-right:6px}

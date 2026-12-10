@@ -2,8 +2,8 @@
 export const FILES = {
  "char-bin": {
   "file": "char-bin.glb",
-  "v": "f6bf5678",
-  "size": 6092616
+  "v": "5537f163",
+  "size": 6171604
  },
  "char-bin_weights": {
   "file": "char-bin_weights.json",
@@ -12,8 +12,8 @@ export const FILES = {
  },
  "char-vy": {
   "file": "char-vy.glb",
-  "v": "60f52de2",
-  "size": 8166108
+  "v": "5575f642",
+  "size": 8245060
  },
  "char-vy_weights": {
   "file": "char-vy_weights.json",

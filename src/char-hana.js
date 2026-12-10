@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {graphMaterial, liteMaterial, SU, makeNoise3D, dqTexture, dequantMorphs} from './features/photobooth/hana-char.js';
 import {LITE as LITE_VY} from './features/photobooth/hana-lite-vy.js';
 import {LazyRigThree} from './features/photobooth/lazyrig-three.js';
+import {FaceExpr, FaceExprAuto} from './features/photobooth/face-expr.js';
 import {BL_MATS} from './features/photobooth/npr-graphs.js';
 
 const PB = 'assets/photobooth/';
@@ -91,6 +92,7 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
   // ---- mặt LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard, atlas + pin miệng, lông mày)
   root.updateMatrixWorld(true);
   const face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
+  face.layerBrows();
   const part = face.parts[who];
   // chớp mắt / nhắm mắt của game → thanh Blink của FaceBoard (đúng như kéo trong Blender: mi, mi dưới, lông mi, mắt cùng chạy)
   const eye = {cur: 0, from: 0, to: 0, t: 1, dur: 0.1, blink: 0};
@@ -101,15 +103,19 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
   };
   // miệng: API kiểu LazyMouth cũ (setExpression theo ô atlas, loop nhép nói) — ô atlas đặt qua runtime LazyRig
   const mouth = part ? new FaceMouth(face, who, part.atlas) : null;
+  // biểu cảm ngẫu nhiên (mày + mắt + miệng) — xem features/photobooth/face-expr.js
+  const expr = part ? new FaceExpr(face, who) : null, auto = expr ? new FaceExprAuto(expr) : null;
   return {
-    face, mouth, eyes, dqSk, who,
-    // gọi SAU mixer.update (clip ACT có key thanh FaceBoard) và TRƯỚC khi vẽ
-    update(dt) {
+    face, mouth, eyes, dqSk, who, expr,
+    // gọi SAU mixer.update (clip ACT có key thanh FaceBoard) và TRƯỚC khi vẽ · ctx: 'free' | 'run' | 'work' | 'off'
+    update(dt, ctx = 'free') {
       if (part) {
         if (eye.t < 1) { eye.t = Math.min(1, eye.t + dt / eye.dur); const k = eye.t * eye.t * (3 - 2 * eye.t); eye.cur = eye.from + (eye.to - eye.from) * k; }
-        let v = eye.cur;
+        auto.update(dt, eye.to > 0.5 ? 'off' : ctx);
+        let v = Math.max(eye.cur, expr.eyeBase());
         if (eye.blink > 0) { eye.blink += dt; const u = eye.blink / eye.bdur; if (u >= 1) eye.blink = 0; else v = Math.max(v, Math.sin(Math.PI * u)); }
         face.setBlink(who, v);
+        expr.applyMouth();
         face.update();
       }
       for (const sk of dqSk) { sk.update(); dqTexture(sk); }

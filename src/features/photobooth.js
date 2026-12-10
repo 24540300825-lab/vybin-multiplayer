@@ -3,6 +3,7 @@
 //   → 6 kiểu × đếm ngược 10 giây (đổi dáng trực tiếp) → chọn ảnh vào ô khung + bộ lọc → xuất PNG / PDF → lượt mới hoặc rời booth.
 // Cảnh studio: src/features/photobooth/studio.js (HANA + compositing). Đồng bộ cặp đôi qua ctx.send/ctx.on.
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawPlaced, jpegToPdf} from './photobooth/ui.js';
+import {EMOTES} from './photobooth/face-expr.js';
 
 // TẠM THỜI (giai đoạn test): Concept BG luôn có cả Bin + Vy; nếu người kia không online thì bot tự đồng ý dáng đôi
 const TEST_DUO = false;   // (đã thay bằng: chọn Cặp đôi khi người kia offline → tự có nhân vật kia + bot)
@@ -11,7 +12,7 @@ const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Em
 // 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
 const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban'], ['WINE STAR', '#5c0a1d', 'Wine ★'], ['NIGHT STAR', '#131a42', 'Night ★'], ['EMERALD STAR', '#0a3a30', 'Emerald ★']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb31';
+const A = p => 'assets/photobooth/' + p + '?v=pb32';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -66,7 +67,7 @@ export default {
     });
     ctx.on('hbe', d => { if (d && d.t) { const r = (performance.now() - d.t) / 1000; if (r > 0 && r < 10) rtt = rtt * 0.7 + r * 0.3; } });
     function netChip() { const w = ui && ui.querySelector('.title .with'); if (!w) return; w.classList.toggle('lost', peerLost); w.lastChild.textContent = peerLost ? NAME[them] + ' mất kết nối…' : 'cùng ' + NAME[them]; }
-    function sendSnap() { if (!live()) return; rsend('snap', {ph: phase, mode: cfg.mode, map: cfg.map, curtain: cfg.curtain, frame: cfg.frame, zoom: studio ? studio.zoom : 1, pose: curPose}); }
+    function sendSnap() { if (!live()) return; rsend('snap', {ph: phase, mode: cfg.mode, map: cfg.map, curtain: cfg.curtain, frame: cfg.frame, zoom: studio ? studio.zoom : 1, pose: curPose, emo: studio ? {who: me, id: studio.emote(me)} : null}); }
     RH.snap = d => {
       if (!session || !inStudio || !studio) return;
       const sceneChg = d.mode !== cfg.mode || (d.mode === 'concept' && d.map !== cfg.map);
@@ -74,6 +75,7 @@ export default {
       if (sceneChg) { shotAbort = true; changeScene(); return; }
       if (cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); }
       if (d.pose != null && d.pose !== curPose && phase !== 'scene') doPose('couple', d.pose);
+      if (d.emo && (d.emo.who === 'bin' || d.emo.who === 'vy') && d.emo.who !== me) studio.setEmote(d.emo.who, d.emo.id);
       if (d.zoom) { studio.setZoom(d.zoom); if (ui && ui._zoomPaint) ui._zoomPaint(); }
       if (d.ph === 'shoot' && phase === 'pick') showShoot();
     };
@@ -215,7 +217,7 @@ export default {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      const st = new Studio({assetUrl: u => u + '?v=pb31'}); window.__pbStudio = st;
+      const st = new Studio({assetUrl: u => u + '?v=pb32'}); window.__pbStudio = st;
       await st.load(p => { loadP = p; loadCbs.forEach(f => f(p)); });
       studio = st; return st;
     }
@@ -364,6 +366,12 @@ export default {
         <button class="shoot" title="Chụp ${SHOTS} kiểu"><i></i><span>${SHOTS}</span></button>`);
       ui.appendChild(dock);
       if (live()) dock.insertAdjacentHTML('afterbegin', `<div class="duohint">Cả hai chạm cùng 1 dáng để đổi dáng · ai bấm chụp cũng chụp chung</div>`);
+      // ---- biểu cảm (mày + mắt + miệng) của nhân vật mình — giữ nguyên khi đổi dáng; cặp đôi: mỗi người chọn cho nhân vật của mình
+      const emo = el('div', 'glass emo fade' + (live() ? ' duo' : ''), EMOTES.map(e => `<button data-e="${e.id}" title="${e.name}"><span>${e.ico}</span></button>`).join(''));
+      ui.appendChild(emo);
+      const emoPaint = () => { const cur = studio.emote(me); emo.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.e === cur)); };
+      emo.querySelectorAll('button').forEach(b => b.onclick = () => { if (shooting === true) return; studio.setEmote(me, b.dataset.e); if (live()) rsend('emo', {who: me, id: b.dataset.e}); emoPaint(); });
+      emoPaint();
       const cd = el('div', 'cd'); ui.appendChild(cd);
       let si = 0;
       function frameTo(i) {
@@ -440,6 +448,7 @@ export default {
       if (ui && ui._zoomPaint) setTimeout(() => ui._zoomPaint && ui._zoomPaint(), 50);   // giới hạn zoom theo camera của dáng
     }
     ctx.on('tap', d => { if (!live()) return; taps.them = d.n; if (taps.them && taps.them === taps.me) { rsend('pose', {n: d.n}); doPose('couple', d.n); } if (ui && ui._paintPoses) ui._paintPoses(); });
+    RH.emo = d => { if (live() && studio && d && (d.who === 'bin' || d.who === 'vy')) studio.setEmote(d.who, d.id); };
     RH.pose = d => { if (live() && curPose !== d.n && phase !== 'scene') doPose('couple', d.n); };
     ctx.on('zoom', d => { if (live() && studio && d) { studio.setZoom(d.z); if (ui && ui._zoomPaint) ui._zoomPaint(); } });
     RH.shoot = () => { if (!live() || !inStudio || phase === 'scene' || phase === 'load' || phase === 'ready') return; if (phase === 'pick') showShoot(); if (ui && ui._runShots && shooting !== true) ui._runShots(); };

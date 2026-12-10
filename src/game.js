@@ -1240,7 +1240,10 @@ ${HANA_COLOR}
     updateLayers(dt);mixer.update(dt);if(afterMix.length){const q=afterMix.splice(0);q.forEach(f=>{try{f()}catch(e){console.error(e)}})}
     if(belt){beltWind.a=OUTD?TU.uWindA.value:0;beltWind.t=TU.uWindT.value;beltWind.x=FU.uWindDir.value.x;beltWind.z=FU.uWindDir.value.y;belt.update(dt,char.visible&&char.position.distanceToSquared(camera.position)<1600,beltWind)}
     updateEyes(dt);blinkTick();sfxTick();mouthTick(dt);
-    if(hana)hana.update(dt);
+    if(hana){const bk=busy&&busy.kind,talk=!!(DEF.remote?(api.peerTalk&&api.peerTalk()):(api.meTalk&&api.meTalk()));
+      // ngữ cảnh biểu cảm ngẫu nhiên: ngủ / đang leo lên xuống / đang nói → không đổi; ngồi làm việc / xem; chạy / nhảy; còn lại tự do
+      const ctx=talk||P.mode==='bed'||bk==='climbBed'||bk==='offBed'||bk==='climbChair'||bk==='climbWatch'||bk==='offWatch'?'off':(P.mode==='type'||P.mode==='sit'||P.mode==='watch')?'work':(cur===acts[K.RUN]||cur===acts[K.JUMP]||cur===acts[K.DJUMP])?'run':'free';
+      hana.update(dt,ctx)}
   }
   play('REST',{fade:0});
   return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},

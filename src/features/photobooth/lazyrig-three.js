@@ -1,4 +1,4 @@
-import { DoubleSide, MathUtils, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import { DoubleSide, Euler, MathUtils, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 
 const rigs = {
   BIN: {
@@ -62,6 +62,8 @@ function scalarAt(keys, frame) {
   return cubic(a.value, a.right[1], b.left[1], b.value, (lo + hi) / 2);
 }
 
+const _v = new Vector3(), _q = new Quaternion(), _e = new Euler(), _m = new Matrix4();
+
 export class LazyRigThree {
   constructor(root, data, controls, shapeDrivers) {
     this.root = root;
@@ -104,6 +106,8 @@ export class LazyRigThree {
           toneMapped: false,
         });
         mesh.material = material;
+        // decal là quad trong suốt: không đổ bóng / không vào pass AO-bóng (bóng của cả quad in thành vệt xám quanh miệng)
+        mesh.castShadow = false; mesh.receiveShadow = false; mesh.userData.noAux = true;
         materials.push({ mesh, original, map, material });
       }
       const browBones = new Map();
@@ -111,14 +115,17 @@ export class LazyRigThree {
         const bone = childBySourceName(brow, name);
         if (bone) browBones.set(name, bone);
       }
+      // COPY_TRANSFORMS (world → world) của Blender: LZB_* trùng CTRL_* — rest đã sửa đúng theo .blend (tools/photobooth/brow_rig_fix.py) nên không cần offset
       const browLinks = controls[names.brow].bones.flatMap(entry => {
         const copy = entry.constraints.find(c => c.type === 'COPY_TRANSFORMS');
         const deform = browBones.get(entry.name);
         const control = copy && browBones.get(copy.subtarget);
         if (!control || !deform) return [];
-        const offset = new Matrix4().copy(control.matrixWorld).invert().multiply(deform.matrixWorld);
-        return [{ control, deform, offset }];
+        return [{ control, deform }];
       });
+      // rest (TRS mặc định của node) của mọi xương BrowRig: mỗi khung đặt lại rest rồi cộng pose biểu cảm → clip glTF có key xương mày (giá trị xuất lệch) không còn tác dụng
+      const browRest = [...browBones.values()].map(bone => ({ bone, p: bone.position.clone(), q: bone.quaternion.clone(), s: bone.scale.clone() }));
+      const browActions = data.objects[names.brow]?.actions || {};
       const slider = childBySourceName(board, 'Blink');
       if (!slider) throw new Error('Missing Blink bone for ' + character);
       const boardControls = new Map();
@@ -186,11 +193,25 @@ export class LazyRigThree {
         target, targetRest: target.position.clone(), gainBase, eyes, eyeLimit,
         mouthTarget, mouthCtrl, mouthData, props, defaultProps: { ...props },
         mouthTargetRest: mouthTarget.matrix.clone(), mouthCtrlRest: mouthCtrl.matrix.clone(),
-        mouth, atlas, materials, hookLinks, wrap, positions, browBones, browLinks, slider,
+        mouth, atlas, materials, hookLinks, wrap, positions, browBones, browLinks, browRest, browActions, browPose: {}, brow, slider,
         blinkRest: slider.position.x, blink: bindings.filter(binding => binding.name === 'Blink'), bindings, boardControls,
       };
       this.setExpression(character, props.expression);
     }
+  }
+
+  // lông mày luôn nằm SAU tóc (như Blender): vẽ mày sau mặt (test depth với da) nhưng không ghi depth, rồi mới vẽ tóc
+  // → tóc mái luôn đè lên mày kể cả chỗ hình học mày nhô trước ngọn tóc. Gọi sau khi đã gán vật liệu cuối.
+  layerBrows(hair = /^(HAIR_Hair|GEO_nv_toufa)/, push = 0.004) {
+    const browSet = new Set(Object.values(this.parts).flatMap(p => [...p.browBones.values()]));
+    const nm = o => o.userData.sourceName || o.parent?.userData.sourceName || '';
+    this.root.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.isSkinnedMesh && o.skeleton.bones.some(b => browSet.has(b) && /^LZB_[LR]/.test(b.userData.sourceName || ''))) {
+        // + kéo độ sâu về phía camera 4 mm (x, y màn hình giữ nguyên, HANA_DPUSH âm): mày lún nhẹ vào da khi nhướn / chau vẫn không bao giờ bị da che mất
+        o.renderOrder = 1; for (const m of [].concat(o.material)) { m.depthWrite = false; if (m.isShaderMaterial) { m.defines = {...m.defines, HANA_DPUSH: (-push).toFixed(4)}; m.needsUpdate = true; } }
+      } else if (hair.test(nm(o))) o.renderOrder = 2;
+    });
   }
 
   setEyeTarget(character, x, y) {
@@ -216,6 +237,22 @@ export class LazyRigThree {
 
   getBrowBone(character, sourceName) {
     return this.parts[character].browBones.get(sourceName);
+  }
+
+  // pose lông mày kiểu Blender: { CTRL_x: { l:[x,y,z] (location, trục local của xương), r:[x,y,z] (rotation_euler XYZ) } }
+  setBrowPose(character, pose) { this.parts[character].browPose = pose || {}; }
+  // giá trị của 1 action BrowRig (LazyRig_Data) tại frame (mặc định: key cuối = dáng giữ)
+  browAction(character, name, frame = Infinity) {
+    const curves = this.parts[character].browActions[name];
+    if (!curves) throw new RangeError('Unknown brow action ' + name);
+    const pose = {};
+    for (const c of curves) {
+      const m = /^pose\.bones\["(.+?)"\]\.(location|rotation_euler)$/.exec(c.path);
+      if (!m || !c.keys.length) continue;
+      const e = (pose[m[1]] ||= { l: [0, 0, 0], r: [0, 0, 0] });
+      e[m[2] === 'location' ? 'l' : 'r'][c.index] = scalarAt(c.keys, Math.min(frame, c.keys.at(-1).frame));
+    }
+    return pose;
   }
 
   setBrowPosition(character, sourceName, x, y, z) {
@@ -284,15 +321,22 @@ export class LazyRigThree {
         bind.written = MathUtils.clamp(bind.p0 + faceValue, 0, 1);
         weights[bind.index] = bind.written;
       }
-      if (part.liveBrows) {
-        for (const { control, deform, offset } of part.browLinks) {
-          const parentInv = new Matrix4().copy(deform.parent.matrixWorld).invert();
-          parentInv.multiply(control.matrixWorld).multiply(offset)
-            .decompose(deform.position, deform.quaternion, deform.scale);
-          deform.updateMatrixWorld(true);
-        }
-      }
+      this.updateBrows(part);
       this.updateMouth(part);
+    }
+  }
+
+  updateBrows(part) {
+    for (const { bone, p, q, s } of part.browRest) { bone.position.copy(p); bone.quaternion.copy(q); bone.scale.copy(s); }
+    for (const [name, { l, r }] of Object.entries(part.browPose)) {
+      const bone = part.browBones.get(name); if (!bone) continue;
+      if (l) bone.position.add(_v.fromArray(l).applyQuaternion(bone.quaternion));
+      if (r && (r[0] || r[1] || r[2])) bone.quaternion.multiply(_q.setFromEuler(_e.set(r[0], r[1], r[2], 'ZYX')));   // Euler XYZ của Blender = Rz·Ry·Rx
+    }
+    part.brow.updateMatrixWorld(true);
+    for (const { control, deform } of part.browLinks) {
+      _m.copy(deform.parent.matrixWorld).invert().multiply(control.matrixWorld).decompose(deform.position, deform.quaternion, deform.scale);
+      deform.updateMatrixWorld(true);
     }
   }
 
