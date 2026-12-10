@@ -5,7 +5,7 @@
 # python3 weights.py studio_chars.glb OUT [OLD_weights_prefix] [orig_glb_for_fit] [Blender_Source_Inspection.json]
 # Full Blender weights mapped to GLB vertices by EXACT position correspondence (affine fit of Blender mesh -> GLB space).
 import sys,json,struct,numpy as np
-from ext import extract,b,idname
+from ext import extract,b,idname,world,mesh_of_object
 from scipy.spatial import cKDTree
 import itertools
 def rots():
@@ -101,6 +101,9 @@ for ni,n in enumerate(N):
         M2,X2=align_affine(A,np.concatenate(GG)); d2=cKDTree(np.concatenate(GG)).query(X2)[0].max(); d1=cKDTree(np.concatenate(Gp)).query(X)[0].max()
         if d2<d1: M,X=M2,X2
         break
+  if cKDTree(np.concatenate(Gp)).query(X)[0].max()>1e-4:   # fit affine mơ hồ (mesh dẹt / đối xứng như lông mày LazyRig) → thử toạ độ world Y-up của chính object trong .blend
+    _,ob=mesh_of_object(obj); Mw=np.array(world(ob)); Pw=(Mw@np.c_[A,np.ones(len(A))].T).T[:,:3]; Xw=np.stack([Pw[:,0],Pw[:,2],-Pw[:,1]],1)
+    if cKDTree(np.concatenate(Gp)).query(Xw)[0].max()<cKDTree(np.concatenate(Gp)).query(X)[0].max(): X=Xw
   T=cKDTree(X)
   joints=[sname(j) for j in g['skins'][n['skin']]['joints']]; jix={nm:i for i,nm in enumerate(joints)}
   prims=[]; lost=set(); DEF,KNOWN=deformset(obj); nondef=set()
