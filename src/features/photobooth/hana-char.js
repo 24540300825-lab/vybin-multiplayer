@@ -114,14 +114,14 @@ uniform vec4 uAKey; uniform vec3 uAShTint; uniform vec2 uAThr; uniform float uAC
 // bóng đổ từ đèn chính (shadow map tự render trong studio): 1 = sáng, 0 = bị che
 float hShadow( vec3 P, vec3 N ) {
   if ( uShOn < 0.5 ) return 1.0;
-  vec4 s = uShMat * vec4( P + N * 0.006, 1.0 ); vec3 q = s.xyz / s.w * 0.5 + 0.5;
+  vec4 s = uShMat * vec4( P + N * 0.0025, 1.0 ); vec3 q = s.xyz / s.w * 0.5 + 0.5;
   if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0;
   // PCF 4×4 có trọng số song tuyến (bóng mềm, không vỡ ô)
   vec2 tc = q.xy / uShTexel - 0.5, f = fract( tc ), b = ( floor( tc ) + 0.5 ) * uShTexel;
   float sum = 0.0, wsum = 0.0;
   for ( int i = -1; i <= 2 + uLZ; i++ ) for ( int j = -1; j <= 2 + uLZ; j++ ) {
     float wx = i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0, wy = j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0;
-    float d = texture2D( uShMap, b + vec2( i, j ) * uShTexel ).r; sum += wx * wy * step( q.z - 0.0003, d ); wsum += wx * wy; }
+    float d = texture2D( uShMap, b + vec2( i, j ) * uShTexel ).r; sum += wx * wy * step( q.z - 0.00015, d ); wsum += wx * wy; }
   return sum / wsum;
 }
 #ifdef HANA_LITE
@@ -306,8 +306,9 @@ float pattern( float tone ) {
   float rs = uPaThick * 0.8; return 1.0 - hSm( rs - uPaSoft, rs + uPaSoft, dl );
 }
 void main() {
-  vec3 N = normalize( vWN ); if ( dot( N, cameraPosition - vWP ) < 0.0 ) N = -N;   // như Blender: pháp tuyến luôn quay về phía camera (mesh có normal ngược vẫn sáng đúng)
-  vec3 V = normalize( cameraPosition - vWP );
+  vec3 V = normalize( cameraPosition - vWP ), N = normalize( vWN ); float gFold = 0.0;
+  { float d = dot( N, V );   // pháp tuyến quay lưng camera: mặt sau → lật (như Blender); mặt TRƯỚC = trong nếp gấp vải → bẻ về mép + coi là vùng khuất
+    if ( d < 0.0 ) { if ( gl_FrontFacing ) { gFold = smoothstep( 0.0, 0.12, -d ); N = normalize( N - V * ( d - 0.02 ) ); } else N = -N; } }
   vec3 Ld = normalize( uKeyDir );
   vec3 O = vObj;
   float protect = ( 1.0 - uFace * uProtect ) * uFx;
@@ -376,9 +377,10 @@ void main() {
   float ssz = 1.0 - uSpSize * 0.25;
   float spec = hSm( ssz - uSpSoft, ssz + uSpSoft, dot( N, H ) );
   c = mix( c, uSpC, spec * uSpAmt * uSpOn * ( 1.0 - sh ) );
-  float facing = 1.0 - max( dot( N, V ), 0.0 );
+  float ndv = dot( N, V ), facing = 1.0 - max( ndv, 0.0 );
   float rw = 1.0 - uRimW;
-  float rim = hSm( rw - uRimS, rw + uRimS, facing );
+  // pháp tuyến quay LƯNG camera mà mặt vẫn thấy = trong nếp gấp, không phải mép hình → không viền sáng (khỏi vệt hồng ở nếp áo)
+  float rim = hSm( rw - uRimS, rw + uRimS, facing ) * ( 1.0 - gFold );
   float aware = hSm( -0.15, 0.35, dot( N, Ld ) );
   rim *= mix( 1.0, aware, uRimAw );
   c = mix( c, uRimC * uRimTint, clamp( rim * uRimAmt * uRimOn * uRimBoost, 0.0, 1.0 ) );
@@ -451,8 +453,9 @@ uniform float uThr, uSoft, uShape, uShStr, uHThr, uHSoft, uHStr, uTexSh, uTexHi,
 uniform float uHSunK, uHAmbK, uRimBoost; uniform vec3 uRimTint; uniform float uOpacity, uDbg, uAuto, uDataK;
 varying vec3 vWN; varying vec3 vWP; varying vec3 vObj; varying vec3 vVP; varying vec3 vOrgV; varying vec2 vUv0; varying vec2 vHUv; varying vec3 vObjS;
 void main() {
-  vec3 N = normalize( vWN ); if ( dot( N, cameraPosition - vWP ) < 0.0 ) N = -N;   // như Blender: pháp tuyến luôn quay về phía camera (mesh có normal ngược vẫn sáng đúng)
-  vec3 V = normalize( cameraPosition - vWP );
+  vec3 V = normalize( cameraPosition - vWP ), N = normalize( vWN ); float gFold = 0.0;
+  { float d = dot( N, V );   // pháp tuyến quay lưng camera: mặt sau → lật (như Blender); mặt TRƯỚC = trong nếp gấp vải → bẻ về mép + coi là vùng khuất
+    if ( d < 0.0 ) { if ( gl_FrontFacing ) { gFold = smoothstep( 0.0, 0.12, -d ); N = normalize( N - V * ( d - 0.02 ) ); } else N = -N; } }
   vec3 Lk = normalize( uKeyDir );
   vec3 loc = uBase;
   if ( uHasPig > 0.5 ) loc = texture2D( uPig, vHUv ).rgb;
@@ -471,7 +474,9 @@ void main() {
   float t = clamp( mix( lam, real, uCap ) + offset, 0.0, 1.0 );
   float stp = hSm( uThr - uSoft, uThr + uSoft, t ), cont = hSm( uThr - 0.35, uThr + 0.35, t );
   float lit = mix( cont, stp, uShape );
-  float shadow = 1.0 - lit, high = hSm( uHThr - uHSoft, uHThr + uHSoft, t ) * lit, lg = hSm( uThr, max( uHThr, uThr + 0.01 ), t );
+  lit *= 1.0 - gFold;
+  // vùng sáng bóng (highlight) chỉ trên mặt hướng về camera: ở mặt nghiêng / mép nếp gấp nó thành vệt hồng-sáng như phát sáng
+  float shadow = 1.0 - lit, high = hSm( uHThr - uHSoft, uHThr + uHSoft, t ) * lit * hSm( 0.22, 0.5, dot( N, V ) ) * hSm( 0.35, 0.65, lam ), lg = hSm( uThr, max( uHThr, uThr + 0.01 ), t );
   vec3 midC = uMidC, liC = uLightC, shC = uShadowC, hiC = uHighC;
   if ( uPalOn > 0.5 ) { midC = uPalC; liC = min( uPalC * 1.3 + 0.02, vec3( 1.0 ) ); shC = uPalC * 0.38; hiC = mix( uPalC, vec3( 1.0, 0.97, 0.92 ), 0.5 ); }
   vec3 z = mix( midC, liC, lg ); z = mix( z, shC, shadow * uShStr ); z = mix( z, hiC, high * uHStr );
@@ -483,8 +488,8 @@ void main() {
   float dh = zh.x - mh.x; dh -= floor( dh + 0.5 );
   vec3 c = hHsv2rgb( vec3( fract( lh.x + dh ), clamp( lh.y + ( zh.y - mh.y ), 0.0, 1.0 ), lh.z * zh.z / max( mh.z, 0.0005 ) ) );
   c = mix( c, hiC, clamp( convex * lit, 0.0, 1.0 ) );
-  float facing = 1.0 - abs( dot( N, V ) ), lo = 1.0 - uRimW;
-  float rim = hSm( lo, lo + uRimS * uRimW, facing ) * mix( 1.0, hSm( -0.2, 0.8, dot( -V, Lk ) ), uRimAw );
+  float ndv = dot( N, V ), facing = 1.0 - max( ndv, 0.0 ), lo = 1.0 - uRimW;   // nếp gấp (normal quay lưng camera) → không viền sáng
+  float rim = hSm( lo, lo + uRimS * uRimW, facing ) * ( 1.0 - gFold ) * mix( 1.0, hSm( -0.2, 0.8, dot( -V, Lk ) ), uRimAw );
   c += uRimC * uRimTint * rim * uRimI * uRimBoost;
   if ( uDbg > 0.5 ) c = uDbg < 1.5 ? loc : uDbg < 2.5 ? hd : uDbg < 3.5 ? vec3( t ) : N * 0.5 + 0.5;
   gl_FragColor = vec4( hGrade( max( c, 0.0 ) ), uOpacity );
@@ -597,6 +602,7 @@ vec3 bWorldToObjP( vec3 p ) { return bW2O * ( p - bObjLoc ); }
 vec3 bWorldToCamP( vec3 p ) { return bW2C * ( p - toB( cameraPosition ) ); }
 // Shader to RGB của Diffuse (EEVEE) với 2 đèn của scene — N theo Blender
 float bCapture( vec3 N ) { return bBW( hCaptureB( vec3( N.x, N.z, -N.y ), vWP ) ); }
+float gFold = 0.0;   // 0..1: điểm ảnh nằm trong nếp gấp (xem đầu main)
 #ifdef HANA_ANIME
 uniform float uAK, uAFace, uAThrAdd; uniform vec3 uAHead;
 #endif
@@ -606,7 +612,12 @@ void main() {
   // giấy cuộn: phần phẳng (mặt trước) do shader video vẽ → bỏ NGAY đầu shader (không chạy graph cho cả tờ giấy full màn hình)
   if ( gl_FrontFacing && abs( vObjS[ ROLL_AXIS ] - ROLL_C ) < ROLL_EPS ) discard;
   #endif
-  vec3 Nw = normalize( vWN ); if ( dot( Nw, cameraPosition - vWP ) < 0.0 ) Nw = -Nw;
+  vec3 Nw = normalize( vWN );
+  { // mặt TRƯỚC nhưng pháp tuyến quay lưng camera = trong nếp gấp vải (không phải mặt sau): không lật gương (lật làm nếp sáng như
+    // được chiếu → vệt hồng / sáng giữa vùng tối) mà bẻ pháp tuyến về mép nhìn thấy + đánh dấu gFold để ramp coi là vùng khuất
+    vec3 Vv = normalize( cameraPosition - vWP ); float d = dot( Nw, Vv );
+    if ( d < 0.0 ) { if ( gl_FrontFacing ) { gFold = smoothstep( 0.0, 0.12, -d ); Nw = normalize( Nw - Vv * ( d - 0.02 ) ); } else Nw = -Nw; }
+  }
   #ifdef HANA_LITE
   gShN = Nw;
   #endif
@@ -630,6 +641,7 @@ void main() {
     float L0 = hLum( rc ), wh = smoothstep( 0.4, 0.9, L0 );   // vật liệu trắng / rất sáng (lông, râu, cổ áo): vùng sáng giữ trắng nguyên, chỉ thêm mảng tối rõ hơn (tăng tương phản sáng-tối)
     float th = uAThr.x + uAThrAdd + 0.22 * wh; float lit = smoothstep( th - uAThr.y, th + uAThr.y, ndl );
     lit *= mix( 1.0, smoothstep( 0.3, 0.7, hShadowC( vWP, Nw ) ), uACast );
+    lit *= 1.0 - gFold;   // trong nếp gấp: vùng khuất
     vec3 sc = rc * uAShTint; float sl = hLum( sc ); sc = max( mix( vec3( sl ), sc, uASat ), 0.0 );
     rc = mix( mix( rc, sc, min( 1.0, uAK * uAKey.w * mix( 1.0, 1.9, wh ) ) ), rc, lit );   // vùng tối trên đồ trắng rõ hơn
   }
@@ -805,7 +817,10 @@ export function dqTexture(sk) {
 // normal lệch hẳn, ramp toon cắt thành mảng xám răng cưa. Ở đây: dựng lại vị trí đỉnh y hệt shader (morph + DQ),
 // normal theo góc góc-mặt (như Blender), gộp đỉnh tách seam UV (cùng chỗ, cùng normal gốc) và giữ nguyên cạnh sharp.
 const _dn = []; export const _dnList = _dn;
-export function setupDeformNormals(o, K = 4) {
+// limit=true (vải: áo, áo choàng, váy…): pháp tuyến lấy từ MẶT GIỚI HẠN Subdivision (Loop) của lưới đã biến dạng — mỗi đỉnh được
+// thay bằng vị trí giới hạn (mask Loop: (1−kχ)v + χΣ hàng xóm; biên: ⅔v + ⅙(b₁+b₂)) rồi mới tính normal theo góc như cũ.
+// Vị trí đỉnh vẽ ra KHÔNG đổi (không thêm đỉnh, không rách) — chỉ bóng mượt như bật Subdivision trong Blender.
+export function setupDeformNormals(o, K = 4, limit = false) {
   const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, n = P.count;
   if (!N || !g.attributes.skinIndex) return false;
   const base = new Float32Array(n * 3), nb = new Float32Array(n * 3);
@@ -827,11 +842,31 @@ export function setupDeformNormals(o, K = 4) {
   for (let i = 0; i < n; i++) { let c = 0; for (const [, sw] of sets) for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0) c++; KK = Math.max(KK, c); }
   const J = new Uint16Array(n * KK), Wt = new Float32Array(n * KK);
   for (let i = 0; i < n; i++) { let c = 0; for (const [si, sw] of sets) for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0) { J[i * KK + c] = si.getComponent(i, k); Wt[i * KK + c] = w; c++; } } }
+  // stencil mặt giới hạn trên topo hàn theo VỊ TRÍ (bỏ qua seam UV và cạnh sharp — bề mặt liền)
+  let lim = null;
+  if (limit) {
+    const pw = new Int32Array(n), pm = new Map(), rep = [];
+    for (let i = 0; i < n; i++) { const k = Math.round(base[i * 3] * 1e5) + ',' + Math.round(base[i * 3 + 1] * 1e5) + ',' + Math.round(base[i * 3 + 2] * 1e5); let w = pm.get(k); if (w === undefined) { w = rep.length; pm.set(k, w); rep.push(i); } pw[i] = w; }
+    const nw = rep.length, nbs = Array.from({length: nw}, () => new Map());   // hàng xóm → số mặt chung cạnh
+    for (let f = 0; f < idx.length; f += 3) for (let k = 0; k < 3; k++) {
+      const a = pw[idx[f + k]], c = pw[idx[f + (k + 1) % 3]]; if (a === c) continue;
+      nbs[a].set(c, (nbs[a].get(c) || 0) + 1); nbs[c].set(a, (nbs[c].get(a) || 0) + 1);
+    }
+    const off = new Int32Array(nw + 1), self = new Float32Array(nw), L = [], Wl = [];
+    for (let w = 0; w < nw; w++) {
+      off[w] = L.length; const m = nbs[w], k = m.size, bn = [...m].filter(([, c]) => c === 1).map(([u]) => u);
+      if (bn.length === 2) { self[w] = 2 / 3; for (const u of bn) { L.push(rep[u]); Wl.push(1 / 6); } }
+      else if (bn.length === 0 && k >= 3) { const be = k === 3 ? 3 / 16 : 3 / (8 * k), chi = 1 / (3 / (8 * be) + k); self[w] = 1 - k * chi; for (const u of m.keys()) { L.push(rep[u]); Wl.push(chi); } }
+      else self[w] = 1;   // góc / không đa tạp: giữ nguyên
+    }
+    off[nw] = L.length;
+    lim = {pw, rep: Int32Array.from(rep), off, nbr: Int32Array.from(L), wts: Float32Array.from(Wl), self, lp: new Float32Array(n * 3), wp: new Float32Array(nw * 3)};
+  }
   const mp = g.morphAttributes.position || [];
   const out = new Float32Array(n * 3); out.set(nb);
   const attr = new THREE.BufferAttribute(out, 3); attr.setUsage(THREE.DynamicDrawUsage); g.setAttribute('_dnrm', attr);
   const e = {id: _dn.length, o, attr, n, base, idx, grp, J, Wt, KK, morphs: mp.map(a => Float32Array.from(a.array)),
-    B: Float32Array.from(o.bindMatrix.elements), Mi: Float32Array.from(o.bindMatrixInverse.elements), dp: new Float32Array(n * 3), acc: new Float32Array(n * 3), last: null};
+    B: Float32Array.from(o.bindMatrix.elements), Mi: Float32Array.from(o.bindMatrixInverse.elements), dp: new Float32Array(n * 3), acc: new Float32Array(n * 3), lim, last: null};
   _dn.push(e); o.userData.dn = e; if (_dnW) { _dnW.terminate(); _dnW = null; _dnBusy = false; } return true;
 }
 
@@ -862,10 +897,21 @@ function dnCompute(e, dq, inf, out) {
     rx += 2 * (qw * dx - dw * qx + (qy * dz - qz * dy)); ry += 2 * (qw * dy - dw * qy + (qz * dx - qx * dz)); rz += 2 * (qw * dz - dw * qz + (qx * dy - qy * dx));
     dp[i * 3] = rx; dp[i * 3 + 1] = ry; dp[i * 3 + 2] = rz;
   }
+  let P = dp;
+  if (e.lim) {   // vị trí trên mặt giới hạn Subdivision (Loop) — chỉ để tính normal
+    const {pw, rep, off, nbr, wts, self, lp, wp} = e.lim, nw = rep.length;
+    for (let w = 0; w < nw; w++) {
+      const r = rep[w] * 3, sw = self[w]; let x = sw * dp[r], y = sw * dp[r + 1], z = sw * dp[r + 2];
+      for (let q = off[w]; q < off[w + 1]; q++) { const u = nbr[q] * 3, k = wts[q]; x += k * dp[u]; y += k * dp[u + 1]; z += k * dp[u + 2]; }
+      wp[w * 3] = x; wp[w * 3 + 1] = y; wp[w * 3 + 2] = z;
+    }
+    for (let i = 0; i < n; i++) { const w = pw[i] * 3; lp[i * 3] = wp[w]; lp[i * 3 + 1] = wp[w + 1]; lp[i * 3 + 2] = wp[w + 2]; }
+    P = lp;
+  }
   acc.fill(0);
   for (let f = 0; f < idx.length; f += 3) {
     const a = idx[f], b = idx[f + 1], c = idx[f + 2];
-    const ax = dp[a * 3], ay = dp[a * 3 + 1], az = dp[a * 3 + 2], bx = dp[b * 3], by = dp[b * 3 + 1], bz = dp[b * 3 + 2], cx = dp[c * 3], cy = dp[c * 3 + 1], cz = dp[c * 3 + 2];
+    const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], bx = P[b * 3], by = P[b * 3 + 1], bz = P[b * 3 + 2], cx = P[c * 3], cy = P[c * 3 + 1], cz = P[c * 3 + 2];
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, wx = cx - bx, wy = cy - by, wz = cz - bz;
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz); if (nl < 1e-14) continue; nx /= nl; ny /= nl; nz /= nl;
     const lu = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1, lv = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1, lw = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1;
@@ -930,7 +976,7 @@ onmessage = ev => {
   try {
     _dnW = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
   } catch (err) { _dnW = null; return null; }
-  _dnW.postMessage({init: _dn.map(e => ({id: e.id, n: e.n, base: e.base, idx: e.idx, grp: e.grp, J: e.J, Wt: e.Wt, KK: e.KK, morphs: e.morphs, B: e.B, Mi: e.Mi, dp: new Float32Array(e.n * 3), acc: new Float32Array(e.n * 3)}))});
+  _dnW.postMessage({init: _dn.map(e => ({id: e.id, n: e.n, base: e.base, idx: e.idx, grp: e.grp, J: e.J, Wt: e.Wt, KK: e.KK, morphs: e.morphs, B: e.B, Mi: e.Mi, dp: new Float32Array(e.n * 3), acc: new Float32Array(e.n * 3), lim: e.lim && {...e.lim, lp: new Float32Array(e.n * 3), wp: new Float32Array(e.lim.wp.length)}}))});
   _dnW.onerror = () => { try { _dnW.terminate(); } catch (e) {} _dnW = null; _dnBusy = false; _dnFail = true; for (const e of _dn) e.sent = null; deformNormals(); };
   _dnW.onmessage = ev => {
     _dnBusy = false;

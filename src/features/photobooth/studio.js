@@ -61,6 +61,8 @@ const RUN = {
 // dáng: đôi = BIN_CP_n (gồm VY_CP_n + mắt / chớp / tim…), một mình = PTB_BIN_n / PTB_VY_n (tên lỗi '.001' giữ nguyên như file)
 const POSE_KEY = (kind, n) => kind === 'couple' ? `rig.004|BIN_CP_${n}` : kind === 'bin' ? `rig.004|PTB_BIN_${n === 7 ? '7.001' : n}` : `rig.003|PTB_VY_${n}`;
 // camera chụp của file (đều nhìn thẳng -Z): PTB CAM 3 là camera render của Blender (orthographic), PTB CAM / PTB CAM 2 lệch tâm cho dáng lệch
+// vải: pháp tuyến theo mặt giới hạn Subdivision (bóng mượt khi gập, không gãy) — áo / áo choàng / váy / nón
+const CLOTH = /^(MESH CLOTHES|MESH CLOTHES RETOPO\.001|SKIRT|Retopo_geometry_0\.004|Retopo_mesh_node\.003|Torus)$/;
 // action BrowRig theo nhóm dáng (Runtime/AnimationFlow_Links.json của handoff: owner LazyRig_BrowRig_rig_003[.001])
 const POSE_BROW = {'rig.003|PTB_VY_1': {VY: 'PTB 1'}, 'rig.003|PTB_VY_5': {VY: 'BROW UP'}, 'rig.003|PTB_VY_7': {VY: 'BROW UP'}, 'rig.003|PTB_VY_8': {VY: 'ANGRY'},
   'rig.003|PTB_VY_10': {VY: 'BROW UP'}, 'rig.003|PTB_VY_11': {VY: 'BROW UP'}, 'rig.004|PTB_BIN_7.001': {BIN: 'PTB 7 EYEBROW'}};
@@ -367,7 +369,7 @@ export class Studio {
     // normal tính lại từ hình đã biến dạng (như Blender) cho mesh DQ (trừ tóc nhiều đỉnh: card tóc gần như cứng, xoay normal theo xương là đủ) — vật liệu dùng chung: chỉ bật khi MỌI mesh dùng nó đều dựng được
     { const byMat = new Map(); root.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) { const L = byMat.get(o.material) || []; L.push(o); byMat.set(o.material, L); } });
       for (const [m, L] of byMat) { if (!m.defines || !m.defines.HANA_DQ || /[?&]pbnodn/.test(location.search)) continue;
-        if (L.every(o => o.isSkinnedMesh && o.geometry.attributes.skinIndex3 && o.geometry.attributes.normal && o.geometry.attributes.position.count <= 12000) && L.every(o => setupDeformNormals(o))) { m.defines = {...m.defines, HANA_DNRM: 1}; m.needsUpdate = true; } } }
+        if (L.every(o => o.isSkinnedMesh && o.geometry.attributes.skinIndex3 && o.geometry.attributes.normal && o.geometry.attributes.position.count <= 12000) && L.every(o => setupDeformNormals(o, 4, !window.__pbNoLimit && CLOTH.test(o.userData.sourceName || o.parent?.userData.sourceName || '')))) { m.defines = {...m.defines, HANA_DNRM: 1}; m.needsUpdate = true; } } }
     onDeformNormals(() => { this._dirty = Math.max(this._dirty, 1); this._shDirty = true; });
     this._shRT = new THREE.WebGLRenderTarget(2048, 2048, {depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType)});
     this._shCam = new THREE.PerspectiveCamera(18, 1, 2, 20);
