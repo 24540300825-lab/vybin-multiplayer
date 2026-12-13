@@ -127,3 +127,12 @@ Trong mùa Giáng sinh, nhà **L2** đổi sân thượng thành một tầng m�
   - Đặt trong `season-christmas.glb`, dưới node gốc `xmasdeck`.
   - Toạ độ map ban công: x = X_thế giới + 9.6, z = −Y_thế giới − 2.0, sàn y = 0.
   - Bãi photobooth: x 0.3..8.3, z −12.3..−4.5. Bãi tuần lộc: x 20.7..28.9, cùng khoảng z.
+
+## 🦌 Cưỡi tuần lộc (Giáng sinh, sân thượng nhà L2 — bãi phải)
+- Code: `src/features/xmas-ride.js` (khối CẤU HÌNH ở đầu file: tỉ lệ xe, chỗ đậu, lộ trình `ROUTE`, nút tốc độ `KNOTS`, vị trí cây, nhịp 100 BPM).
+- Asset: `assets/xmas-ride/` — xuất lại bằng
+  - `python3 -I tools/xmas/export_sleigh.py Santa_Master_Steady_Tow.blend /tmp/sleigh` → `santa-sleigh.glb`, `santa-deer.glb` (clip gallop 15 khung)
+  - `python3 -I tools/xmas/export_tree.py Noel_Expanse_World.blend /tmp/tree` → `royal-tree.glb` + `royal-tree.bin`
+  - chép vào `assets/xmas-ride/` rồi `python3 tools/build_manifest.py`.
+- Luồng: ghim → (người kia cùng map: mời, 20 s) → lên xe → cất cánh → vòng vườn → WIND (QTE Space, 2 người) → GIFT (tự chạy) → FINALE ở cây sau vườn (QTE: A thả quà, B đưa sao; 2/2 = reveal lớn) → đáp lại bãi.
+- Engine: `P.mode='ride'`, `api.rideStep(dt)` (đặt nhân vật lên ghế mỗi khung), `api.rideCam(dt)` (camera do tính năng điều khiển). Thử nhanh: `?ride=1`.

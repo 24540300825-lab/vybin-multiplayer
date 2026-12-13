@@ -10,5 +10,6 @@ export const FEATURES = [
   () => import('./photo.js'),      // 📸 chế độ chụp ảnh (khung 9:16, 1:1, viền mùa lễ)
   () => import('./photobooth.js'), // 🎞 VIBE LAB PHOTOBOOTH: ghim booth trên sân thượng → studio riêng (Concept BG / Photobooth, solo / cặp đôi)
   () => import('./wardrobe.js'),   // 👗 tủ đồ: trang phục mùa lễ, đồng bộ cho người kia
+  () => import('./xmas-ride.js'),   // 🦌 cưỡi tuần lộc (Giáng sinh, sân thượng nhà L2 — bãi phải)
   () => import('./fireworks.js'),  // 🎆 pháo hoa Năm mới + giao thừa (cả hai online, đếm ngược 10 giây)
 ];

@@ -1175,6 +1175,7 @@ ${HANA_COLOR}
   // ----- update: logic trước, apply sau (để tách va chạm giữa 2 nhân vật) -----
   function logic(dt,inp){
     clock+=dt;
+    if(P.mode==='ride')return;   // ngồi trên xe tuần lộc (src/features/xmas-ride.js): tính năng tự đặt vị trí mỗi khung qua api.rideStep
     if(DEF.ctrl==='wasd')manualUpdate(dt,inp);else updatePlan(dt);
     for(const x of ['L','R'])if(occ['bed'+x]===DEF.id&&P.mode!=='bed'&&!(busy&&busy.kind==='climbBed')&&!plan.some(i=>i.t==='climbBed'))occ['bed'+x]=null;
     const NI=netI();
@@ -1249,7 +1250,7 @@ ${HANA_COLOR}
       hana.update(dt,ctx)}
   }
   play('REST',{fade:0});
-  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
+  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
     get plan(){return plan},get cur(){return cur},get busy(){return busy}};
   }
   const DEFS={vy:DEF_VY,bin:DEF_BIN};
@@ -2155,16 +2156,16 @@ ${HANA_COLOR}
     const inp=readInput();
     local.logic(dt,inp);if(remote){if(rinp.mag&&clockG-rinpT>1.6)rinp.mag=0;remote.logic(dt,rinp);rinp.interact=false;rinp.air=null}
     separate();
-    local.finish(dt);if(remote)remote.finish(dt);envMixer.update(dt);updDoors();updHalo(dt);
+    local.finish(dt);if(remote)remote.finish(dt);if(api.rideStep)api.rideStep(dt);envMixer.update(dt);updDoors();updHalo(dt);
     if(api.sendInput)api.sendInput(inp);if(api.onTick)api.onTick(dt);
-    if(CINE.active)CINE.step(dt);else{
+    if(CINE.active)CINE.step(dt);else if(api.rideCam)api.rideCam(dt);else{
     {const f=local;tmp.set(f.char.position.x,f.char.position.y+0.7,f.char.position.z);
       tmp2.copy(tmp).sub(controls.target).multiplyScalar(Math.min(1,dt*3));controls.target.add(tmp2);camera.position.add(tmp2);}
     controls.update();}
     if(OUTD||extG){const lp=local.char.position;FU.uPl.value[0].set(lp.x,lp.y,lp.z);if(remote&&remote.char.visible){const rp=remote.char.position;FU.uPl.value[1].set(rp.x,rp.y,rp.z)}else FU.uPl.value[1].set(1e5,0,1e5)}
     {const lp=local.char.position;FU.uOcc.value.set(camera.position.x,camera.position.y,camera.position.z,1);FU.uOccPl.value.set(lp.x,lp.y+0.9,lp.z)}   // mờ vật chắn nhân vật: mọi map
     {const t=controls.target,cb=OUTD?MC.camBox:RB?[RB.x0+0.5,RB.x1-0.5,RB.z0+0.4,RB.z1+0.3]:[0.5,9.5,-7.6,0.3],cx=clamp(t.x,cb[0],cb[1]),cy=clamp(t.y,OUTD?A.L0:0.3,OUTD?A.L0+4:5.5),cz=clamp(t.z,cb[2],cb[3]);
-      if(!window.__free&&!CINE.active&&(cx!==t.x||cy!==t.y||cz!==t.z)){tmp.set(cx-t.x,cy-t.y,cz-t.z);t.add(tmp);camera.position.add(tmp);}}
+      if(!window.__free&&!CINE.active&&!api.rideCam&&(cx!==t.x||cy!==t.y||cz!==t.z)){tmp.set(cx-t.x,cy-t.y,cz-t.z);t.add(tmp);camera.position.add(tmp);}}
     sky.position.copy(camera.position);envStep(dt);glassStep();if(TVS)TVS.step(dt);
     if((tickN++&15)===0)updCull();
     if(markT>0){markT-=dt;marker.scale.setScalar(1+Math.sin(clockG*8)*0.1);if(markT<=0)marker.visible=false;}

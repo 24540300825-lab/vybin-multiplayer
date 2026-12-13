@@ -195,7 +195,7 @@ export const XMAS_MAPS = {
     doors:[{at:[14.6,1.6,-4.25],to:'xmasin',label:'Vào Nhà Giáng sinh'}],
     // VIBE LAB PHOTOBOOTH (bãi trái): ghim ở cửa vòm → đi tới trước cửa rồi mở chế độ chụp ảnh có sẵn (src/features/photo.js, id 'photobooth').
     // Không đi vào trong booth (COL_Photobooth chặn cửa); thoát chụp ảnh (Esc) là đứng lại ngay trước cửa.
-    spots:[{at:[2.25,2.0,-6.75],label:'Vào photobooth',id:'photobooth'},{at:[24.78,1.1,-8.0],label:'Cưỡi tuần lộc',id:'xmas_reindeer'}],
+    spots:[{at:[2.25,2.0,-6.75],label:'Vào photobooth',id:'photobooth'},{at:[22.3,1.1,-8.6],label:'Cưỡi tuần lộc',id:'xmas_reindeer'}],
     spawnFrom:{xmasin:[14.6,-3.75,0,0],default:[14.6,-1.4,Math.PI,0]}},
   xmasin:{name:'Nhà Giáng sinh',room:[0,11.4,-7.4,0.35,3.3],triCol:true,flat:true,wallMats:[],treadNames:[],mezz:[],hide:/^COL_/,
     glass:{front:{x0:0.1,x1:11.3,z:0.33,y0:0,y1:3.3},top:{x0:0.1,x1:11.3,z0:-7.35,z1:0.33,y:3.3}},
