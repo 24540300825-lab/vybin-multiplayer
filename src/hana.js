@@ -383,6 +383,7 @@ export async function buildHanaKits(gltf, groundGltf = null) {   // vật liệu
       g.setAttribute('_lc', new THREE.BufferAttribute(LC, 3));
     } g.setAttribute('_leaf', new THREE.BufferAttribute(LF, 4, true));
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+    g.userData.hl = {L, nI: idx.length, nC};   // cấu trúc lá (src/tree-var.js dựng LOD bằng cách bớt lá, giữ nguyên cỡ lá)
     return g;
   }
 

@@ -112,7 +112,7 @@ const IDENT = new THREE.Matrix4();
 function variantGeometry(src, M, fr, q, kind) {
   const g = new THREE.BufferGeometry(), pos = src.attributes.position, n = pos.count;
   for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);     // dùng chung uv / màu lá / pháp tuyến khối
-  g.setIndex(src.index);
+  g.setIndex(src.index); g.userData.hl = src.userData.hl;
   const P = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), o = new THREE.Vector3(), nc = new THREE.Vector3();
   const lcA = src.attributes._lc, ident = M.equals(IDENT);
   if (kind === 'leaf' && lcA) {
@@ -156,8 +156,12 @@ export function addTreeVariants(kits) {
     const fr = crownFrame(K);
     TREE_VARS[base].forEach((q, vi) => {
       const id = base + '_v' + (vi + 1);
-      const lods = K.lods.map(L => {
-        const parts = L.parts.map(p => ({geometry: variantGeometry(p.geometry, p.matrix, fr, q, p.leaf === 'leaf' ? 'leaf' : 'solid'), material: p.material, matrix: IDENT, leaf: p.leaf}));
+      let leaf0 = null;   // lá: chỉ biến dạng LOD0 một lần; LOD xa = bớt lá của chính bộ này (relodLeaves)
+      const lods = K.lods.map((L, li) => {
+        const parts = L.parts.map(p => {
+          if (p.leaf === 'leaf' && li > 0 && leaf0) return {geometry: leaf0, material: p.material, matrix: IDENT, leaf: p.leaf};
+          const g = variantGeometry(p.geometry, p.matrix, fr, q, p.leaf === 'leaf' ? 'leaf' : 'solid'); if (p.leaf === 'leaf' && li === 0) leaf0 = g;
+          return {geometry: g, material: p.material, matrix: IDENT, leaf: p.leaf}; });
         const b = new THREE.Box3(); parts.forEach(p => b.union(p.geometry.boundingBox));
         return {parts, size: b.getSize(new THREE.Vector3()), min: b.min.clone(), max: b.max.clone()};
       });
@@ -166,4 +170,40 @@ export function addTreeVariants(kits) {
     });
   }
   return ids;
+}
+
+// ---- LOD giữ MẬT ĐỘ TEXEL: không dùng bản LOD lá to của file — LOD xa = CÙNG bộ lá LOD0 (cùng cỡ lá, cùng shader, cùng màu) nhưng bớt lá:
+// ưu tiên giữ lá ở vỏ ngoài tán (lá lõi bị che, bỏ trước), lá giữ lại chọn theo hash ổn định → không nhấp nháy. Chỉ thêm 1 index buffer / cấp.
+const KEEP = {tree: [1, 0.5, 0.3], bush: [1, 0.55, 0.35]};
+function subsetLeaves(g, frac, seed) {
+  const hl = g.userData.hl; if (!hl || frac >= 1) return g;
+  const idx = g.index.array, lc = g.attributes._lc, nU = Math.round((g.attributes.position.count - hl.nC) / hl.L);
+  const b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2;
+  const rx = (b.max.x - b.min.x) / 2 || 1, ry = (b.max.y - b.min.y) / 2 || 1, rz = (b.max.z - b.min.z) / 2 || 1;
+  const keep = [];
+  for (let i = 0; i < hl.L; i++) {
+    const v = i * nU, x = (lc.getX(v) - cx) / rx, y = (lc.getY(v) - cy) / ry, z = (lc.getZ(v) - cz) / rz, L = Math.hypot(x, y, z);
+    const shell = Math.min(1, Math.max(0, (L - 0.45) / 0.45));            // 0 lõi → 1 vỏ
+    const p = Math.min(1, frac * (0.35 + 1.3 * shell));                   // vỏ giữ nhiều, lõi giữ ít
+    if (h3(i, 17, 3, seed) < p) keep.push(i);
+  }
+  const NI = keep.length * hl.nI + hl.nC, I = new (idx.constructor)(NI);
+  let o = 0; for (const i of keep) { const s0 = i * hl.nI; for (let k = 0; k < hl.nI; k++) I[o++] = idx[s0 + k]; }
+  for (let k = 0; k < hl.nC; k++) I[o++] = idx[hl.L * hl.nI + k];
+  const out = new THREE.BufferGeometry();
+  for (const k in g.attributes) out.setAttribute(k, g.attributes[k]);
+  out.setIndex(new THREE.BufferAttribute(I, 1)); out.boundingBox = g.boundingBox.clone(); out.boundingSphere = g.boundingSphere.clone(); out.userData.hl = hl;
+  return out;
+}
+export function relodLeaves(kits) {
+  for (const id in kits) {
+    const K = kits[id], fr = KEEP[K.kind]; if (!fr || K.lods.length < 2 || K._relod) continue;
+    const leaf0 = K.lods[0].parts.find(p => p.leaf === 'leaf'); if (!leaf0 || !leaf0.geometry.userData.hl) continue;
+    let g0 = leaf0.geometry; if (!leaf0.matrix.equals(IDENT)) { g0 = g0.clone(); g0.applyMatrix4(leaf0.matrix); g0.userData.hl = leaf0.geometry.userData.hl; leaf0.geometry = g0; leaf0.matrix = IDENT; }
+    for (let l = 1; l < K.lods.length; l++) {
+      const L = K.lods[l], pi = L.parts.findIndex(p => p.leaf === 'leaf'); if (pi < 0) continue;
+      L.parts[pi] = {geometry: subsetLeaves(g0, fr[Math.min(l, 2)], 911 + l), material: leaf0.material, matrix: IDENT, leaf: 'leaf'};
+    }
+    K._relod = true;
+  }
 }

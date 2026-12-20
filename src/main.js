@@ -68,7 +68,7 @@ async function boot() {
   const eng = await enginePromise;
   // cây cỏ HANA: dựng hình học lá + vật liệu một lần (src/hana.js) — lỗi thì giữ cây cỏ cũ
   let hanaKit = null;
-  if (files['flora-hana']) { try { const {buildHanaKits} = await import('./hana.js'); hanaKit = await buildHanaKits(files['flora-hana'], files['ground-hana'] || null); try { const [{addTreeVariants}, {setTreeKits}] = await Promise.all([import('./tree-var.js'), import('./hana-ext.js')]); setTreeKits(addTreeVariants(hanaKit.kits)); } catch (e) { console.warn('[tree-var]', e); } } catch (e) { console.warn('[hana]', e); } }
+  if (files['flora-hana']) { try { const {buildHanaKits} = await import('./hana.js'); hanaKit = await buildHanaKits(files['flora-hana'], files['ground-hana'] || null); try { const [{addTreeVariants}, {setTreeKits}] = await Promise.all([import('./tree-var.js'), import('./hana-ext.js')]); const T = await import('./tree-var.js'); T.relodLeaves(hanaKit.kits); setTreeKits(addTreeVariants(hanaKit.kits)); T.relodLeaves(hanaKit.kits); } catch (e) { console.warn('[tree-var]', e); } } catch (e) { console.warn('[hana]', e); } }
   LB(75, 'Dựng cảnh...');
   await (await import('./bg-tick.js')).nextFrame();   // tab ẩn: không đứng chờ khung hình (trình duyệt dừng rAF)
   const EXT = extAsset(), mapKey = mapId === 'exterior' ? EXT : 'map-' + mapId;

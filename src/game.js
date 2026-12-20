@@ -208,8 +208,14 @@ ${HANA_COLOR}
           #if defined(GRASSB)
           fk*=0.45+0.55*smoothstep(0.1,0.9,vLeafH);
           #elif defined(FOL2)||defined(BUSHF)||defined(FOLIAGE)
-          {float tq=smoothstep(0.25,0.85,wn.y)*smoothstep(0.3,0.62,vn3(vec3(vWP.x*0.8+vWP.z*0.6,vWP.y*1.3,vWP.z*0.8-vWP.x*0.6)*2.1));
-           fk*=0.24+0.7*tq;}   // tán cây: tuyết đọng thành mảng trên đỉnh/mặt ngửa, mặt dưới vẫn xanh → rừng đông thay vì rừng hè
+          {// mặt nạ tuyết theo PHÁP TUYẾN KHỐI TÁN (không theo từng lá) → mọi cấp LOD + decal cùng một chỗ phủ tuyết, lá không bạc trắng lốm đốm
+           #if defined(HANA)&&defined(FOL2)
+           vec3 sv=inverseTransformDirection(normalize(vHVol),viewMatrix);
+           #else
+           vec3 sv=wn;
+           #endif
+           float tq=smoothstep(0.45,0.92,sv.y)*smoothstep(0.32,0.6,vn3(vec3(vWP.x*0.8+vWP.z*0.6,vWP.y*1.3,vWP.z*0.8-vWP.x*0.6)*1.6));
+           fk*=0.24*tq;}   // chỉ điểm tuyết mỏng trên đỉnh tán — giữ nguyên màu/shading HANA gốc của lá (không bạc trắng cả tán)   // tán cây: tuyết đọng thành mảng trên đỉnh/mặt ngửa, mặt dưới vẫn xanh → rừng đông thay vì rừng hè
           #endif
           fk*=1.0-inH;col=mix(col,fS,clamp(fk,0.0,1.0));}
          #endif
