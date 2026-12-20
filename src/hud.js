@@ -11,7 +11,9 @@ import {Notify} from './ui/notify.js';
 import {mountShortcuts} from './ui/shortcuts.js';
 import {mountKeyHints} from './ui/keyhints.js';
 import {Fx} from './ui/fx.js';
-import {mountLuminaSettings} from './ui/lumina-settings.js';
+import {mountSettings} from './ui/vl-settings.js';
+import {mountMotion} from './ui/vl-motion.js';
+import {mountOrbit} from './ui/orbit.js';
 // ===== HUD / UI mới (kiểu game) =====
 (function buildHUD(){
   const $=id=>document.getElementById(id),V=()=>window.VY;
@@ -20,7 +22,7 @@ import {mountLuminaSettings} from './ui/lumina-settings.js';
   const WI={clear:'☀️',cloudy:'🌤️',overcast:'☁️',drizzle:'🌦️','light rain':'🌦️',rain:'🌧️','heavy rain':'🌧️',storm:'⛈️',snow:'🌨️',blizzard:'❄️',fog:'🌫️',windy:'🍃'};
   const WSVG={clear:'w_clear',cloudy:'w_cloudy',overcast:'w_overcast',drizzle:'w_drizzle','light rain':'w_drizzle',rain:'w_rain','heavy rain':'w_heavy',storm:'w_storm',snow:'w_snow',blizzard:'w_blizzard',fog:'w_fog',windy:'w_wind'};
   paintIcons(document);
-  mountLuminaSettings();
+  mountSettings();
   const WV={clear:'Trời quang',cloudy:'Ít mây',overcast:'Nhiều mây',drizzle:'Mưa phùn','light rain':'Mưa nhẹ',rain:'Mưa','heavy rain':'Mưa lớn',storm:'Giông bão',snow:'Tuyết',blizzard:'Bão tuyết',fog:'Sương mù',windy:'Gió lớn'};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   // --- settings DOM: chuyển panel cũ vào "Nâng cao" + điều khiển cũ vào "Điều khiển"
@@ -169,6 +171,7 @@ import {mountLuminaSettings} from './ui/lumina-settings.js';
     if(L.on){const go=async()=>{['pointerdown','keydown','touchstart'].forEach(ev=>removeEventListener(ev,go,true));if(!playing&&src==='lofi'){playing=await Lofi.toggle();showT()}};
       ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,go,true));toast('Bấm vào đâu đó để nhạc chạy tiếp')}}}
   showT();
+  setTimeout(()=>{try{mountMotion();mountOrbit()}catch(e){console.warn('[ui]',e)}},0);
 })();
 // ===== thanh công cụ gọn theo nhóm + cửa sổ nổi kéo/đổi cỡ được =====
 import('./ui/toolbar.js').then(m=>m.organizeToolbar()).catch(e=>console.warn('[toolbar]',e));

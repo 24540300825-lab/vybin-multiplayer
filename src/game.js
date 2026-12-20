@@ -2318,7 +2318,7 @@ ${HANA_COLOR}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;R.getDelta();resumeN=6;adaptCool=Math.max(adaptCool,240);badWin=0;goodWin=0;ftEma=0.0167;renderer.shadowMap.needsUpdate=true});
   // GIỚI HẠN KHUNG HÌNH: màn 120/144 Hz → vẽ ½ tần số (60/72 fps, vẫn chia đều nhịp màn hình nên không giật) thay vì 144 fps;
   // cửa sổ game không được chọn (đang dùng app/cửa sổ khác bên cạnh) → 30 fps. Tab ẩn thì trình duyệt tự dừng.
-  let media=false,mediaN=0,rIv=16.7,lastRaf=0,lastDraw=0,focusN=0,hasFoc=true,throttled=false;
+  let media=false,uiFocus=false,mediaN=0,rIv=16.7,lastRaf=0,lastDraw=0,focusN=0,hasFoc=true,throttled=false;
   const topFocus=()=>{try{return (window.top||window).document.hasFocus()}catch(e){return document.hasFocus()}};
   function loop(t){requestAnimationFrame(loop);t=t||performance.now();
     if(window.__vyHold&&(window.__vyHoldN=(window.__vyHoldN|0)+1)%30)return;   // photobooth studio đang mở (cảnh riêng): game chỉ chạy ~2 fps để nhường GPU
@@ -2326,8 +2326,9 @@ ${HANA_COLOR}
     if((focusN++&15)===0)hasFoc=topFocus()||!!document.fullscreenElement;
     // CHẾ ĐỘ ĐA PHƯƠNG TIỆN: đang mở nhạc YouTube (có hình) / gọi video / khung phim thu nhỏ → video chiếm GPU & bộ giải mã cùng game.
     // Giảm tải 3D (trần độ phân giải thấp hơn, màn tần số quét cao thì vẽ 1/3 thay vì 1/2) + CSS bỏ làm mờ nền kính (xem html.media trong ui.css).
+    if((mediaN&15)===0)uiFocus=!!document.querySelector('.modal.on,#vlOrbit.on');   // hộp thoại / vòng khám phá phủ cảnh → vẽ 3D ~20 fps, nhường GPU cho giao diện (kính mờ chỉ tính lại 20 lần/giây)
     if((mediaN++&15)===0){const m=!!document.querySelector('#hYt.on,#hCall.on,#cine.mini');if(m!==media){media=m;document.documentElement.classList.toggle('media',m);adaptCool=Math.min(adaptCool,10)}}
-    const hz=1000/rIv,minDt=!hasFoc?1000/30:hz>100?(media?3000/hz:2000/hz):0;throttled=!hasFoc;
+    const hz=1000/rIv,minDt=uiFocus?50:!hasFoc?1000/30:hz>100?(media?3000/hz:2000/hz):0;throttled=!hasFoc;
     if(api.lowDraw&&t-lastDraw<240)return;if(minDt&&t-lastDraw<minDt-2)return;lastDraw=t;
     rawDt=R.getDelta();if(resumeN>0){resumeN--;rawDt=Math.min(rawDt,1/60)}Perf.frame(rawDt*1000);
     // BẮT KỊP THỜI GIAN THẬT: máy yếu/khung hình tụt <20fps trước đây bị ép dt<=0.05s => thế giới chạy CHẬM so với đồng hồ thật, trong khi máy kia vẫn chạy đúng tốc độ

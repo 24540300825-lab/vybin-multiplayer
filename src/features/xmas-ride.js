@@ -44,25 +44,24 @@ const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 const CSS = `
-#xr{position:fixed;inset:0;z-index:8500;pointer-events:none;font-family:Nunito Sans,system-ui,sans-serif;color:#fff}
+#xr{position:fixed;inset:0;z-index:8500;pointer-events:none;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#f4efe5}
 #xr .fade{position:absolute;inset:0;background:#0b0f1d;opacity:0;transition:opacity .35s}
 #xr .top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:7px 14px;border-radius:14px;
-  background:rgba(14,18,34,.55);backdrop-filter:blur(8px);font-size:13px;pointer-events:auto;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}
-#xr .top button{border:0;border-radius:9px;padding:4px 10px;background:rgba(255,255,255,.14);color:#fff;font:inherit;cursor:pointer}
+  background:linear-gradient(168deg,rgba(24,34,54,.9),rgba(10,15,26,.86));font-size:13px;pointer-events:auto;border:1px solid rgba(232,209,159,.26);border-radius:999px;box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
+#xr .top button{border:1px solid rgba(232,209,159,.3);border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.04);color:#f4efe5;font:inherit;cursor:pointer}
 #xr .qte{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
 #xr .qte .ring{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;letter-spacing:.06em;
-  background:radial-gradient(circle,rgba(255,226,150,.28),rgba(20,24,44,.5) 70%);box-shadow:0 0 0 2px rgba(255,236,190,.85),0 0 28px rgba(255,210,120,.55);cursor:pointer;
-  backdrop-filter:blur(6px)}
+  background:radial-gradient(circle,rgba(255,226,150,.28),rgba(20,24,44,.5) 70%);box-shadow:0 0 0 2px rgba(255,236,190,.85),0 0 28px rgba(255,210,120,.55);cursor:pointer}
 #xr .qte .lab{font-weight:800;font-size:17px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 #xr .qte .who{display:flex;gap:10px;font-size:13px;opacity:.95}
 #xr .qte .who span{padding:2px 9px;border-radius:9px;background:rgba(0,0,0,.35)}
 #xr .qte .who .ok{background:rgba(90,200,130,.55)} #xr .qte .who .no{background:rgba(220,90,90,.5)}
 #xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:min(9vw,64px);font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.55);opacity:0;transition:opacity .3s}
-#xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 18px;border-radius:16px;background:rgba(18,22,40,.82);backdrop-filter:blur(10px);
-  pointer-events:auto;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.14) inset;display:none;min-width:260px}
+#xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 18px;border-radius:16px;background:linear-gradient(168deg,rgba(30,42,66,.95),rgba(14,21,35,.93));
+  pointer-events:auto;text-align:center;border:1px solid rgba(232,209,159,.3);border-radius:24px;box-shadow:0 20px 50px -12px rgba(0,0,0,.7);display:none;min-width:260px}
 #xr .pop b{display:block;font-size:16px;margin-bottom:10px}
-#xr .pop button{border:0;border-radius:10px;padding:7px 14px;margin:3px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-#xr .pop button.go{background:#e8574f}
+#xr .pop button{border:1px solid rgba(232,209,159,.3);border-radius:999px;padding:8px 16px;margin:3px;background:rgba(255,255,255,.04);color:#f4efe5;font:inherit;font-weight:700;cursor:pointer}
+#xr .pop button.go{background:linear-gradient(180deg,#f6e4bb,#e3c58c 52%,#c9a467);color:#231a0b;border-color:rgba(255,240,205,.7)}
 `;
 
 export default {

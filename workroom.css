@@ -1,7 +1,7 @@
 /* PHÒNG VY — WORKROOM (v3). Chỉ tải khi mở Work Mode. Mọi luật nằm trong #wr. */
 #wr{
-  --paper:#edf5ef; --paper2:#e5f5f0; --card:#f7f7ed; --ink:#163b43; --ink2:#49696c; --ink3:#637f78;
-  --line:#a7c8bf; --sun:#b7f3d1; --sun2:#e5f5f0; --coral:#24565b; --wood:#163b43; --wood2:#24565b; --wood-ink:#f7f7ed;
+  --paper:#f5f1e8; --paper2:#ece5d6; --card:#fffdf8; --ink:#141c2a; --ink2:#525d6e; --ink3:#8a93a2;
+  --line:#e3dac7; --sun:#e8d19f; --sun2:#f6ecd4; --coral:#b8955a; --wood:#0f1726; --wood2:#1a2539; --wood-ink:#f4efe5;   /* VIBE LAB · bản giấy sáng của bộ giao diện Sương Đèn */
   --ok:#3f9b5c; --warn:#c98a1b; --bad:#c8493c; --r:14px;
   position:fixed; inset:0; z-index:20; display:none; color:var(--ink); background:var(--paper);
   font:500 15px/1.5 'Be Vietnam Pro',system-ui,sans-serif; -webkit-font-smoothing:antialiased;
@@ -20,9 +20,9 @@
 /* ---- thanh bên ---- */
 #wr .wr-side{grid-row:1/3; background:var(--wood); color:var(--wood-ink); display:flex; flex-direction:column; padding:14px 10px; gap:2px; overflow:auto}
 #wr .wr-brand{padding:4px 10px 14px; font:900 17px/1.2 'Be Vietnam Pro',sans-serif; letter-spacing:.02em}
-#wr .wr-brand small{display:block; font:600 12px/1.4 'Be Vietnam Pro',sans-serif; color:#bdd7d3}
-#wr .wr-grp{padding:14px 10px 4px; font:800 11px/1 'Be Vietnam Pro',sans-serif; letter-spacing:.08em; color:#a7c8bf; text-transform:uppercase}
-#wr .wr-nav{display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:10px; text-align:left; font-weight:700; color:#e5f5f0}
+#wr .wr-brand small{display:block; font:600 12px/1.4 'Be Vietnam Pro',sans-serif; color:#9aa4b4}
+#wr .wr-grp{padding:14px 10px 4px; font:800 11px/1 'Be Vietnam Pro',sans-serif; letter-spacing:.08em; color:#c9a86a; text-transform:uppercase}
+#wr .wr-nav{display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:10px; text-align:left; font-weight:600; color:#c4ccd8}
 #wr .wr-nav:hover{background:var(--wood2); color:#fff}
 #wr .wr-nav.on{background:var(--sun); color:var(--ink)}
 #wr .wr-nav em{margin-left:auto; font:800 11px/1 'Be Vietnam Pro',sans-serif; font-style:normal; padding:3px 7px; border-radius:20px; background:rgba(255,255,255,.12)}
@@ -36,10 +36,10 @@
 #wr .wr-top .sp{flex:1}
 #wr .wr-save{font:700 12.5px/1 'Be Vietnam Pro',sans-serif; color:var(--ink3); white-space:nowrap}
 #wr .wr-save.err{color:var(--bad)}
-#wr .wr-ai{display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; background:linear-gradient(135deg,#e5f5f0,#b7f3d1); font:800 13.5px/1 'Be Vietnam Pro',sans-serif; white-space:nowrap}
+#wr .wr-ai{display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; background:linear-gradient(180deg,#f6e4bb,#d9b97e); font:800 13.5px/1 'Be Vietnam Pro',sans-serif; white-space:nowrap}
 #wr .wr-ai.on{background:var(--ink); color:var(--paper)}
 #wr .wr-exit{display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:10px; background:var(--ink); color:var(--paper); font:800 13.5px/1 'Be Vietnam Pro',sans-serif; white-space:nowrap}
-#wr .wr-exit:hover{background:#24565b}
+#wr .wr-exit:hover{background:#26324a}
 
 /* ---- vùng chính + trợ lý ---- */
 #wr .wr-body{display:grid; grid-template-columns:minmax(0,1fr); min-height:0; position:relative}

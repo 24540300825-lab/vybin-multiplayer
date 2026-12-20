@@ -63,23 +63,23 @@ export function jpegToPdf(jpeg, w, h) {
 }
 
 export const CSS = `
-#pbUI{position:fixed;inset:0;z-index:9500;pointer-events:none;font-family:'Nunito Sans',Nunito,system-ui,sans-serif;color:#fbf3e6;--g:#e9c98f;--g2:rgba(233,201,143,.55);--ink:rgba(18,14,22,.55);--bin:#7fb4ff;--vy:#ff8fc0}
+#pbUI{position:fixed;inset:0;z-index:9500;pointer-events:none;font-family:'Be Vietnam Pro','Nunito Sans',system-ui,sans-serif;color:#f4efe5;--g:#e8d19f;--g2:rgba(233,201,143,.55);--ink:rgba(18,14,22,.55);--bin:#7fb4ff;--vy:#ff8fc0}
 #pbUI *{box-sizing:border-box}
-#pbUI .serif{font-family:'Noto Serif',Georgia,serif;letter-spacing:.06em}
-#pbUI .glass{pointer-events:auto;color:#fff8ee;background:linear-gradient(160deg,rgba(32,22,30,.9),rgba(16,11,18,.88));
-  border:1px solid rgba(255,236,200,.32);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#pbUI .serif{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-weight:600;letter-spacing:-.005em}
+#pbUI .glass{pointer-events:auto;color:#fff8ee;background:linear-gradient(168deg,rgba(30,42,66,.94),rgba(14,21,35,.92));
+  border:1px solid rgba(232,209,159,.26);border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #pbUI .glass::before{content:'';position:absolute;inset:7px;border-radius:16px;border:1px solid var(--g2);opacity:.35;pointer-events:none}
 #pbUI .glass::after{content:'';position:absolute;left:50%;top:-1px;width:120px;height:2px;translate:-50% 0;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:.9;pointer-events:none}
 #pbUI button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-#pbUI .btn{padding:10px 18px;border-radius:999px;border:1px solid rgba(255,236,200,.35);background:rgba(255,245,230,.08);transition:all .25s;font-weight:700;letter-spacing:.02em}
+#pbUI .btn{padding:10px 18px;border-radius:999px;border:1px solid rgba(255,236,200,.35);background:rgba(255,245,230,.08);transition:background .2s,color .2s,box-shadow .25s,transform .25s cubic-bezier(.34,1.45,.64,1);font-weight:700;letter-spacing:.02em}
 #pbUI .btn:hover{background:rgba(255,245,230,.18);box-shadow:0 0 18px rgba(233,201,143,.35)}
-#pbUI .btn.pri{background:linear-gradient(180deg,#f3d9a6,#d9a95e);color:#2a1a10;border-color:transparent;box-shadow:0 6px 24px rgba(217,169,94,.45)}
+#pbUI .btn.pri{background:linear-gradient(180deg,#f6e4bb 0%,#e3c58c 52%,#c9a467 100%);color:#231a0b;border-color:transparent;box-shadow:0 6px 24px rgba(217,169,94,.45)}
 #pbUI .btn.pri:hover{filter:brightness(1.06);box-shadow:0 0 26px rgba(243,217,166,.7)}
 #pbUI .btn[disabled]{opacity:.4;pointer-events:none}
-#pbUI .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,236,200,.18)}
-#pbUI .seg button{flex:1;padding:8px 14px;border-radius:999px;font-weight:700;opacity:.9;transition:all .25s;white-space:nowrap}
-#pbUI .seg button.on{background:rgba(255,240,215,.95);color:#2a1a10;opacity:1;box-shadow:0 0 16px rgba(233,201,143,.5);text-shadow:none}
-#pbUI .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:#e9c98f;margin:16px 2px 8px;font-weight:800}
+#pbUI .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(4,8,15,.45);border:1px solid rgba(255,236,200,.18)}
+#pbUI .seg button{flex:1;padding:8px 14px;border-radius:999px;font-weight:700;opacity:.9;transition:background .2s,color .2s,box-shadow .25s,transform .25s cubic-bezier(.34,1.45,.64,1);white-space:nowrap}
+#pbUI .seg button.on{background:linear-gradient(180deg,#f6e4bb 0%,#e3c58c 52%,#c9a467 100%);color:#231a0b;opacity:1;box-shadow:0 0 16px rgba(233,201,143,.5);text-shadow:none}
+#pbUI .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.22em;color:#e8d19f;margin:16px 2px 8px;font-weight:600}
 #pbUI .fade{animation:pbIn .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pbIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes pbOut{to{opacity:0;transform:translateY(-8px) scale(.985)}}
@@ -98,7 +98,7 @@ export const CSS = `
 #pbUI .card span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:12px;font-weight:700;background:linear-gradient(transparent,rgba(10,6,12,.75))}
 #pbUI .card.on{border-color:var(--g);box-shadow:0 0 0 2px var(--g),0 0 24px rgba(233,201,143,.45)}
 #pbUI .sw{display:flex;gap:8px;flex-wrap:wrap}
-#pbUI .sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);transition:all .25s}
+#pbUI .sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);transition:background .2s,color .2s,box-shadow .25s,transform .25s cubic-bezier(.34,1.45,.64,1)}
 #pbUI .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--g),0 0 16px rgba(233,201,143,.6);transform:scale(1.08)}
 #pbUI .pbo{position:absolute;left:14px;top:70px;width:220px;max-height:calc(100vh - 240px);overflow:auto;padding:4px 14px 14px;pointer-events:auto;transition:opacity .3s}
 #pbUI .pbo.busy{opacity:.35;pointer-events:none}
