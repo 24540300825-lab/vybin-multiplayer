@@ -570,6 +570,7 @@ ${HANA_COLOR}
     for(let i=0;i<t0.length;i++){let sc=0;c.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values;if(tr.times.length!==t0.length)return;for(let k=0;k<n;k++)sc+=Math.abs(v[i*n+k]-v[k])});if(sc>best){best=sc;bt=t0[i]}}
     const a=envMixer.clipAction(c);a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
     const d={node,a,peak:bt,end:c.duration,st:'closed'};doorMap.set(node,d);doorList.push(d)});
+  envG.animations.forEach(c=>{if(/_Loop$/i.test(c.name.trim())&&!/^ACT_/.test(c.name.trim())&&c.tracks.length){const a=envMixer.clipAction(c);a.setLoop(THREE.LoopRepeat,Infinity);a.play()}});   // clip lặp của map (vd Xmas_Hearth_Fire_Loop: lửa lò sưởi morph)
   function doorOf(o){for(let p=o;p;p=p.parent){const d=doorMap.get(p);if(d)return d}return null}
   function toggleDoor(d){
     {const w=new THREE.Vector3();d.node.getWorldPosition(w);const L=api.local;const dist=L?Math.hypot(L.P.pos.x-w.x,L.P.pos.z-w.z):0;if(d.st==='closed')SFX.playAt('doorOpen',dist,{range:16});else if(d.st==='open')SFX.playAt('doorClose',dist,{range:16});}
@@ -1686,12 +1687,13 @@ ${HANA_COLOR}
       const key=o.material.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0);
       let gr=groups.get(key);if(!gr){gr={mat:o.material,cs:o.castShadow,rs:o.receiveShadow,list:[]};groups.set(key,gr)}gr.list.push(o)});
     const removed=new Set();let made=0;
-    for(const gr of groups.values()){if(gr.list.length<2)continue;
+    for(const gr of groups.values()){if(gr.list.length<2)continue;gr.ch=[...new Set(['map','aoMap','normalMap','roughnessMap','metalnessMap','emissiveMap'].map(k=>gr.mat[k]&&gr.mat[k].channel).filter(c=>c>0))];
       const gs=gr.list.map(o=>{const g0=o.geometry;const g=new THREE.BufferGeometry();
         let pos=g0.attributes.position,nor=g0.attributes.normal,uv=g0.attributes.uv;
         if(pos.isInterleavedBufferAttribute||nor.isInterleavedBufferAttribute||(uv&&uv.isInterleavedBufferAttribute)){const cp=a=>{const r=new THREE.BufferAttribute(new Float32Array(a.count*a.itemSize),a.itemSize);for(let i=0;i<a.count;i++)for(let k=0;k<a.itemSize;k++)r.array[i*a.itemSize+k]=a.getComponent(i,k);return r};pos=cp(pos);nor=cp(nor);if(uv)uv=cp(uv)}
         g.setAttribute('position',pos.clone());g.setAttribute('normal',nor.clone());
         g.setAttribute('uv',uv?uv.clone():new THREE.BufferAttribute(new Float32Array(pos.count*2),2));
+        gr.ch.forEach(k=>{const a=g0.attributes['uv'+k],f=new Float32Array(pos.count*2);if(a)for(let i=0;i<a.count;i++){f[i*2]=a.getX(i);f[i*2+1]=a.getY(i)}g.setAttribute('uv'+k,new THREE.BufferAttribute(f,2))});   // kênh UV phụ (AO bake uv1, normal bake uv2) — giữ khi vật liệu cần
         if(g0.index)g.setIndex(g0.index.clone());else{const n=pos.count,ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i;g.setIndex(new THREE.BufferAttribute(ix,1))}
         g.applyMatrix4(o.matrixWorld);return g});
       let merged;try{merged=mergeGeometries(gs,false)}catch(e){console.warn('merge fail',e);continue}

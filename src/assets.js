@@ -68,6 +68,17 @@ function toFloatNormals(g) {
   const seen = new Set();
   g.scene.traverse(o => {
     const geo = o.geometry; if (!geo || seen.has(geo)) return; seen.add(geo);
+    const Q = geo.userData && geo.userData.vyQ;   // tools/quantize_attrs.py: POSITION/TEXCOORD int16 → Float32 (v = q·s + c)
+    if (Q) {
+      for (const tag in Q) {
+        const name = tag === 'p' ? 'position' : (tag === 'uv0' ? 'uv' : tag), a = geo.attributes[name], m = Q[tag]; if (!a) continue;
+        const k = a.itemSize, f = new Float32Array(a.count * k), c = m.slice(0, k), sc = tag === 'p' ? [m[3], m[3], m[3]] : m.slice(k);
+        const G = [a.getX.bind(a), a.getY.bind(a), a.getZ.bind(a)];
+        for (let i = 0; i < a.count; i++) for (let j = 0; j < k; j++) f[i * k + j] = G[j](i) * sc[j] + c[j];
+        geo.setAttribute(name, new THREE.BufferAttribute(f, k));
+      }
+      delete geo.userData.vyQ; geo.computeBoundingBox(); geo.computeBoundingSphere();
+    }
     const n = geo.attributes.normal;
     if (!n || (!n.isInterleavedBufferAttribute && !n.normalized && n.array instanceof Float32Array)) return;
     const f = new Float32Array(n.count * 3);
