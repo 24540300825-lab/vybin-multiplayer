@@ -85,7 +85,8 @@ export async function bootShell() {
   }
   {   // nhạc nền game (src/bgm.js): sống ở vỏ → đổi map không cắt nhạc; nhường khi người chơi bật Lofi / YouTube
     const {createBgm} = await import('./bgm.js');
-    SH.bgm = createBgm({userMusic: () => !!((SH.Lofi && SH.Lofi.on) || (SH.ytm && SH.ytm.playing))});
+    SH.bgm ||= createBgm({userMusic: () => !!((SH.Lofi && SH.Lofi.on) || (SH.ytm && SH.ytm.playing))});
+    if (SH._bgmWant) { SH.bgm.scene(SH._bgmWant); SH._bgmWant = null; }
     if (SH.voice && SH.voice.on) SH.voice.on('state', st => { const talk = st && (st.active || st.incoming || st.outgoing); if (talk) SH.bgm.duck(0.25); else SH.bgm.unduck(); });   // đang gọi / chuông: nhạc nền lùi xuống
   }
   // cú bấm/nhấn phím trong iframe không nổi lên trang vỏ → iframe chuyển tiếp để các bộ "chờ cú bấm đầu" (nhạc, tiếng cuộc gọi) chạy.

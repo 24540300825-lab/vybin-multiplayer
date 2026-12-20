@@ -25,7 +25,13 @@ if (SH) {
 
 // nhạc nền game (src/bgm.js) — vỏ giữ để đổi map không cắt; chạy 1 trang (?noshell) thì tự tạo
 let _bgm = null;
-window.__vyBgm = sc => { try { const b = (SH && SH.bgm) || _bgm; if (b) return b.scene(sc); import('./bgm.js').then(m => { _bgm ||= m.createBgm({}); _bgm.scene(sc); }); } catch (e) {} };
+window.__vyBgm = sc => { try {
+  if (SH) { if (SH.bgm) SH.bgm.scene(sc); else SH._bgmWant = sc; return; }   // trong vỏ: CHỈ 1 bộ nhạc duy nhất (của vỏ) — vỏ chưa dựng xong thì gửi lại khi xong (không tự tạo bộ thứ 2 → không chồng bài)
+  if (window.parent === window && !CONFIG.noshell) return;   // đây là trang VỎ: vỏ tự dựng bộ nhạc của nó (shell.js) — không tạo thêm
+  if (_bgm) return _bgm.scene(sc);
+  const w = window.__bgmWant = sc; if (window.__bgmLoading) return; window.__bgmLoading = 1;
+  import('./bgm.js').then(m => { _bgm ||= m.createBgm({}); _bgm.scene(window.__bgmWant || w); });
+} catch (e) {} };
 window.__vyBgm('walk');
 setTimeout(() => { const B = () => (SH && SH.bgm) || _bgm, on = $('sBgmOn'), v = $('sBgm'); const b = B();
   if (on) { if (b) on.checked = b.cfg.on; on.addEventListener('change', () => { const x = B(); x && x.setOn(on.checked); }); }

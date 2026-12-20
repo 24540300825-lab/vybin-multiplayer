@@ -1,6 +1,6 @@
 // ===== NHẠC NỀN GAME (BGM) =====
 // Sống ở trang VỎ (src/shell.js) → đổi map / nạp lại iframe game KHÔNG cắt nhạc. Game gọi window.__vyBgm('walk' | 'ptb' | 'off').
-//   walk : WALKTHROUGH 1–4 xáo trộn, nối tiếp crossfade 4 s (không lặp lại bài vừa nghe)
+//   walk : MỖI LÚC CHỈ 1 BÀI WALKTHROUGH — vào game chọn ngẫu nhiên 1 bài, hết bài đổi sang bài khác (chuyển mượt 2 s, không lặp bài vừa nghe)
 //   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
 //   off  : im (Workroom tập trung làm việc)
 // Ưu tiên nhạc của người chơi: khi đang bật Lofi / nhạc YouTube → nhạc nền tự nhỏ về 0, tắt nhạc của mình thì nhạc nền lên lại.
@@ -26,8 +26,11 @@ export function createBgm({userMusic = () => false} = {}) {
   }
   function deck(name) {
     if (decks[name]) return decks[name];
-    const d = decks[name] = {a: el(), b: el(), act: 'a', tgt: 0, cur: 0, xf: 0, xfDur: 4, id: null};
-    for (const k of ['a', 'b']) d[k].addEventListener('ended', () => { if (name === 'ptb') { d[k].currentTime = 0; d[k].play().catch(() => {}); } });
+    const d = decks[name] = {a: el(), b: el(), act: 'a', tgt: 0, cur: 0, xf: 0, xfDur: 2, id: null};
+    for (const k of ['a', 'b']) d[k].addEventListener('ended', () => {
+      if (name === 'ptb') { d[k].currentTime = 0; d[k].play().catch(() => {}); return; }
+      if (d.act === k && !d.xf) { const o = k === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); y.currentTime = 0; d.act = o; d.id = lastWalk; if (scene === 'walk' && unlocked) y.play().catch(() => {}); kick(); }   // hết bài mà chưa kịp chuyển mượt → đổi bài ngay
+    });
     load(d, name === 'walk' ? nextWalk() : TRACKS[name][0], name === 'ptb');
     return d;
   }
@@ -36,7 +39,7 @@ export function createBgm({userMusic = () => false} = {}) {
   function checkNext(d) {
     const x = d[d.act]; if (!x.duration || x.loop) return;
     if (!d.xf && x.duration - x.currentTime < d.xfDur) {
-      const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); y.currentTime = 0; y.volume = 0;
+      const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); d.id = lastWalk; y.currentTime = 0; y.volume = 0;
       if (scene === 'walk' && unlocked) y.play().catch(() => {});
       d.xf = performance.now(); d.from = d.act; d.act = o;
     }
@@ -47,7 +50,7 @@ export function createBgm({userMusic = () => false} = {}) {
     raf = 0; let busy = false; const now = performance.now(), dt = Math.min(0.25, (now - lastT) / 1000); lastT = now;
     for (const name in decks) {
       const d = decks[name], want = scene === name ? 1 : 0;
-      d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? 1.6 : 2.2));   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS) if (Math.abs(want - d.cur) < 0.002) d.cur = want;
+      d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? 1.6 : 2.2)); if (Math.abs(want - d.cur) < 0.01) d.cur = want;   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS)
       let xa = 1, xb = 0;
       if (d.xf) { const u = Math.min(1, (now - d.xf) / (d.xfDur * 1000)); xa = Math.cos(u * Math.PI / 2); xb = Math.sin(u * Math.PI / 2); if (u >= 1) { const f = d[d.from]; f.pause(); f.removeAttribute('src'); f.load(); d.xf = 0; } else busy = true; }
       const L = level() * d.cur, act = d[d.act];
@@ -64,7 +67,7 @@ export function createBgm({userMusic = () => false} = {}) {
 
   function setScene(s) {
     s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s;
-    if (s) { const d = deck(s), x = d[d.act]; if (unlocked && x.paused) x.play().catch(() => {}); }
+    if (s) { const d = deck(s), x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; if (!d.xf && !o.paused) o.pause(); if (unlocked && x.paused) x.play().catch(() => {}); }
     kick();
   }
   function unlock() {
@@ -78,6 +81,7 @@ export function createBgm({userMusic = () => false} = {}) {
 
   return {
     scene: setScene, unlock, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
+    get decks() { const o = {}; for (const n in decks) { const d = decks[n]; o[n] = {act: d.act, cur: +d.cur.toFixed(4), xf: !!d.xf, a: [(d.a.src || '').split('/').pop().split('?')[0], d.a.paused, +d.a.volume.toFixed(2)], b: [(d.b.src || '').split('/').pop().split('?')[0], d.b.paused, +d.b.volume.toFixed(2)]}; } return o; },
     get debug() { const d = scene && decks[scene], x = d && d[d.act]; return x ? {paused: x.paused, t: +x.currentTime.toFixed(1), vol: +x.volume.toFixed(3), ready: x.readyState} : null; },
     setVol(v) { cfg.vol = Math.max(0, Math.min(1, +v)); save(); kick(); },
     setOn(v) { cfg.on = !!v; save(); kick(); },
