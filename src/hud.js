@@ -64,7 +64,7 @@ import {mountOrbit} from './ui/orbit.js';
    chips($('sFx'),[['lite','Nhẹ (tức thì)'],['high','Đồ họa cao (Smart Animate)']],Fx.mode,k=>{Fx.set(k);showFx()});showFx()}
   if(gfxCur!==load('vyGfxApplied',null)){}
   setGfx(gfxCur);
-  chips($('sWea'),Object.keys(WI).map(k=>[k,WI[k]+' '+WV[k]]),window.TPX.weather,k=>{window.TPX.weather=k;syncOld();window.__applyToon();window.__envChanged&&window.__envChanged()});
+  chips($('sWea'),Object.keys(WI).map(k=>[k,WV[k]]),window.TPX.weather,k=>{window.TPX.weather=k;syncOld();window.__applyToon();window.__envChanged&&window.__envChanged()});
   chips($('sLook'),Object.keys(window.TOON_PRESETS).map(k=>[k,k]),null,k=>{const keep={quality:window.TPX.quality,post:window.TPX.post};Object.assign(window.TPX,window.TOON_DEF,window.TOON_PRESETS[k],keep);syncOld();window.__applyToon();$('sWea').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.textContent.slice(2).trim()===WV[window.TPX.weather]))});
   const sT=$('sTime');sT.value=window.TPX.time;$('sTimeV').textContent=fmt(window.TPX.time);
   function fmt(h){h=((h%24)+24)%24;const H=Math.floor(h),M=Math.floor((h-H)*60);return String(H).padStart(2,'0')+':'+String(M).padStart(2,'0')}

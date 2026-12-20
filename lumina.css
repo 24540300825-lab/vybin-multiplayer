@@ -91,7 +91,7 @@ input[type=range]::-moz-range-progress{height:0.1667rem;background:var(--mint)}
 input[type=range]::-moz-range-thumb{width:1rem;height:1rem;border:0;border-radius:50%;background:var(--text)}
 /* ô nhập / chọn */
 input:not([type]),input[type=text],input[type=search],input[type=time],input[type=number],textarea,select{font:400 1.0833rem/1.6667rem var(--font-body);color:var(--text)}
-.panel input:not([type]),.panel input[type=text],.panel input[type=search],.panel input[type=time],.panel input[type=number],.panel textarea,.panel select,.mbox select,.mbox input,.mbox textarea,#hCall select{
+.panel input:not([type]),.panel input[type=text],.panel input[type=search],.panel input[type=time],.panel input[type=number],.panel textarea,.panel select,.mbox select,.mbox input:not([type]),.mbox input[type=text],.mbox input[type=search],.mbox input[type=time],.mbox input[type=number],.mbox textarea,#hCall select{
   height:var(--control);box-sizing:border-box;padding:0 0.8333rem;border-radius:var(--radius);border:1px solid var(--line);background:rgba(6,22,24,.45);color:var(--text);box-shadow:none}
 .panel textarea,.mbox textarea{height:auto;padding:0.5rem 0.8333rem}
 .panel select,.mbox select,#hCall select{-webkit-appearance:none;appearance:none;padding-right:2.3333rem;cursor:pointer;
@@ -308,7 +308,16 @@ html[data-fx=high] .modal.on .mbox{animation:lmIn var(--t-panel) var(--ease) bot
 html[data-fx=high] .vs-page.in{animation:lmFade var(--t-panel) var(--ease) both}
 html[data-fx=high] .vs-page.in>*,html[data-fx=high] .modal.on .vs-nav button{animation:none}
 /* phím tắt */
-#sKeys .kb{height:2rem;min-width:2.3333rem;padding:0 0.5rem;border-radius:var(--radius);border:1px solid rgba(244,247,243,.4);background:none;color:var(--text);font:600 0.9167rem/1.8333rem var(--font-body)}
+#sKeys .kh{margin:0.3333rem 0;padding:0 0.6667rem;font:400 1rem/1.3333rem var(--font-body);color:var(--text-3)}
+#sKeys .kh.k2{margin-top:1.3333rem;font:500 0.9167rem/1.3333rem var(--font-body);letter-spacing:.04em;text-transform:uppercase}
+#sKeys .kl{gap:0}
+#sKeys .kr,#sKeys .kr.fx{min-height:3rem;padding:0 0.6667rem;border-radius:0;background:none;border:0;border-bottom:1px solid var(--line-2);font:400 1.0833rem/1.6667rem var(--font-body);color:var(--text)}
+#sKeys .kr:hover{background:var(--hover)}
+#sKeys kbd{min-width:2rem;height:2rem;padding:0 0.5rem;border-radius:var(--radius);border:1px solid var(--line);background:none;color:var(--text-2);font:600 0.9167rem/1.8333rem var(--font-body)}
+#sKeys .kb.cap{background:var(--mint);border-color:var(--mint);color:var(--base);box-shadow:none;animation:none}
+#sKeys .kb:hover{background:var(--hover);box-shadow:none}
+#sKeys .kreset{margin-top:1rem}
+#sKeys .kb{height:2rem;min-width:2.3333rem;padding:0 0.5rem;display:inline-grid;place-items:center;border-radius:var(--radius);border:1px solid rgba(244,247,243,.4);background:none;color:var(--text);font:600 0.9167rem/1.8333rem var(--font-body)}
 #sKeys .kb.wait{border-color:var(--mint);color:var(--mint)}
 
 /* ===================== 7. MÀN KHÁC: cổng chờ, cuộc gọi, rạp, tiến trình, túi đồ, cửa hàng, nhiệm vụ ===================== */
