@@ -3,6 +3,7 @@
 import {NAME} from '../net/session.js';
 import {SFX} from '../sfx.js';
 import {Notify} from './notify.js';
+import {mountDialogue} from './dialogue.js';
 
 const $ = id => document.getElementById(id);
 const MAX_POP = 3, LIFE = 4000, CUT = 90, KEY = 'vyChatSound';
@@ -41,11 +42,13 @@ export function mountChatNotify({chat, openChat}) {
     el._t = setTimeout(() => close(el), LIFE);
   }
 
+  // LUMINA: tin nhắn hiện thành PHỤ ĐỀ hội thoại (src/ui/dialogue.js) thay cho popup kiểu Messenger — cả tin của mình lẫn người kia
+  const dlg = mountDialogue();
   chat.on('msg', ({m, mine, silent}) => {
     if (mine && m.pending && !silent) SFX.play('msgOut');
-    if (mine || silent || m.pending) return;                                   // tin của mình / tin cũ tải lại → bỏ qua
+    if (!silent && (mine ? m.pending : true)) dlg.say(m.slot, NAME[m.slot] || m.slot || '?', m.body);   // tin mới (của mình: lúc vừa gửi)
+    if (mine || silent || m.pending) return;                                   // tin của mình / tin cũ tải lại → bỏ qua phần báo
     if (chat.open && document.visibilityState === 'visible') return;           // đang nhìn khung chat → không cần báo
-    if (!chat.open) pop(m);
     let b = String(m.body || '').replace(/\s+/g, ' ').trim(); if (b.length > CUT) b = b.slice(0, CUT - 1).trimEnd() + '…';
     Notify.add({type: 'chat', title: (NAME[m.slot] || m.slot || '?') + ' nhắn tin', body: b, go: () => openChat && openChat(true)});
     if (sound) ting();

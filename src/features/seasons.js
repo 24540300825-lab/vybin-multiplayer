@@ -3,7 +3,7 @@
 import {SEASONS, activeSeason, forcedSeason, forceSeason, vnDate} from '../season/calendar.js';
 import {HOUSE_RULES} from '../house.js';
 
-const HELLO = {christmas: '🎄 Giáng sinh an lành! Nhà đã trang trí Noel', newyear: '🥂 Chúc mừng năm mới!', tet: '🧧 Chúc mừng năm mới — Tết đến rồi!'};
+const HELLO = {christmas: 'Giáng sinh an lành! Nhà đã trang trí Noel', newyear: '🥂 Chúc mừng năm mới!', tet: '🧧 Chúc mừng năm mới — Tết đến rồi!'};
 const NAME = {christmas: 'Giáng sinh', newyear: 'Năm mới', tet: 'Tết', off: 'Tắt'};
 
 export default {

@@ -1,3 +1,4 @@
+import {ic} from '../ui/icons.js';
 // 🦌 CƯỠI TUẦN LỘC — mùa Giáng sinh, sân thượng nhà L2 (map xmasdeck), bãi bên phải.
 // Ghim "Cưỡi tuần lộc" → (có người kia cùng map: mời) → lên xe → cất cánh từ bãi → bay một vòng quanh nhà + vườn VIBE LAB
 // → WIND (A kéo dây, B ghì người: xe chao rồi ổn) → GIFT (túi trượt, tự chạy) → FINALE ở cây Royal festival tree sau vườn
@@ -44,24 +45,32 @@ const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 const CSS = `
-#xr{position:fixed;inset:0;z-index:8500;pointer-events:none;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#f4efe5}
-#xr .fade{position:absolute;inset:0;background:#0b0f1d;opacity:0;transition:opacity .35s}
-#xr .top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:7px 14px;border-radius:14px;
-  background:linear-gradient(168deg,rgba(24,34,54,.9),rgba(10,15,26,.86));font-size:13px;pointer-events:auto;border:1px solid rgba(232,209,159,.26);border-radius:999px;box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
-#xr .top button{border:1px solid rgba(232,209,159,.3);border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.04);color:#f4efe5;font:inherit;cursor:pointer}
-#xr .qte{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
-#xr .qte .ring{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;letter-spacing:.06em;
-  background:radial-gradient(circle,rgba(255,226,150,.28),rgba(20,24,44,.5) 70%);box-shadow:0 0 0 2px rgba(255,236,190,.85),0 0 28px rgba(255,210,120,.55);cursor:pointer}
-#xr .qte .lab{font-weight:800;font-size:17px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-#xr .qte .who{display:flex;gap:10px;font-size:13px;opacity:.95}
-#xr .qte .who span{padding:2px 9px;border-radius:9px;background:rgba(0,0,0,.35)}
-#xr .qte .who .ok{background:rgba(90,200,130,.55)} #xr .qte .who .no{background:rgba(220,90,90,.5)}
-#xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:min(9vw,64px);font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.55);opacity:0;transition:opacity .3s}
-#xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 18px;border-radius:16px;background:linear-gradient(168deg,rgba(30,42,66,.95),rgba(14,21,35,.93));
-  pointer-events:auto;text-align:center;border:1px solid rgba(232,209,159,.3);border-radius:24px;box-shadow:0 20px 50px -12px rgba(0,0,0,.7);display:none;min-width:260px}
-#xr .pop b{display:block;font-size:16px;margin-bottom:10px}
-#xr .pop button{border:1px solid rgba(232,209,159,.3);border-radius:999px;padding:8px 16px;margin:3px;background:rgba(255,255,255,.04);color:#f4efe5;font:inherit;font-weight:700;cursor:pointer}
-#xr .pop button.go{background:linear-gradient(180deg,#f6e4bb,#e3c58c 52%,#c9a467);color:#231a0b;border-color:rgba(255,240,205,.7)}
+#xr{position:fixed;inset:0;z-index:8500;pointer-events:none;font:500 13px/18px 'Inter',system-ui,sans-serif;color:#F4F7F3}
+#xr .fade{position:absolute;inset:0;background:#06121a;opacity:0;transition:opacity .35s}
+#xr .top{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:0 4px 0 12px;height:32px;border-radius:6px;background:rgba(18,50,54,.78);pointer-events:auto}
+#xr .top .tt{font:600 13px/18px 'Inter',sans-serif}
+#xr .top button{height:28px;border:0;border-radius:4px;padding:0 10px;background:none;color:rgba(244,247,243,.78);font:inherit;cursor:pointer}
+#xr .top button:hover{background:rgba(255,255,255,.07);color:#F4F7F3}
+/* QTE: 1 phím + vòng thời gian + phản hồi 2 người (chữ + icon, không chỉ màu) */
+#xr .qte{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+#xr .qte .lab{font:600 22px/28px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.35)}
+#xr .qte .ring{position:relative;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:#123236;
+  background:conic-gradient(#F4F7F3 var(--qte-time,360deg),rgba(244,247,243,.2) 0) ;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
+#xr .qte .ringw{position:relative;width:64px;height:64px;display:grid;place-items:center}
+#xr .qte .key{position:absolute;inset:6px;border-radius:50%;display:grid;place-items:center;background:rgba(18,50,54,.86);font:600 12px/1 'Inter',sans-serif;letter-spacing:.04em;color:#F4F7F3;pointer-events:none}
+#xr .qte .ringw.done .key{background:#B9E7D8;color:#123236}
+#xr .qte .key svg{width:18px;height:18px}
+#xr .qte .who{display:flex;gap:16px;font:500 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#xr .qte .who span{display:inline-flex;align-items:center;gap:4px;padding:0;border-radius:0;background:none}
+#xr .qte .who svg{width:14px;height:14px}
+#xr .qte .who .ok{color:#B9E7D8} #xr .qte .who .no{color:#F1A8A4}
+#xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 28px/36px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;text-shadow:0 2px 12px rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
+#xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 20px;border-radius:8px;background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);box-shadow:0 12px 32px rgba(4,16,18,.35);
+  pointer-events:auto;text-align:center;display:none;min-width:300px}
+#xr .pop b{display:block;font:600 16px/24px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;margin-bottom:12px}
+#xr .pop button{height:34px;border:1px solid rgba(244,247,243,.12);border-radius:4px;padding:0 16px;margin:0 4px;background:none;color:#F4F7F3;font:500 13px/18px 'Inter',sans-serif;cursor:pointer}
+#xr .pop button:hover{background:rgba(255,255,255,.07)}
+#xr .pop button.go{background:#F4F7F3;color:#123236;border-color:#F4F7F3}
 `;
 
 export default {
@@ -258,8 +267,8 @@ export default {
     // ================================================================ UI
     const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
     const ui = document.createElement('div'); ui.id = 'xr'; ui.innerHTML = '<div class="fade"></div><div class="msg"></div>' +
-      '<div class="top" style="display:none"><span class="tt">🦌 Cưỡi tuần lộc</span><button data-x>Thoát</button></div>' +
-      '<div class="qte"><div class="lab"></div><button type="button" class="ring" aria-label="Bấm phím Space để thực hiện"><span>SPACE</span></button><div class="who"></div></div><div class="pop"></div>';
+      '<div class="top" style="display:none"><span class="tt">Cưỡi tuần lộc</span><button data-x>Thoát</button></div>' +
+      '<div class="qte"><div class="lab"></div><div class="ringw"><button type="button" class="ring" aria-label="Bấm phím Space để thực hiện"></button><span class="key">SPACE</span></div><div class="who"></div></div><div class="pop"></div>';
     document.body.appendChild(ui);
     const $ = s => ui.querySelector(s);
     const fade = (on) => new Promise(r => { $('.fade').style.opacity = on ? 1 : 0; setTimeout(r, 380); });
@@ -277,8 +286,8 @@ export default {
     function qteUI() {
       const q = qOpen ? QTE[qOpen] : null, el = $('.qte');
       if (!q || !R) { el.style.display = 'none'; return; }
-      el.style.display = 'flex'; $('.lab').textContent = q[R.role]; const done = R.taps[R.role][qOpen] === true; $('.ring').classList.toggle('done', done); $('.ring span').textContent = done ? '✓' : 'SPACE'; $('.ring').setAttribute('aria-label',done ? 'Đã thực hiện' : q[R.role] + ' — Space');
-      const w = ['A', 'B'].map(r => { const v = R.taps[r][qOpen]; const nm = r === R.role ? 'Bạn' : (R.duo ? NAME[them] : 'Trợ lý'); return '<span class="' + (v === true ? 'ok' : v === false ? 'no' : '') + '">' + r + ' · ' + nm + (v === true ? ' ✓' : v === false ? ' ✗' : '') + '</span>'; });
+      el.style.display = 'flex'; $('.lab').textContent = q[R.role]; const done = R.taps[R.role][qOpen] === true; $('.ringw').classList.toggle('done', done); $('.key').innerHTML = done ? ic('check') : 'SPACE'; $('.ring').setAttribute('aria-label',done ? 'Đã thực hiện' : q[R.role] + ' — Space');
+      const w = ['A', 'B'].map(r => { const v = R.taps[r][qOpen]; const nm = r === R.role ? 'Bạn' : (R.duo ? NAME[them] : 'Trợ lý'); return '<span class="' + (v === true ? 'ok' : v === false ? 'no' : '') + '">' + (v === true ? ic('check') : v === false ? ic('x') : '') + nm + (v === true ? ' — xong' : v === false ? ' — trượt' : ' — chờ') + '</span>'; });
       $('.who').innerHTML = w.join('');
     }
     function tap() {
@@ -427,10 +436,10 @@ export default {
       seatAll();
       controls.enabled = false; camera.fov = 52; camera.near = 0.3; camera.updateProjectionMatrix();
       camTarget(0, cam.p, cam.l); cam.from = camera.position.clone(); cam.lfrom = controls.target.clone(); cam.blend = 0;
-      api.rideCam = camStep; ui.querySelector('.top').style.display = 'flex';
+      api.rideCam = camStep; ui.querySelector('.top').style.display = 'flex'; document.documentElement.classList.add('lm-cine');   // LUMINA: ẩn HUD trong lúc cưỡi / cutscene
       await fade(false);
       const cd = Math.ceil(-R.t); for (let i = cd; i > 0; i--) setTimeout(() => R && say(String(i), 700), (cd - i) * 1000 + (R.t + cd) * 1000);
-      setTimeout(() => R && say('🦌 Bay nào!', 900), -R.t * 1000);
+      setTimeout(() => R && say('Bay nào!', 900), -R.t * 1000);
     }
     async function end(aborted) {
       if (!R || R.ending) return; R.ending = true;
@@ -444,7 +453,7 @@ export default {
       camera.fov = cam0.fov; camera.near = cam0.near; camera.updateProjectionMatrix();
       const L0 = V.local.char.position; controls.target.set(L0.x, L0.y + 0.7, L0.z); camera.position.copy(controls.target).add(cam0.off);
       api.rideCam = null; controls.enabled = true; controls.update();
-      ui.querySelector('.top').style.display = 'none'; R = null;
+      ui.querySelector('.top').style.display = 'none'; document.documentElement.classList.remove('lm-cine'); R = null;
       await fade(false);
     }
     function quit(ask) {
@@ -469,7 +478,7 @@ export default {
     }
     ctx.on('inv', async d => {
       if (R) { ctx.send('ans', {sid: d.sid, ok: false}); return; }
-      const v = await Promise.race([popup('🦌 ' + NAME[them] + ' rủ bạn cưỡi tuần lộc!', [['Đi luôn', true, 'go'], ['Để sau', false]]), new Promise(r => setTimeout(() => r(false), 18000))]);
+      const v = await Promise.race([popup(NAME[them] + ' rủ bạn cưỡi tuần lộc!', [['Đi luôn', true, 'go'], ['Để sau', false]]), new Promise(r => setTimeout(() => r(false), 18000))]);
       $('.pop').style.display = 'none'; ctx.send('ans', {sid: d.sid, ok: v === true}); if (v === true) say('Chờ ' + NAME[them] + '…', 1500);
     });
     ctx.on('ans', d => { if (pend && pend.sid === d.sid && pend.res) pend.res(!!d.ok); });

@@ -1,3 +1,4 @@
+import {ic} from '../ui/icons.js';
 // Khung "tính năng" (minigame, emote, công cụ…) cắm vào game mà KHÔNG sửa code lõi.
 // Mỗi tính năng là 1 module: export default {id, init(ctx)}. Lỗi trong 1 tính năng không làm sập game hay các tính năng khác.
 // Mạng: ctx.send(kind, data) / ctx.on(kind, fn) — tự gắn nhãn theo id nên các tính năng không đụng nhau; bản cũ chưa có tính năng đó sẽ bỏ qua.
@@ -30,7 +31,12 @@ export function createFeatureHost({sess = null, api = null, slot = null, other =
         // thêm nút vào thanh trên cùng
         addButton({icon = '✨', label = '', title = '', onClick}) {
           const bar = document.getElementById('hTop'); if (!bar) return null;
-          const b = document.createElement('button'); b.className = 'ib'; b.title = title || label; b.innerHTML = `<span>${icon}</span>${label}`; b.onclick = onClick; bar.appendChild(b); return b;
+          // LUMINA: chỉ dùng icon Lucide — emoji cũ của các tính năng được đổi sang tên icon tương ứng
+          const EMO = {'👋': 'smile', '🎆': 'party', '🏡': 'house', '📸': 'camera', '🔦': 'flashlight', '💼': 'briefcase', '🥔': 'flame', '🎄': 'tree', '👗': 'shirt', '✨': 'sparkles', '🦌': 'gift', '🎞': 'film'};
+          const svg = ic(EMO[icon] || icon) || ic('sparkles');
+          const b = document.createElement('button'); b.className = 'ib'; b.title = title || label; b.setAttribute('aria-label', title || label);
+          b.innerHTML = `<i class="ic">${svg}</i>` + (label ? `<span class="mlb"></span>` : ''); if (label) b.querySelector('.mlb').textContent = label;
+          b.onclick = onClick; bar.appendChild(b); return b;
         },
       },
     };

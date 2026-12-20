@@ -259,4 +259,102 @@ export const CSS = `
 #pbUI .ask .t i{display:block;height:100%;background:var(--g);transform-origin:left;animation:pbT linear both}
 #pbUI .toast{bottom:auto;top:84px}
 @media (max-width:900px){#pbUI .tbar .title{display:none}#pbUI .chip span{display:none}}
+
+/* ===== LUMINA (21.12): cùng token với toàn game — petrol / pearl / mint (Vy) / champagne (Bin), Inter + Manrope, bo 4–8, không glow, không blur ===== */
+#pbUI{font-family:'Inter',system-ui,sans-serif;color:#F4F7F3;--g:#B9E7D8;--g2:rgba(244,247,243,.12);--bin:#E7C889;--vy:#B9E7D8;font-size:13px;line-height:18px}
+#pbUI .serif,#pbUI h1{font-family:'Manrope','Inter',sans-serif;font-weight:600;letter-spacing:-.015em}
+#pbUI .glass{background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);border-radius:8px;box-shadow:0 12px 32px rgba(4,16,18,.35);text-shadow:none;color:#F4F7F3}
+#pbUI .glass::before,#pbUI .glass::after{display:none}
+#pbUI .panel,#pbUI .inv{backdrop-filter:none;-webkit-backdrop-filter:none}
+#pbUI .btn{height:34px;padding:0 16px;border-radius:4px;border:1px solid rgba(244,247,243,.12);background:none;font:500 13px/18px 'Inter',sans-serif;letter-spacing:0;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
+#pbUI .btn:hover{background:rgba(255,255,255,.07);box-shadow:none}
+#pbUI .btn.pri{background:#F4F7F3;color:#123236;border-color:#F4F7F3;box-shadow:none}
+#pbUI .btn.pri:hover{background:#fff;filter:none;box-shadow:none}
+#pbUI .seg{gap:2px;padding:0;border:0;background:none;border-radius:0}
+#pbUI .seg button{flex:1;height:32px;padding:0 12px;border-radius:4px;font:500 13px/18px 'Inter',sans-serif;opacity:1;color:rgba(244,247,243,.78);border:1px solid rgba(244,247,243,.12);transition:background .12s,color .12s}
+#pbUI .seg button:hover{background:rgba(255,255,255,.07);color:#F4F7F3}
+#pbUI .seg button.on{background:rgba(185,231,216,.18);border-color:rgba(185,231,216,.5);color:#F4F7F3;box-shadow:none}
+#pbUI .lbl{font:500 11px/16px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:rgba(244,247,243,.65);margin:16px 0 6px}
+#pbUI .fade{animation:pbIn .2s cubic-bezier(.2,0,0,1) both}
+@keyframes pbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#pbUI .panel{width:min(600px,94vw);padding:20px 24px;max-height:calc(100vh - 64px)}
+#pbUI .panel h1{font-size:22px;line-height:30px;text-align:left}
+#pbUI .pb-start-heading p,#pbUI .panel .sub{text-align:left;margin:2px 0 0;font:400 13px/20px 'Inter',sans-serif;letter-spacing:0;color:rgba(244,247,243,.78);opacity:1}
+#pbUI .pb-start-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#pbUI .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#pbUI .card{border-radius:6px;border:1px solid rgba(244,247,243,.12);background:rgba(0,0,0,.2);transition:border-color .12s}
+#pbUI .card:hover img,#pbUI .card:hover video{transform:none}
+#pbUI .card span{font:500 12px/16px 'Inter',sans-serif;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(10,30,33,.8))}
+#pbUI .card.on{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
+#pbUI .sw button{width:28px;height:28px;border:1px solid rgba(244,247,243,.3);transition:box-shadow .12s}
+#pbUI .sw button.on{border-color:#F4F7F3;box-shadow:0 0 0 2px rgba(185,231,216,.6);transform:none}
+#pbUI .peer{padding:0;margin-top:8px;border:0;background:none;border-radius:0;font:400 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78);gap:6px}
+#pbUI .dot{width:6px;height:6px;box-shadow:none;background:rgba(244,247,243,.4)}
+#pbUI .dot.on{background:#B9E7D8}#pbUI .dot.busy{background:#E7C889}
+#pbUI .foot{margin-top:16px;padding-top:12px;border-top:1px solid rgba(244,247,243,.10)}
+#pbUI .pb-session-info,#pbUI .foot span{font:400 12px/16px 'Inter',sans-serif;color:rgba(244,247,243,.65)}
+#pbUI .x{right:12px;top:12px;width:32px;height:32px;border-radius:4px;font-size:16px;opacity:.78}
+#pbUI .x:hover{opacity:1;background:rgba(255,255,255,.07)}
+#pbUI .pp{box-shadow:0 0 0 1px rgba(244,247,243,.6);border-radius:2px}
+#pbUI .pp i{width:14px;height:14px;border-width:1.5px;border-color:#F4F7F3}
+#pbUI .top{padding:6px 12px}
+#pbUI .shots b{width:8px;height:8px;border-color:#F4F7F3}
+#pbUI .shots b.on{background:#F4F7F3;box-shadow:none}
+#pbUI .shots b.cur{transform:none;box-shadow:0 0 0 2px rgba(185,231,216,.5)}
+#pbUI .dock{padding:8px 10px;gap:8px}
+#pbUI .pose{flex:0 0 56px;height:72px;border-radius:6px;background:rgba(0,0,0,.18);border:1px solid rgba(244,247,243,.12);transition:background .12s,border-color .12s}
+#pbUI .pose img{height:60px;filter:none}
+#pbUI .pose:hover{background:rgba(255,255,255,.07)}#pbUI .pose:hover img{transform:none}
+#pbUI .pose.cur{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
+#pbUI .pose.me{box-shadow:inset 0 0 0 2px var(--mc);animation:none}
+#pbUI .pose.them{box-shadow:inset 0 0 0 2px var(--tc);animation:none}
+#pbUI .pose.me.them{box-shadow:inset 0 0 0 2px var(--mc),0 0 0 2px var(--tc)}
+#pbUI .cd div{font:600 min(16vw,140px)/1 'Manrope','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35);animation:pbTick 1s ease-out both}
+@keyframes pbTick{from{opacity:0;transform:scale(1.08)}18%{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+#pbUI .tray img{border-radius:4px;border:1px solid rgba(244,247,243,.4)}
+#pbUI .side .btn{height:32px;padding:0 12px;font-size:12px}
+#pbUI .load{background:radial-gradient(ellipse at center,rgba(18,50,54,.6),rgba(6,18,20,.94));font:500 13px/18px 'Inter',sans-serif}
+#pbUI .load .bar i{background:#B9E7D8}
+#pbUI .pick{gap:20px;padding:28px 32px;background:radial-gradient(ellipse at 40% 50%,rgba(18,50,54,.55),rgba(6,18,20,.9))}
+#pbUI .pick canvas{border-radius:4px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#pbUI .pick .hint{font:400 12px/16px 'Inter',sans-serif;color:rgba(244,247,243,.65);letter-spacing:0}
+#pbUI .pick .col{padding:20px;gap:14px}
+#pbUI .pick .col header h1{font-size:22px;line-height:30px}
+#pbUI .pick .col header p{font:400 13px/20px 'Inter',sans-serif;color:rgba(244,247,243,.78)}
+#pbUI .pick .chips button,#pbUI .slots button,#pbUI .pick .slots button{height:30px;padding:0 8px;border-radius:4px;border:1px solid rgba(244,247,243,.12);background:none;font:500 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78)}
+#pbUI .pick .chips button:hover,#pbUI .slots button:hover{border-color:rgba(244,247,243,.3);color:#F4F7F3}
+#pbUI .pick .chips button.on,#pbUI .slots button.on{background:rgba(185,231,216,.18);border-color:rgba(185,231,216,.5);color:#F4F7F3}
+#pbUI .pick .slots button{height:auto;padding:4px 0}
+#pbUI .pick footer{border-top:1px solid rgba(244,247,243,.10)}
+#pbUI .pick footer .btn{height:34px;padding:0;font-size:13px}
+#pbUI .zoom{font:500 12px/18px 'Inter',sans-serif;color:#F4F7F3;padding:4px 12px}
+#pbUI .zoom input,#pbUI .fit input{accent-color:#B9E7D8}
+#pbUI .fit .btn{width:32px;height:32px}
+#pbUI .thumbs button{border-radius:4px;border:1px solid rgba(244,247,243,.15)}
+#pbUI .thumbs button.used{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
+#pbUI .thumbs button em{font:600 11px/16px 'Inter',sans-serif;background:#B9E7D8;color:#123236;border-radius:4px;padding:0 5px}
+#pbUI .inv{padding:12px 16px;gap:12px;min-width:320px}
+#pbUI .inv .t i{background:#B9E7D8}
+#pbUI .toast{bottom:auto;top:76px;padding:7px 14px;font:500 13px/18px 'Inter',sans-serif;border-radius:6px}
+#pbVeil{background:radial-gradient(ellipse at 50% 45%,rgba(18,50,54,.12),rgba(6,18,20,.6))}
+#pbUI .chip{height:32px;padding:0 12px;border-radius:4px;font:500 12px/18px 'Inter',sans-serif;gap:6px}
+#pbUI .chip svg{width:16px;height:16px;stroke-width:1.75}
+#pbUI .chip:hover{background:rgba(23,63,65,.96)}
+#pbUI .tbar{height:32px;top:24px;left:24px;right:24px}
+#pbUI .tbar .title .serif{font-size:13px;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:0}
+#pbUI .tbar .mode{height:32px}
+#pbUI .tbar .mode button{height:26px;padding:0 10px;font-size:12px}
+#pbUI .strip{right:24px;top:72px;gap:8px;padding:8px}
+#pbUI .strip button{width:132px;border-radius:4px;border:1px solid transparent}
+#pbUI .strip button.on{border-color:#B9E7D8}
+#pbUI .strip span{font:500 11px/16px 'Inter',sans-serif;background:linear-gradient(transparent,rgba(10,30,33,.85))}
+#pbUI .lcol{left:24px}
+#pbUI .sw.v{padding:8px;border-radius:6px;gap:8px}
+#pbUI .sw.v button{width:22px;height:22px;border:1px solid rgba(244,247,243,.3)}
+#pbUI .sw.v button:hover{transform:none;box-shadow:0 0 0 2px rgba(244,247,243,.3)}
+#pbUI .sw button[data-c$="STAR"]::after{text-shadow:none;font-size:10px}
+#pbUI .frbtn{padding:6px;border-radius:6px;width:56px;font:500 10px/14px 'Inter',sans-serif;letter-spacing:.04em}
+#pbUI .frpop{grid-template-columns:repeat(3,68px);gap:6px;padding:10px;border-radius:8px}
+#pbUI .frpop button{height:84px;border-radius:4px;border:1px solid rgba(244,247,243,.14)}
+#pbUI .frpop button.on{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
 `;

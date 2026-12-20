@@ -27,7 +27,7 @@ export function mountMpUi({sess, chat, voice}) {
   const me = sess.slot, other = me === 'bin' ? 'vy' : 'bin';
   // ---- nút trên thanh trên cùng
   const note = $('iNote');
-  note.insertAdjacentHTML('afterend', `<button class="ib" id="iChat" title="Chat (phím T)" aria-label="Chat"><i class="ic">${ic('chat')}</i><b class="bdg" id="cBdg" style="display:none">0</b></button><button class="ib" id="iVoice" title="Voice" aria-label="Voice"><i class="ic" id="vIc">${ic('mic')}</i><i class="sr" id="vTx">Voice</i></button><button class="ib" id="iVid" title="Video call" aria-label="Video call"><i class="ic">${ic('video')}</i></button><button class="ib" id="iVoiceX" style="display:none" title="Rời cuộc gọi" aria-label="Rời cuộc gọi"><i class="ic">${ic('phoneEnd')}</i></button>`);
+  note.insertAdjacentHTML('afterend', `<button class="ib" id="iChat" title="Chat (Enter)" aria-label="Chat"><i class="ic">${ic('chat')}</i><b class="bdg" id="cBdg" style="display:none">0</b></button><button class="ib" id="iVoice" title="Voice" aria-label="Voice"><i class="ic" id="vIc">${ic('mic')}</i><i class="sr" id="vTx">Voice</i></button><button class="ib" id="iVid" title="Video call" aria-label="Video call"><i class="ic">${ic('video')}</i></button><button class="ib" id="iVoiceX" style="display:none" title="Rời cuộc gọi" aria-label="Rời cuộc gọi"><i class="ic">${ic('phoneEnd')}</i></button>`);
   // ---- thẻ đối phương
   const pc = document.createElement('div'); pc.id = 'hPeer'; pc.className = 'hud cap off'; pc.dataset.s = other;
   pc.innerHTML = `<div class="av"><img id="peAv" src="${AV(other, true)}" alt="" width="64" height="64" draggable="false"></div><div class="tx"><div class="nm" id="peNm">${NAME[other].toUpperCase()}</div><div class="st" id="peSt">Chưa vào / Đã thoát</div></div><div id="peMic" class="pm"></div>`;
@@ -153,7 +153,7 @@ export function mountMpUi({sess, chat, voice}) {
     $('cCam').firstChild.innerHTML = ic(s.camOn ? 'video' : 'videoOff');
     const errs = []; if (s.micErr) errs.push('🎙️ ' + s.micErr); if (s.camErr) errs.push('📹 ' + s.camErr);
     if (!s.sigOk && s.active && s.phase !== 'lost') errs.push('📡 Tín hiệu tạm mất — cuộc gọi vẫn tiếp tục, đang nối lại tín hiệu…');
-    if (s.vPause) errs.push('⏸️ Mạng yếu — tạm dừng hình để giữ tiếng');
+    if (s.vPause) errs.push('Mạng yếu — tạm dừng hình để giữ tiếng');
     $('cErr').innerHTML = errs.map(e => `<div>${esc(e)}</div>`).join('');
     document.querySelectorAll('#cQ .chip').forEach(c => c.classList.toggle('on', c.dataset.q === s.quality));
     // nút trên thanh trên cùng
@@ -216,6 +216,6 @@ export function mountMpUi({sess, chat, voice}) {
   call.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });     // tránh phím cách/Enter bấm nhầm nút đang focus
   call.addEventListener('keydown', e => e.stopPropagation()); call.addEventListener('keyup', e => e.stopPropagation());
   cui(voice.state());
-  addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyT' && !e.repeat) { e.preventDefault(); setOpen(true); } if (e.code === 'KeyM' && !e.repeat && voice.active) voice.toggleMute(); });
+  addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if ((e.code === 'KeyT' || (e.key === 'Enter' && !e.isComposing && !document.querySelector('.modal.on,#vlOrbit.on,#pbUI,#wr.on,#xr .pop[style*="block"]'))) && !e.repeat) { e.preventDefault(); setOpen(true); } if (e.code === 'KeyM' && !e.repeat && voice.active) voice.toggleMute(); });
   return {setOpen};
 }

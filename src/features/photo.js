@@ -1,3 +1,4 @@
+import {ic} from '../ui/icons.js';
 // CHẾ ĐỘ CHỤP ẢNH + PHOTOBOOTH (📸): ẩn hết giao diện, chọn khung hình (toàn màn hình / 9:16 story / 1:1), khung viền theo mùa lễ,
 // hẹn giờ 3 / 10 giây, đèn flash, lưu PNG (điện thoại: mở bảng chia sẻ). Khung viền = ảnh PNG trong suốt do bạn thiết kế:
 //   assets/frame-<mùa>-9x16.png · assets/frame-<mùa>-1x1.png · assets/frame-<mùa>-full.png   (mùa: christmas | newyear | tet; xem docs/SEASONS.md)
@@ -7,17 +8,18 @@ import {SFX} from '../sfx.js';
 
 const RATIOS = [{k: 'full', label: 'Toàn màn hình', r: 0}, {k: '9x16', label: '9:16 story', r: 9 / 16}, {k: '1x1', label: '1:1', r: 1}];
 const css = `
-#vyPhoto{position:fixed;inset:0;z-index:9000;pointer-events:none;font-family:Nunito Sans,system-ui,sans-serif}
-#vyPhoto .box{position:absolute;outline:9999px solid rgba(0,0,0,.45);border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset}
+#vyPhoto{position:fixed;inset:0;z-index:9000;pointer-events:none;font:500 12px/18px 'Inter',system-ui,sans-serif;color:#F4F7F3}
+#vyPhoto .box{position:absolute;outline:9999px solid rgba(6,18,20,.45);border-radius:2px;box-shadow:0 0 0 1px rgba(244,247,243,.55) inset}
 #vyPhoto .box img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-#vyPhoto .bar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;
-  max-width:min(94vw,720px);padding:8px 10px;border-radius:16px;background:rgba(24,22,30,.78);backdrop-filter:blur(8px);pointer-events:auto;color:#fff;font-size:13px}
-#vyPhoto .bar b{font-weight:700;opacity:.7;margin:0 2px 0 6px}
-#vyPhoto .bar button{border:0;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer}
-#vyPhoto .bar button.on{background:#fff;color:#1d1b24}
-#vyPhoto .bar button.go{background:#ff6b6b;color:#fff;font-weight:800;padding:7px 16px}
-#vyPhoto .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(30vw,220px);font-weight:900;color:#fff;
-  text-shadow:0 6px 30px rgba(0,0,0,.45)}
+#vyPhoto .bar{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:2px;align-items:center;justify-content:center;
+  max-width:min(94vw,720px);padding:4px 6px;border-radius:8px;background:rgba(18,50,54,.84);pointer-events:auto}
+#vyPhoto .bar b{font:500 11px/16px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:rgba(244,247,243,.65);margin:0 4px 0 10px}
+#vyPhoto .bar button{height:30px;border:0;border-radius:4px;padding:0 10px;background:none;color:rgba(244,247,243,.78);font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .12s,color .12s}
+#vyPhoto .bar button:hover{background:rgba(255,255,255,.07);color:#F4F7F3}
+#vyPhoto .bar button.on{background:rgba(185,231,216,.18);color:#F4F7F3}
+#vyPhoto .bar button.go{height:34px;margin-left:8px;background:#F4F7F3;color:#123236;padding:0 16px}
+#vyPhoto .bar button svg{width:16px;height:16px}
+#vyPhoto .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 min(16vw,140px)/1 'Manrope','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35)}
 #vyPhoto .fl{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .45s ease-out}
 #vyPhoto.hideui .bar{display:none}
 `;
@@ -62,8 +64,8 @@ export default {
       root = document.createElement('div'); root.id = 'vyPhoto';
       root.innerHTML = `<div class="box"><img alt=""></div><div class="cd"></div><div class="fl"></div>
         <div class="bar"><b>Khung</b>${RATIOS.map(r => `<button data-r="${r.k}">${r.label}</button>`).join('')}
-        <button data-f="1">🖼️ Viền mùa lễ</button><b>Hẹn giờ</b>${[0, 3, 10].map(t => `<button data-t="${t}">${t ? t + 's' : 'Tắt'}</button>`).join('')}
-        <button class="go">📸 Chụp</button><button data-x="1">✕</button></div>`;
+        <button data-f="1">${ic('frame')}Viền mùa lễ</button><b>Hẹn giờ</b>${[0, 3, 10].map(t => `<button data-t="${t}">${t ? t + 's' : 'Tắt'}</button>`).join('')}
+        <button class="go">${ic('camera')}Chụp</button><button data-x="1" title="Đóng" aria-label="Đóng">${ic('x')}</button></div>`;
       document.body.appendChild(root);
       root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ratio = b.dataset.r; ctx.store.set('ratio', ratio); layout(); });
       root.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { timer = +b.dataset.t; ctx.store.set('timer', timer); layout(); });
@@ -110,7 +112,7 @@ export default {
         try { await navigator.share({files: [file], title: 'Vy & Bin'}); shared = true; } catch (e) {}
       }
       if (!shared && blob) { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-      ctx.toast(blob ? '📸 Đã lưu ảnh' : 'Không chụp được ảnh');
+      ctx.toast(blob ? 'Đã lưu ảnh' : 'Không chụp được ảnh');
       busy = false;
     }
     ctx.ui.addButton({icon: '📸', label: 'Chụp ảnh', title: 'Chế độ chụp ảnh (ẩn giao diện, khung 9:16 / 1:1, viền mùa lễ)', onClick: () => setOpen(!open)});

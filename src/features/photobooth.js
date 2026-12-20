@@ -3,6 +3,7 @@
 //   → 6 kiểu × đếm ngược 10 giây (đổi dáng trực tiếp) → chọn ảnh vào ô khung + bộ lọc → xuất PNG / PDF → lượt mới hoặc rời booth.
 // Cảnh studio: src/features/photobooth/studio.js (HANA + compositing). Đồng bộ cặp đôi qua ctx.send/ctx.on.
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawPlaced, jpegToPdf} from './photobooth/ui.js';
+import {ic} from '../ui/icons.js';
 import {EMOTES} from './photobooth/face-expr.js';
 import {createRecap, recordCanvas} from './photobooth/recap.js';
 
@@ -119,7 +120,7 @@ export default {
     function showPanel() {
       clearUI(); shotAbort = true;
       const P = el('div', 'glass panel fade');
-      P.innerHTML = `<button class="x" title="Rời booth" aria-label="Rời booth">✕</button>
+      P.innerHTML = `<button class="x" title="Rời booth" aria-label="Rời booth">${ic('x')}</button>
         <header class="pb-start-heading"><h1 class="serif">Photobooth</h1><p>Chọn người chụp và bối cảnh.</p></header>
         <div class="pb-start-grid">
           <section><div class="lbl">Người chụp</div><div class="seg" data-g="who"><button data-v="solo">Một mình</button><button data-v="couple">Cặp đôi</button></div>
@@ -162,7 +163,7 @@ export default {
     // ------------------------------------------------------------ cặp đôi: mời / nhận lời (hết hạn sau 20 giây)
     function sendInvite() {
       const id = Math.random().toString(36).slice(2, 8);
-      pendingInvite = {id, cfg: {...cfg, sid: id}, t: setTimeout(() => { if (pendingInvite && pendingInvite.id === id) { pendingInvite = null; toast('⌛ ' + NAME[them] + ' chưa trả lời — lời mời đã hết hạn'); } }, INVITE_MS)};
+      pendingInvite = {id, cfg: {...cfg, sid: id}, t: setTimeout(() => { if (pendingInvite && pendingInvite.id === id) { pendingInvite = null; toast(NAME[them] + ' chưa trả lời — lời mời đã hết hạn'); } }, INVITE_MS)};
       { const go = ui && ui.querySelector('.panel .go'); if (go) { go.disabled = true; go.textContent = 'Đang chờ ' + NAME[them] + '…'; setTimeout(() => { if (ui && ui._drawPeer) ui._drawPeer(); }, INVITE_MS); } }
       ctx.send('inv', {id, cfg: pendingInvite.cfg}); setTimeout(() => { if (pendingInvite && pendingInvite.id === id) ctx.send('inv', {id, cfg: pendingInvite.cfg}); }, 1500);   // gửi lại 1 lần phòng khi lỡ gói
       toast('Đã mời ' + NAME[them] + ' · chờ tối đa 20 giây');
@@ -174,7 +175,7 @@ export default {
       const host = ui || (() => { const u = el('div'); u.id = 'pbUI'; document.body.appendChild(u); return u; })();
       if (!ui) ui = host;
       const c = d.cfg, what = c.mode === 'concept' ? 'Concept · ' + (MAPS.find(m => m.id === c.map) || {}).name : 'Photobooth · ' + (FRAMES.find(f => f.id === c.frame) || {}).name;
-      const box = el('div', 'glass inv fade', `<div style="flex:1"><div class="serif" style="font-size:15px">📸 ${NAME[them]} mời bạn chụp ảnh đôi</div><div style="font-size:12px;opacity:.7;margin-top:3px">${what}</div></div>
+      const box = el('div', 'glass inv fade', `<div style="flex:1"><div class="serif" style="font-size:15px">${NAME[them]} mời bạn chụp ảnh đôi</div><div style="font-size:12px;opacity:.7;margin-top:3px">${what}</div></div>
         <button class="btn no">Để sau</button><button class="btn pri yes">Vào booth</button><div class="t"><i style="animation-duration:${INVITE_MS}ms"></i></div>`);
       host.appendChild(box);
       const done = () => { box.classList.add('out'); setTimeout(() => { box.remove(); if (!open && ui && !ui.children.length) { ui.remove(); ui = null; } }, 400); };
@@ -234,7 +235,7 @@ export default {
       ui.appendChild(L);
       let lastLd = 0; const sendLd = p => { if (live() && performance.now() - lastLd > 600) { lastLd = performance.now(); ctx.send('ld', {p}); } };
       try { await ensureStudio(p => { L.querySelector('i').style.width = Math.round(6 + p * 54) + '%'; sendLd(p * 0.6); }); loadCbs.clear(); }
-      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio 😢</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && (e.message + ' · ' + String(e.stack || '').split('\n').slice(0, 2).join(' · ')) || e).replace(/</g, '&lt;').slice(0, 300) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
+      catch (e) { console.error('[photobooth]', e); L.innerHTML = '<div>Không tải được studio</div><div style="font-size:11px;opacity:.6;margin:6px 0;max-width:520px">' + String(e && (e.message + ' · ' + String(e.stack || '').split('\n').slice(0, 2).join(' · ')) || e).replace(/</g, '&lt;').slice(0, 300) + '</div><button class="btn">Đóng</button>'; L.querySelector('button').onclick = closeBooth; return; }
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; studioP = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
       // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này)
@@ -482,14 +483,14 @@ export default {
       pickSync = d => { if (!P.isConnected) return; if (Array.isArray(d.pick) && d.pick.length === nSlots) d.pick.forEach((v, k) => { pick[k] = v != null && v < shots.length ? v : null; });
         if (Array.isArray(d.tr) && d.tr.length === nSlots) d.tr.forEach((t, k) => { tr[k] = {s: +t.s || 1, x: +t.x || 0, y: +t.y || 0}; });
         if (d.filter && FILTERS.some(f => f.id === d.filter)) filter = d.filter; render(); };
-      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div><button class="btn livebt" title="Live photo: ô ảnh chạy lại lúc chụp" style="position:absolute;right:14px;top:14px;z-index:3">⏸ Ảnh tĩnh</button></div>
+      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div><button class="btn livebt" title="Live photo: ô ảnh chạy lại lúc chụp" style="position:absolute;right:14px;top:14px;z-index:3">Ảnh tĩnh</button></div>
         <aside class="glass col">
           <header><h1 class="serif">Chọn ảnh</h1><p>${live() ? 'Chọn chung với ' + NAME[them] + ' — ai chỉnh cũng thấy ngay' : 'Chọn ô rồi chạm ảnh để đặt vào'}</p></header>
           <section><div class="lbl">Ô trong khung</div><div class="slots"></div></section>
           <section class="grow"><div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div></section>
           <section><div class="lbl">Phóng ảnh trong ô</div><div class="fit"><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><button class="btn rs" title="Căn lại">↺</button></div></section>
           <section><div class="lbl">Bộ lọc</div><div class="chips">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div></section>
-          <footer><div class="dl"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button><button class="btn mp4">⬇ Video</button></div>
+          <footer><div class="dl"><button class="btn png">${ic('download')}PNG</button><button class="btn pdf">${ic('download')}PDF</button><button class="btn mp4">${ic('download')}Video</button></div>
             <div class="go"><button class="btn leave">Rời studio</button><button class="btn pri again">Chụp tiếp</button></div></footer>
         </aside>`);
       ui.appendChild(P); const stage = P.querySelector('.stage'); stage.appendChild(out);
@@ -560,7 +561,7 @@ export default {
       P.querySelector('.leave').onclick = requestExit;
       const lb = P.querySelector('.livebt'), mp4 = P.querySelector('.mp4');
       if (!liveOn) { lb.style.display = 'none'; mp4.style.display = 'none'; }
-      lb.onclick = () => { liveOn = !liveOn; lb.textContent = liveOn ? '⏸ Ảnh tĩnh' : '▶ Live'; if (liveOn) { liveT0 = performance.now(); prepLive(); } else { clearTimeout(liveTimer); render(); } };
+      lb.onclick = () => { liveOn = !liveOn; lb.textContent = liveOn ? 'Ảnh tĩnh' : 'Ảnh động'; if (liveOn) { liveT0 = performance.now(); prepLive(); } else { clearTimeout(liveTimer); render(); } };
       // video dọc 9:16 (1080×1920, ~9 s, không tiếng): nền = bản in làm mờ, khung ở giữa, các ô chạy đoạn ghi lệch nhịp rồi dừng ở bản in hoàn chỉnh
       mp4.onclick = async () => {
         if (mp4.disabled) return; mp4.disabled = true; const label = mp4.textContent;
