@@ -89,7 +89,7 @@ async function boot() {
   const api = eng.api;
   LB(88, 'Biên dịch shader...');
   let warmed = false; try { warmed = localStorage.getItem('vyWarm') === mapId; } catch (e) {}   // lần sau: trình duyệt đã cache shader → chờ ngắn hơn
-  try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 900 : 2200))]); } catch (e) { console.warn('warm', e); }
+  try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 4000 : 12000))]); } catch (e) { console.warn('warm', e); }
   try { localStorage.setItem('vyWarm', mapId); } catch (e) {}
   if (CONFIG.perf) window.VY.Perf.toggle(true);
 

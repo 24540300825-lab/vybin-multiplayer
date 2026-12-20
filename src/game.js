@@ -2226,7 +2226,7 @@ ${HANA_COLOR}
     if(curPR>cap+0.01){pendPR=cap;adaptCool=60;return}
     if(badWin>=20&&curPR>floor){pendPR=Math.max(floor,+(curPR-0.15).toFixed(2));badWin=0;adaptCool=90}
     else if(auto&&badWin>=60&&curPR<=floor&&TP.post){TP.post=false;applyToon(false);toast('Máy chậm: tắt post-fx để mượt hơn');badWin=0}
-    else if(goodWin>=240&&curPR<cap){pendPR=Math.min(cap,+(curPR+0.1).toFixed(2));goodWin=0;adaptCool=180}}
+    else if(goodWin>=120&&curPR<cap){pendPR=Math.min(cap,+(curPR+0.1).toFixed(2));goodWin=0;adaptCool=90}}
   const TEST=/[?&]test/.test(location.search);
   function tick(dt,doRender=true){
     clockG+=dt;renderer.shadowMap.needsUpdate=((tickN&1)===0)||doRender===false;
@@ -2320,7 +2320,8 @@ ${HANA_COLOR}
   // cửa sổ game không được chọn (đang dùng app/cửa sổ khác bên cạnh) → 30 fps. Tab ẩn thì trình duyệt tự dừng.
   let media=false,uiFocus=false,mediaN=0,rIv=16.7,lastRaf=0,lastDraw=0,focusN=0,hasFoc=true,throttled=false;
   const topFocus=()=>{try{return (window.top||window).document.hasFocus()}catch(e){return document.hasFocus()}};
-  function loop(t){requestAnimationFrame(loop);t=t||performance.now();
+  let lwN=0;
+  function loop(t){requestAnimationFrame(loop);t=t||performance.now();if((++lwN%60)===0&&api.lateWarm)api.lateWarm();
     if(window.__vyHold&&(window.__vyHoldN=(window.__vyHoldN|0)+1)%30)return;   // photobooth studio đang mở (cảnh riêng): game chỉ chạy ~2 fps để nhường GPU
     if(lastRaf){const iv=t-lastRaf;if(iv>3&&iv<40)rIv+=(iv-rIv)*0.04}lastRaf=t;
     if((focusN++&15)===0)hasFoc=topFocus()||!!document.fullscreenElement;
@@ -2366,12 +2367,31 @@ ${HANA_COLOR}
   api.syncEnvOut=()=>window.__envChanged();
   // làm nóng TRƯỚC khi hiện game: biên dịch shader cho MỌI ô cây cỏ (kể cả ô đang ẩn / bản giảm tam giác) và đẩy hết texture lên GPU
   // → lúc di chuyển không còn khựng vì biên dịch / tải texture lần đầu (nguyên nhân chính của ~10 giây giật đầu tiên)
-  api.warm=()=>{const back=[];const show=o=>{if(o&&!o.visible){o.visible=true;o.count=Math.min(o.count,1);back.push(o)}};      // count=1: chỉ cần biên dịch, đừng bắt máy vẽ cả vườn trong lúc đang tải
-    [EXT,EXTV].forEach(E=>E&&E.cells.forEach(ce=>{show(ce.im);show(ce.im1)}));
+  // LÀM NÓNG trước khi hiện game (màn loading còn che): mục tiêu = không còn biên dịch shader / tải buffer lên GPU giữa lúc chơi.
+  // Lỗi cũ: compile() chạy với đích = màn hình (ACES + sRGB) trong khi game vẽ qua EffectComposer vào render target (không tone map + linear)
+  // → khoá chương trình khác nhau, làm nóng vô ích; mọi shader thật bị biên dịch LÚC CHƠI khi vật vào khung nhìn (giật 1–2 phút đầu).
+  // Giờ: (1) compileAsync đúng đích thật, bật tạm mọi vật đang ẩn; (2) vẽ 1 khung đầy đủ (tắt frustum culling + cập nhật bóng)
+  // để tải hết geometry/texture lên GPU và biên dịch cả shader bóng đổ + post-fx.
+  api.warm=()=>{const back=[],cull=[];
+    scene.traverse(o=>{if(o===scene)return;if(!o.visible&&!/^COL_/.test(o.name||'')){back.push([o,o.isInstancedMesh?o.count:null]);o.visible=true;if(o.isInstancedMesh)o.count=Math.min(o.count,1)}
+      if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}});
     const seen=new Set();scene.traverse(o=>{[].concat(o.material||[]).forEach(m=>{if(!m)return;for(const k in m){const t=m[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);try{renderer.initTexture(t)}catch(e){}}}})});
-    const done=()=>{back.forEach(o=>o.visible=false);if(EXT)EXT.update(controls.target,camera.position,scene.fog.color);if(EXTV)EXTV.update(controls.target,camera.position,scene.fog.color)};
-    let p;try{p=renderer.compileAsync?renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))}catch(e){p=Promise.resolve()}
-    return p.then(done,done)};
+    const tgt=TP.post&&composer?composer.renderTarget1:null;
+    const restore=()=>{back.forEach(([o,c])=>{o.visible=false;if(c!=null)o.count=c});cull.forEach(o=>o.frustumCulled=true);
+      if(EXT)EXT.update(controls.target,camera.position,scene.fog.color);if(EXTV)EXTV.update(controls.target,camera.position,scene.fog.color)};
+    const frame=()=>{try{renderer.shadowMap.needsUpdate=true;if(tgt)composer.render();else renderer.render(scene,camera)}catch(e){console.warn('[warm] frame',e)}};
+    const T0=performance.now();let p;
+    try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(tgt);
+      p=renderer.compileAsync?renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera));renderer.setRenderTarget(prev)}catch(e){p=Promise.resolve()}
+    return p.catch(()=>{}).then(()=>{const t1=performance.now();frame();restore();frame();
+      console.log('[warm] '+renderer.info.programs.length+' shader · biên dịch '+Math.round(t1-T0)+' ms · khung làm nóng '+Math.round(performance.now()-t1)+' ms');
+      adaptCool=Math.max(adaptCool,90);badWin=0;goodWin=0;ftEma=0.0167})};
+  // vật thêm vào SAU khi làm nóng (nhân vật bạn vào phòng, trang phục, đồ đặt…): mỗi ~1 s kiểm tra vật liệu mới → biên dịch NỀN
+  // (compileAsync + KHR_parallel_shader_compile) trước khi nó kịp lên hình, thay vì khựng ở khung vẽ đầu tiên.
+  {const known=new WeakSet();let busy=false;api.lateWarm=()=>{if(busy||!composer)return;let fresh=false;
+    scene.traverseVisible(o=>{[].concat(o.material||[]).forEach(m=>{if(m&&!known.has(m)){known.add(m);fresh=true}})});
+    if(!fresh||!renderer.compileAsync)return;busy=true;const prev=renderer.getRenderTarget();
+    try{renderer.setRenderTarget(TP.post?composer.renderTarget1:null);renderer.compileAsync(scene,camera).catch(()=>{}).then(()=>{busy=false})}catch(e){busy=false}finally{renderer.setRenderTarget(prev)}}}
   api.dispose=()=>{try{remote&&remote.dispose();local.dispose()}catch(e){}renderer.dispose()};
   {const getM=()=>{const l=envMeshes.slice();const pf=scene.getObjectByName('PlacedFurniture');if(pf)pf.traverse(o=>{if(o.isMesh)l.push(o)});return l};
    const ao=makeAO(TU,{getMeshes:getM,groundY:OUTD?ground.position.y:null});api.ao=ao;ao.setStrength(TP.ao==null?0.7:TP.ao);

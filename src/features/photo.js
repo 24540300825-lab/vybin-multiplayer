@@ -118,6 +118,6 @@ export default {
     addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
     // ghim photobooth trong đồ trang trí mùa lễ
     const prev = window.__vySpot;
-    window.__vySpot = (id, d) => { if (id === 'photobooth') { setOpen(true); return true; } return prev ? prev(id, d) : false; };
+    window.__vySpot = (id, d) => { if (id === 'photobooth' && !window.__vyPhotobooth) { setOpen(true); return true; } return prev ? prev(id, d) : false; };   // có Photobooth studio thì ghim thuộc về nó (thứ tự nạp tính năng không cố định)
   },
 };
