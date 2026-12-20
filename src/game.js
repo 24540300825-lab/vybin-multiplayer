@@ -869,12 +869,15 @@ ${HANA_COLOR}
   // ----- âm thanh nhân vật: tiếng bước theo pha chạm đất của clip đi/chạy; remote nhỏ dần theo khoảng cách tới người chơi -----
   const hearD=()=>{if(!DEF.remote)return 0;const L=api.local;return L?Math.hypot(L.P.pos.x-P.pos.x,L.P.pos.z-P.pos.z)+Math.abs(L.P.level-P.level)*4:99};
   const sfxAt=(n,o)=>SFX.playAt(n,hearD(),o);
+  // mặt bước chân: cầu thang / sân vườn (tuyết khi trời tuyết, cỏ) / sàn deck sân thượng (gỗ phủ tuyết mỏng) / sàn gỗ trong nhà
+  const surf=()=>{if(stairAt(P.pos.x,P.pos.z))return 'stair';let sn=false;try{sn=WC.snow>0.3}catch(e){}if(OUTD){if(MAPID==='xmasdeck')return sn?'snowwood':'wood';if(Math.abs(P.pos.y-A.L0)<0.35)return sn?'snow':'grass'}return 'wood'};
+  SFX.space(OUTD?(MAPID==='xmasdeck'?'deck':'outdoor'):(/^(cinema|bowling|library|game|karaoke)$/.test(MAPID)?'hall':'room'));
   let footPh=0,wasType=false;
   function sfxTick(){
     const a=cur,run=a===acts[K.RUN];
     if(P.mode==='free'&&!busy&&(a===acts[K.WALK]||run)&&a.getEffectiveWeight()>0.4){
       const dur=a.getClip().duration,ph=((a.time%dur)+dur)%dur/dur,list=DEF.foot&&DEF.foot[run?'run':'walk'];
-      if(list&&Math.abs(ph-footPh)<0.6){for(const t of list)if(footPh<t&&ph>=t){const S=stairAt(P.pos.x,P.pos.z);sfxAt('step',{f:{s:S?'stair':'wood',run},range:13})}}
+      if(list&&Math.abs(ph-footPh)<0.6){for(const t of list)if(footPh<t&&ph>=t){sfxAt('step',{f:{s:surf(),run},range:13})}}
       footPh=ph;}
     else footPh=0;
     const ty=P.mode==='type';
@@ -1143,7 +1146,7 @@ ${HANA_COLOR}
   const footL=char.getObjectByName('footl'),footR=char.getObjectByName('footr');      // đo độ cao chân (Bin) để biết nhảy qua được vật cản nào
   const AF=30,J_APEX=11/AF,J_LAND=16/AF,DJ_LAND=18/AF,DV_T0=3/AF,DV_T1=25/AF,DV_END=28/AF,DIVE_D=2.6,DIVE_V=DIVE_D*Math.PI/(2*(DV_T1-DV_T0));
   const clipDur=k=>acts[K[k]].getClip().duration;
-  const landSfx=()=>{const S=stairAt(P.pos.x,P.pos.z);sfxAt('step',{f:{s:S?'stair':'wood',run:true},range:13})};
+  const landSfx=()=>{sfxAt('step',{f:{s:surf(),run:true},range:13})};
   function startJump(){play('JUMP',{once:true,restart:true,fade:0.08});air={k:'jump',t:0,dur:clipDur('JUMP'),dj:false,landed:false};stopT=0;idleHeld=false}
   function startDJ(fade){play('DJUMP',{once:true,restart:true,fade});air={k:'djump',t:0,dur:clipDur('DJUMP'),dj:true,landed:false};stopT=0}
   function startDive(dx,dz){const m=Math.hypot(dx,dz)||1;play('DIVE',{once:true,restart:true,fade:0.08});air={k:'dive',t:0,dur:clipDur('DIVE'),dx:dx/m,dz:dz/m,landed:false};stopT=0;idleHeld=false}
@@ -2165,7 +2168,7 @@ ${HANA_COLOR}
     if(RA.g)RA.g.gain.value=Math.min(1,WC.rain)*0.1*(0.4+0.35*WC.int);
     // âm môi trường (gió, chim ban ngày, dế ban đêm) + tiếng báo khi thời tiết đổi
     if(TP.weather!==sfxW){if(sfxW!=null&&dt>0)SFX.play('weather');sfxW=TP.weather}
-    sfxAmbT-=dt;if(sfxAmbT<=0){sfxAmbT=0.3;SFX.ambience({wind:WC.wind,rain:WC.rain,snow:WC.snow>0.3,fog:TP.weather==='fog',day:t>6.3&&t<18.2,night:t>19.5||t<5,clear:WC.cov>0.45})}
+    sfxAmbT-=dt;if(sfxAmbT<=0){sfxAmbT=0.3;SFX.ambience({wind:WC.wind,rain:WC.rain,snow:WC.snow>0.3,blizzard:TP.weather==='blizzard',fog:TP.weather==='fog',day:t>6.3&&t<18.2,dusk:t>16.8&&t<19.6,night:t>19.5||t<5,clear:WC.cov>0.45,indoor:!OUTD,fire:MAPID==='xmasin',xmas:window.__seasonOn==='christmas'})}
   }
   window.__envApply=envApply;
   function envStep(dt){

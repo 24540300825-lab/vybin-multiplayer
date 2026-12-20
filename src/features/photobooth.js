@@ -93,7 +93,7 @@ export default {
 
     // ------------------------------------------------------------ mở từ ghim: "máy quay lướt tới booth" (zoom + blur khung game) → bảng kính
     async function openBooth() {
-      if (open) return; open = true;
+      if (open) return; open = true; window.__vyBgm && window.__vyBgm('ptb');
       ui = el('div'); ui.id = 'pbUI'; document.body.appendChild(ui);
       veil = el('div'); veil.id = 'pbVeil'; document.body.appendChild(veil);
       const cv = gameCanvas();
@@ -104,7 +104,7 @@ export default {
       await wait(450); showPanel();
     }
     function closeBooth() {
-      if (!open) return;
+      if (!open) return; window.__vyBgm && window.__vyBgm('walk');
       const cv = gameCanvas(); if (cv) { cv.style.transform = ''; cv.style.filter = ''; setTimeout(() => { cv.style.transition = ''; }, 1200); }
       if (studio && inStudio) { studio.stop(); inStudio = false; }
       window.__vyHold = false; hideGame(false);
@@ -184,7 +184,7 @@ export default {
     });
     async function openBoothSilently() {
       if (ui && !open) { ui.remove(); ui = null; }
-      open = true; ui = el('div'); ui.id = 'pbUI'; document.body.appendChild(ui);
+      open = true; window.__vyBgm && window.__vyBgm('ptb'); ui = el('div'); ui.id = 'pbUI'; document.body.appendChild(ui);
       veil = el('div'); veil.id = 'pbVeil'; document.body.appendChild(veil); hideGame(true);
       if (window.__vyGoBooth) try { window.__vyGoBooth(); } catch (e) {}
     }

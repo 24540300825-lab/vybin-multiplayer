@@ -1,0 +1,87 @@
+// ===== NHẠC NỀN GAME (BGM) =====
+// Sống ở trang VỎ (src/shell.js) → đổi map / nạp lại iframe game KHÔNG cắt nhạc. Game gọi window.__vyBgm('walk' | 'ptb' | 'off').
+//   walk : WALKTHROUGH 1–4 xáo trộn, nối tiếp crossfade 4 s (không lặp lại bài vừa nghe)
+//   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
+//   off  : im (Workroom tập trung làm việc)
+// Ưu tiên nhạc của người chơi: khi đang bật Lofi / nhạc YouTube → nhạc nền tự nhỏ về 0, tắt nhạc của mình thì nhạc nền lên lại.
+// duck(k, s): nhạc lùi xuống khi có cuộc gọi / âm báo quan trọng. Âm lượng + bật/tắt lưu localStorage 'vyBgm'.
+import {vurl} from './manifest.js';
+
+const KEY = 'vyBgm';
+const TRACKS = {walk: ['walk1', 'walk2', 'walk3', 'walk4'], ptb: ['photobooth']};
+const url = id => vurl('assets/bgm/' + id + '.m4a');
+
+export function createBgm({userMusic = () => false} = {}) {
+  let cfg = {vol: 0.45, on: true};
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+  let scene = null, unlocked = false, duckK = 1, lastWalk = null, raf = 0;
+  const decks = {};     // scene → {el, gain (0..1 mục tiêu), cur (đang), id}
+  const order = [];     // hàng đợi bài walk đã xáo
+
+  function el() { const a = new Audio(); a.preload = 'auto'; a.crossOrigin = 'anonymous'; a.volume = 0; return a; }
+  function nextWalk() {
+    if (!order.length) { const s = TRACKS.walk.slice().sort(() => Math.random() - 0.5); if (s[0] === lastWalk && s.length > 1) s.push(s.shift()); order.push(...s); }
+    return (lastWalk = order.shift());
+  }
+  function deck(name) {
+    if (decks[name]) return decks[name];
+    const d = decks[name] = {a: el(), b: el(), act: 'a', tgt: 0, cur: 0, xf: 0, xfDur: 4, id: null};
+    for (const k of ['a', 'b']) d[k].addEventListener('ended', () => { if (name === 'ptb') { d[k].currentTime = 0; d[k].play().catch(() => {}); } });
+    load(d, name === 'walk' ? nextWalk() : TRACKS[name][0], name === 'ptb');
+    return d;
+  }
+  function load(d, id, loop) { const x = d[d.act]; x.src = url(id); x.loop = !!loop; d.id = id; }
+  // walk: gần hết bài → bài kế trên đầu phát còn lại, crossfade
+  function checkNext(d) {
+    const x = d[d.act]; if (!x.duration || x.loop) return;
+    if (!d.xf && x.duration - x.currentTime < d.xfDur) {
+      const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); y.currentTime = 0; y.volume = 0;
+      if (scene === 'walk' && unlocked) y.play().catch(() => {});
+      d.xf = performance.now(); d.from = d.act; d.act = o;
+    }
+  }
+  const level = () => (cfg.on ? cfg.vol : 0) * duckK * (userMusic() ? 0 : 1);
+  let lastT = performance.now();
+  function tick() {
+    raf = 0; let busy = false; const now = performance.now(), dt = Math.min(0.25, (now - lastT) / 1000); lastT = now;
+    for (const name in decks) {
+      const d = decks[name], want = scene === name ? 1 : 0;
+      d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? 1.6 : 2.2));   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS) if (Math.abs(want - d.cur) < 0.002) d.cur = want;
+      let xa = 1, xb = 0;
+      if (d.xf) { const u = Math.min(1, (now - d.xf) / (d.xfDur * 1000)); xa = Math.cos(u * Math.PI / 2); xb = Math.sin(u * Math.PI / 2); if (u >= 1) { const f = d[d.from]; f.pause(); f.removeAttribute('src'); f.load(); d.xf = 0; } else busy = true; }
+      const L = level() * d.cur, act = d[d.act];
+      if (d.xf) { d[d.from].volume = Math.min(1, L * xa); act.volume = Math.min(1, L * xb); } else act.volume = Math.min(1, L);
+      if (d.cur > 0 || want) busy = true;
+      if (d.cur === 0 && !want && !act.paused) { act.pause(); if (d.xf) d[d.from].pause(); }
+      if (name === 'walk') checkNext(d);
+    }
+    if (busy || userMusic() !== lastUM) { lastUM = userMusic(); raf = requestAnimationFrame(tick); }
+  }
+  let lastUM = false;
+  const kick = () => { if (!raf) { if (performance.now() - lastT > 300) lastT = performance.now() - 16; raf = requestAnimationFrame(tick); } };
+  setInterval(kick, 500);   // theo dõi nhạc của người chơi bật/tắt + nối bài (rẻ: 2 lần/giây)
+
+  function setScene(s) {
+    s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s;
+    if (s) { const d = deck(s), x = d[d.act]; if (unlocked && x.paused) x.play().catch(() => {}); }
+    kick();
+  }
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    if (scene) { const d = deck(scene), x = d[d.act]; x.play().catch(() => { unlocked = false; }); }
+    setTimeout(() => deck('ptb'), 8000);   // tải sẵn nhạc photobooth (vào chế độ chụp là có nhạc ngay)
+    kick();
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlock, {capture: true, passive: true}));
+  document.addEventListener('visibilitychange', kick);
+
+  return {
+    scene: setScene, unlock, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
+    get debug() { const d = scene && decks[scene], x = d && d[d.act]; return x ? {paused: x.paused, t: +x.currentTime.toFixed(1), vol: +x.volume.toFixed(3), ready: x.readyState} : null; },
+    setVol(v) { cfg.vol = Math.max(0, Math.min(1, +v)); save(); kick(); },
+    setOn(v) { cfg.on = !!v; save(); kick(); },
+    duck(k = 0.35, sec = 0) { duckK = k; kick(); if (sec) setTimeout(() => { duckK = 1; kick(); }, sec * 1000); },
+    unduck() { duckK = 1; kick(); },
+  };
+}

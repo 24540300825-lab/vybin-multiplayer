@@ -23,6 +23,13 @@ if (SH) {
   addEventListener('pagehide', () => { try { SH.purge(window); } catch (e) {} });
 }
 
+// nhạc nền game (src/bgm.js) — vỏ giữ để đổi map không cắt; chạy 1 trang (?noshell) thì tự tạo
+let _bgm = null;
+window.__vyBgm = sc => { try { const b = (SH && SH.bgm) || _bgm; if (b) return b.scene(sc); import('./bgm.js').then(m => { _bgm ||= m.createBgm({}); _bgm.scene(sc); }); } catch (e) {} };
+window.__vyBgm('walk');
+setTimeout(() => { const B = () => (SH && SH.bgm) || _bgm, on = $('sBgmOn'), v = $('sBgm'); const b = B();
+  if (on) { if (b) on.checked = b.cfg.on; on.addEventListener('change', () => { const x = B(); x && x.setOn(on.checked); }); }
+  if (v) { if (b) v.value = b.cfg.vol; v.addEventListener('input', () => { const x = B(); x && x.setVol(v.value); }); } }, 0);
 async function boot() {
   let sess = null, slot, mapId, gate = null;
   if (SH && SH.first) { const l0 = LB; LB = (p, t) => { l0(p, t); try { SH.LB(p, t); } catch (e) {} }; }
