@@ -9,7 +9,7 @@ import {makeFoliageDecals} from './decals.js';
 import {makeMeadow} from './meadow.js';
 import {hanaDepthMat, kitParts, HU} from './hana.js';
 const kitParts0 = k => kitParts(k, 0)[0];
-import {HANA_CLS, kitSet, toKits, rockClumps, pathStones, grassTiles, bushLayout, bakeGrassCard, grassCardSpots, replacePlanterPots, groundFree} from './hana-ext.js';
+import {HANA_CLS, kitSet, toKits, rockClumps, pathStones, grassTiles, bushLayout, bakeGrassCard, grassCardSpots, replacePlanterPots, groundFree, treePick} from './hana-ext.js';
 import {WIND_FN, FU} from './foliage.js';
 import {TU} from './toon.js';
 
@@ -473,7 +473,7 @@ export function setupExterior(c) {
     // mỗi vị trí mượn xoay/scale của một bản thể gốc ngẫu nhiên → giữ đúng phân bố kích thước cây của bạn
     const per = new Map();
     out.forEach(([x, z]) => {
-      const t = T[(rnd() * T.length) | 0], src = t.mats[(rnd() * t.mats.length) | 0];
+      const t = T[cls === 'tree' && T.length > 4 ? treePick(T.length, x, z, rnd()) : (rnd() * T.length) | 0], src = t.mats[(rnd() * t.mats.length) | 0];
       src.decompose(V3, Q, S3);
       // cây ngoài hàng rào: luôn có bản decal; chỉ cây sát hàng rào (người chơi có thể lại gần) mới có thêm cây 3D
       if (cls === 'tree') { treeSpots.push({x, y: V3.y, z, h: treeH(t.set) * S3.y, far: true, kit: t.hana}); if (distFence(x, z) > 30) return; }

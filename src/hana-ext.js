@@ -13,6 +13,13 @@ const KITS = {
   rock: ['rock1', 'rock2', 'rock3', 'rock4', 'rock5', 'rock6'],
   flat: ['flat1', 'flat2'],
 };
+// chọn biến thể cây: mỗi khoảnh 28 m chỉ dùng 4 dáng (khác nhau giữa các khoảnh) → cây cạnh nhau vẫn khác dáng nhưng số lượt vẽ không tăng nhiều
+export function treePick(n, x, z, r) {
+  if (n <= 4) return Math.floor(r * n) % n;
+  const gx = Math.floor(x / 28), gz = Math.floor(z / 28), s0 = Math.floor(hash(gx, gz, 3) * n);
+  return (s0 + [0, 3, 7, 5][Math.floor(r * 4) % 4] * (n % 2 ? 2 : 1)) % n;
+}
+export function setTreeKits(ids) { if (ids && ids.length) KITS.tree = ids; }   // biến thể cây (src/tree-var.js)
 export const HANA_CLS = new Set(['tree', 'bush', 'grass', 'flower', 'rock']);
 const GRASS_K = 0.62;      // cỏ HANA thấp hơn cỏ cũ (cỏ cũ ~0.55–0.75 m → ~0.4–0.5 m)
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), E = new THREE.Euler();
@@ -146,7 +153,7 @@ export function toKits(kits, cls, set, mats, skip) {
   for (const mm of mats) {
     V.setFromMatrixPosition(mm);
     if (skip && skip(V.x, V.z)) continue;
-    const id = ids[Math.floor(hash(V.x, V.z, cls.length) * ids.length) % ids.length], kit = kits[id];
+    const r0 = hash(V.x, V.z, cls.length), id = ids[cls === 'tree' ? treePick(ids.length, V.x, V.z, r0) : Math.floor(r0 * ids.length) % ids.length], kit = kits[id];
     const s = fitScale(cls, tpl, kit);
     const m = mm.clone().multiply(R.makeRotationY(hash(V.x, V.z, 7) * Math.PI * 2)).multiply(M.makeScale(s, s, s));
     (out.get(id) || out.set(id, []).get(id)).push(m);

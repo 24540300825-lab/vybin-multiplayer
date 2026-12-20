@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import {FU} from './foliage.js';
 import {HU, HUE_SYNC} from './hana.js';
-export const DEC_VER = 2;
+export const DEC_VER = 3;
 const META = {"grass":{"w":8.932,"h":2.076,"bh":1.977},"pine":{"w":4.16,"h":9.424,"bh":9.239},"round1":{"w":5.165,"h":8.369,"bh":8.205},"round2":{"w":5.734,"h":8.293,"bh":8.131},"round3":{"w":3.942,"h":9.797,"bh":9.605},"round4":{"w":2.532,"h":9.003,"bh":8.827},"round5":{"w":3.519,"h":10.237,"bh":10.036}};   // assets/decal/meta.json (tools/bake/pack.py)
 
 // decal HANA (tools/hana_bake: bake bằng hana-three.js = màu Blender) — assets/decal/h_*.png + h_meta.json (base = tỉ lệ đáy cây trên ảnh)
-const META_H = {"tree1": {"w": 2.629, "h": 3.287, "bh": 3.101, "base": 0.0317}, "tree2": {"w": 2.284, "h": 2.855, "bh": 2.694, "base": 0.0317}, "bush2": {"w": 2.224, "h": 1.39, "bh": 0.722, "base": 0.2423}, "bush3": {"w": 2.831, "h": 1.77, "bh": 0.747, "base": 0.2904}, "bush4": {"w": 2.155, "h": 1.347, "bh": 0.864, "base": 0.1815}, "berry": {"w": 2.269, "h": 1.418, "bh": 1.2, "base": 0.08}, "grass": {"w": 12.238, "h": 3.06, "bh": 0.898, "base": 0.366}, "grass1": {"w": 3.099, "h": 1.549, "bh": 0.898, "base": 0.2232}};
+const META_H = {"tree1": {"w": 2.629, "h": 3.287, "bh": 3.101, "base": 0.0317}, "tree2": {"w": 2.284, "h": 2.855, "bh": 2.694, "base": 0.0317}, "bush2": {"w": 2.224, "h": 1.39, "bh": 0.722, "base": 0.2423}, "bush3": {"w": 2.831, "h": 1.77, "bh": 0.747, "base": 0.2904}, "bush4": {"w": 2.155, "h": 1.347, "bh": 0.864, "base": 0.1815}, "berry": {"w": 2.269, "h": 1.418, "bh": 1.2, "base": 0.08}, "grass": {"w": 12.238, "h": 3.06, "bh": 0.898, "base": 0.366}, "grass1": {"w": 3.099, "h": 1.549, "bh": 0.898, "base": 0.2232}, "tree1_v1": {"w": 2.157, "h": 2.886, "bh": 2.843, "base": 0.0148}, "tree1_v2": {"w": 1.561, "h": 3.456, "bh": 3.408, "base": 0.0138}, "tree1_v3": {"w": 2.013, "h": 3.142, "bh": 3.1, "base": 0.0136}, "tree1_v4": {"w": 2.259, "h": 2.773, "bh": 2.73, "base": 0.0154}, "tree1_v5": {"w": 1.756, "h": 3.307, "bh": 3.259, "base": 0.0144}, "tree2_v1": {"w": 2.168, "h": 2.735, "bh": 2.707, "base": 0.0103}, "tree2_v2": {"w": 1.829, "h": 3.011, "bh": 2.979, "base": 0.0108}, "tree2_v3": {"w": 1.998, "h": 2.868, "bh": 2.836, "base": 0.0113}, "tree2_v4": {"w": 2.204, "h": 2.659, "bh": 2.631, "base": 0.0106}, "tree2_v5": {"w": 2.034, "h": 2.855, "bh": 2.822, "base": 0.0114}};
 
 // gọi trong onBeforeCompile của toonMat (game.js) khi m.userData.vyDec có
 export function patchDecal(sh, m) {
@@ -87,8 +87,8 @@ export function makeFoliageDecals({scene, toonMat, trees = [], grass = [], bushe
     const main = ROUND[Math.floor(h2 * ROUND.length)], alt = ROUND[Math.floor(hsh(gx + 3, gz + 9) * ROUND.length)];
     return rnd() < 0.65 ? main : rnd() < 0.6 ? alt : ROUND[Math.floor(rnd() * ROUND.length)]; };
   if (hana) {      // cây cỏ HANA: decal bake từ chính cây HANA (2 dáng cây, 4 dáng bụi, dải cỏ)
-    const HB = {h_tree1: [], h_tree2: [], h_bush2: [], h_bush3: [], h_bush4: [], h_berry: []};
-    trees.forEach(t => { const k = t.kit === 'tree2' || (!t.kit && rnd() < 0.5) ? 'h_tree2' : 'h_tree1', M = META_H[k.slice(2)];
+    const HB = {h_bush2: [], h_bush3: [], h_bush4: [], h_berry: []};   // cây: mỗi biến thể (src/tree-var.js) 1 decal riêng, tạo khoá khi gặp
+    trees.forEach(t => { const k = t.kit && META_H[t.kit] ? 'h_' + t.kit : (t.kit && t.kit.startsWith('tree2')) || (!t.kit && rnd() < 0.5) ? 'h_tree2' : 'h_tree1', M = META_H[k.slice(2)]; (HB[k] ||= []);
       HB[k].push({x: t.x, y: t.y, z: t.z, s: Math.max(0.3, t.h / M.bh) * (0.95 + rnd() * 0.1), hue: (rnd() - 0.5) * 0.02, val: (rnd() - 0.5) * 0.06}); });
     bushes.forEach(t => { const k = 'h_' + (t.kit || 'bush2'), M = META_H[k.slice(2)]; if (!M) return;
       HB[k].push({x: t.x, y: t.y, z: t.z, s: Math.max(0.2, t.h / M.bh), hue: 0, val: (rnd() - 0.5) * 0.05}); });
