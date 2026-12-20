@@ -99,7 +99,7 @@ export async function bootShell() {
   SH.purge = win => {
     let F; try { F = win.Function; } catch (e) { return; }
     const old = f => { try { return f instanceof F; } catch (e) { return false; } };
-    for (const o of [SH.sess, SH.chat, SH.voice, SH.ytm]) {
+    for (const o of [SH.sess, SH.chat, SH.voice, SH.ytm, SH.bgm]) {
       if (!o || !o.h) continue;
       for (const k of Object.keys(o.h)) if (Array.isArray(o.h[k])) o.h[k] = o.h[k].filter(f => !old(f));
     }

@@ -135,7 +135,14 @@ import {Fx} from './ui/fx.js';
   let ytUi=null;
   const YTM=SHM?SHM.ytm:createYTMusic({toast,onChange:()=>{ytUi&&ytUi.render();showT()},auth:async()=>{const s=window.VYNET&&window.VYNET.sess;return s?{token:await s.token(),room:s.room}:null}});
   if(SHM)YTM.on('change',()=>{playing=!!Lofi.on;ytUi&&ytUi.render();showT()});
+  // nhạc nền game (src/bgm.js, sống ở vỏ): khi người chơi KHÔNG bật nhạc riêng → trình nhạc hiện bài nhạc nền đang phát như 1 bài bình thường (⏯ / ⏮ ⏭ điều khiển nhạc nền)
+  const BG=()=>window.__vyShell&&window.__vyShell.bgm||null;
+  const userOn=()=>src==='yt'?!!YTM.playing:!!playing;
+  const gameMode=()=>!userOn()&&!!BG()&&!!BG().info.id;
+  let bgHooked=false;const hookBg=()=>{if(bgHooked||!BG())return;bgHooked=true;BG().on('change',()=>showT())};
   const showT=()=>{
+    hookBg();
+    if(gameMode()){const I=BG().info;$('mTt').textContent=I.title;$('mSt').textContent=I.sub;$('mPlay').innerHTML=ic(I.playing?'pause':'play');$('mCv').classList.remove('yt');$('mCv').classList.toggle('spin',I.playing);[...$('mList').children].forEach(d=>d.classList.remove('cur'));return}
     if(src==='yt'){const it=YTM.curItem;$('mTt').textContent=YTM.title||'YouTube';$('mSt').textContent='YouTube · '+YTM.lib.pls[YTM.lib.pl].name;$('mPlay').innerHTML=ic(YTM.playing?'pause':'play');$('mCv').classList.add('yt');$('mCv').classList.toggle('spin',!!YTM.playing);[...$('mList').children].forEach(d=>d.classList.remove('cur'));return}
     const t=T[Lofi.idx];$('mTt').textContent=t.name;$('mSt').textContent=t.sub+' · '+t.bpm+' BPM';$('mPlay').innerHTML=ic(playing?'pause':'play');$('mCv').classList.remove('yt');$('mCv').classList.toggle('spin',!!playing);[...$('mList').children].forEach((d,i)=>d.classList.toggle('cur',i===Lofi.idx))};
   const stopLofi=async()=>{if(Lofi.on){await Lofi.toggle();playing=false}};
@@ -144,9 +151,10 @@ import {Fx} from './ui/fx.js';
   const saveLofi=()=>save('vyLofi',{on:playing?1:0,idx:Lofi.idx});
   async function play(){if(src==='yt'){const on=await YTM.toggle();SFX.play(on?'musicPlay':'musicPause');showT();return}playing=await Lofi.toggle();SFX.play(playing?'musicPlay':'musicPause');saveLofi();showT()}
   ['mPlay','mNext','mPrev'].forEach(i=>$(i).dataset.nosfx='1');
-  $('mPlay').onclick=play;
-  $('mNext').onclick=()=>{if(src==='yt')YTM.next();else{Lofi.setTrack(Lofi.idx+1);saveLofi();showT()}};
-  $('mPrev').onclick=()=>{if(src==='yt')YTM.prev();else{Lofi.setTrack(Lofi.idx-1);saveLofi();showT()}};
+  $('mPlay').onclick=()=>{if(gameMode()){const on=BG().toggle();SFX.play(on?'musicPlay':'musicPause');showT();return}play()};
+  $('mNext').onclick=()=>{if(gameMode()){BG().skip(1);SFX.play('musicSkip');return}if(src==='yt')YTM.next();else{Lofi.setTrack(Lofi.idx+1);saveLofi();showT()}};
+  $('mPrev').onclick=()=>{if(gameMode()){BG().skip(-1);SFX.play('musicSkip');return}if(src==='yt')YTM.prev();else{Lofi.setTrack(Lofi.idx-1);saveLofi();showT()}};
+  setTimeout(showT,1500);setTimeout(showT,5000);   // nhạc nền bắt đầu sau cú bấm đầu tiên → vẽ lại
   $('mLs').onclick=()=>{const o=$('hMusic').classList.toggle('open');$('mLs').setAttribute('aria-expanded',String(o))};
   ytUi=mountYtUi(YTM,{onPick:async i=>{await useSrc('yt');await YTM.playAt(i)},onToggleOpen:o=>$('hMusic').classList.toggle('ytopen',o)});
   const yb=$('mYtB');yb.onclick=()=>{ytUi.open();if(ytUi.isOpen&&src!=='yt'&&YTM.lib.pls[YTM.lib.pl].items.length)useSrc('yt')};

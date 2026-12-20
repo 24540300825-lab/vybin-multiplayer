@@ -10,6 +10,7 @@ import {vurl} from './manifest.js';
 const KEY = 'vyBgm';
 const TRACKS = {walk: ['walk1', 'walk2', 'walk3', 'walk4'], ptb: ['photobooth']};
 const url = id => vurl('assets/bgm/' + id + '.m4a');
+export const BGM_TITLES = {walk1: 'Tuyết Đầu Mùa', walk2: 'Khu Vườn Lấp Lánh', walk3: 'Đèn Lồng Bên Hiên', walk4: 'Chiều Đông Ấm Áp', photobooth: 'Khoảnh Khắc Lung Linh'};
 
 export function createBgm({userMusic = () => false} = {}) {
   let cfg = {vol: 0.45, on: true};
@@ -17,12 +18,14 @@ export function createBgm({userMusic = () => false} = {}) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
   let scene = null, unlocked = false, duckK = 1, lastWalk = null, raf = 0;
   const decks = {};     // scene → {el, gain (0..1 mục tiêu), cur (đang), id}
-  const order = [];     // hàng đợi bài walk đã xáo
+  const order = [], hist = [];     // hàng đợi bài walk đã xáo · bài đã nghe (nút lùi)
+  const h = {}, emit = () => (h.change || []).forEach(f => { try { f(); } catch (e) {} });
 
   function el() { const a = new Audio(); a.preload = 'auto'; a.crossOrigin = 'anonymous'; a.volume = 0; return a; }
   function nextWalk() {
     if (!order.length) { const s = TRACKS.walk.slice().sort(() => Math.random() - 0.5); if (s[0] === lastWalk && s.length > 1) s.push(s.shift()); order.push(...s); }
-    return (lastWalk = order.shift());
+    if (lastWalk) hist.push(lastWalk); if (hist.length > 8) hist.shift();
+    lastWalk = order.shift(); setTimeout(emit, 0); return lastWalk;
   }
   function deck(name) {
     if (decks[name]) return decks[name];
@@ -57,6 +60,7 @@ export function createBgm({userMusic = () => false} = {}) {
       if (d.xf) { d[d.from].volume = Math.min(1, L * xa); act.volume = Math.min(1, L * xb); } else act.volume = Math.min(1, L);
       if (d.cur > 0 || want) busy = true;
       if (d.cur === 0 && !want && !act.paused) { act.pause(); if (d.xf) d[d.from].pause(); }
+      else if (want && !d.xf) { const lv = level(); if (lv === 0 && !act.paused) act.pause(); else if (lv > 0 && act.paused && unlocked && act.src) act.play().catch(() => {}); }   // tạm dừng (nút ⏸ / người chơi bật nhạc riêng) → dừng hẳn, bật lại nghe tiếp đúng chỗ
       if (name === 'walk') checkNext(d);
     }
     if (busy || userMusic() !== lastUM) { lastUM = userMusic(); raf = requestAnimationFrame(tick); }
@@ -65,8 +69,16 @@ export function createBgm({userMusic = () => false} = {}) {
   const kick = () => { if (!raf) { if (performance.now() - lastT > 300) lastT = performance.now() - 16; raf = requestAnimationFrame(tick); } };
   setInterval(kick, 500);   // theo dõi nhạc của người chơi bật/tắt + nối bài (rẻ: 2 lần/giây)
 
+  // đổi bài ngay (nút ⏭ / ⏮ trên trình nhạc): chuyển mượt 1.2 s
+  function skip(dir) {
+    if (scene !== 'walk') return; const d = deck('walk'); if (d.xf) return;
+    let id; if (dir < 0 && hist.length) { if (lastWalk) order.unshift(lastWalk); id = lastWalk = hist.pop(); setTimeout(emit, 0); } else id = nextWalk();
+    const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(id); d.id = id; y.currentTime = 0; y.volume = 0;
+    if (unlocked) y.play().catch(() => {});
+    d.xfDur = 1.2; d.xf = performance.now(); d.from = d.act; d.act = o; setTimeout(() => { d.xfDur = 2; }, 1400); kick();
+  }
   function setScene(s) {
-    s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s;
+    s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
     if (s) { const d = deck(s), x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; if (!d.xf && !o.paused) o.pause(); if (unlocked && x.paused) x.play().catch(() => {}); }
     kick();
   }
@@ -80,11 +92,14 @@ export function createBgm({userMusic = () => false} = {}) {
   document.addEventListener('visibilitychange', kick);
 
   return {
-    scene: setScene, unlock, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
+    scene: setScene, unlock, skip, h, on(ev, fn) { (h[ev] ||= []).push(fn); },
+    // trình nhạc HUD: đang phát gì (khi người chơi không bật nhạc riêng)
+    get info() { const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },
+    toggle() { cfg.on = !cfg.on; save(); kick(); emit(); return cfg.on; }, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
     get decks() { const o = {}; for (const n in decks) { const d = decks[n]; o[n] = {act: d.act, cur: +d.cur.toFixed(4), xf: !!d.xf, a: [(d.a.src || '').split('/').pop().split('?')[0], d.a.paused, +d.a.volume.toFixed(2)], b: [(d.b.src || '').split('/').pop().split('?')[0], d.b.paused, +d.b.volume.toFixed(2)]}; } return o; },
     get debug() { const d = scene && decks[scene], x = d && d[d.act]; return x ? {paused: x.paused, t: +x.currentTime.toFixed(1), vol: +x.volume.toFixed(3), ready: x.readyState} : null; },
     setVol(v) { cfg.vol = Math.max(0, Math.min(1, +v)); save(); kick(); },
-    setOn(v) { cfg.on = !!v; save(); kick(); },
+    setOn(v) { cfg.on = !!v; save(); kick(); emit(); },
     duck(k = 0.35, sec = 0) { duckK = k; kick(); if (sec) setTimeout(() => { duckK = 1; kick(); }, sec * 1000); },
     unduck() { duckK = 1; kick(); },
   };
