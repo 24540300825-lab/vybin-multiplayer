@@ -104,7 +104,7 @@ export function init(ctx){
   // chỉ bóng đèn / đèn neon / lửa mới được chói (bloom); màu sáng thường + màn hình thì không
   const isGlow=m=>!!(m&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05&&/Bulb|Lamp|lamp|Neon|Lantern|Candle|Fire|Star_Light|glow|Glow|Sconce|Festoon|WindowWarm/.test(m.name||'')&&!/Screen|screen|display/.test(m.name||''));
   // mùa đông: tuyết đọng trên mặt hướng lên của vật NGOÀI TRỜI (mái, sàn deck, lan can, đá, rào) — lọc theo tên vật liệu, không đụng mesh; trong nhà/kính/đèn/da nhân vật không phủ
-  const snowUp=m=>!!(m&&!m.transparent&&!isGlow(m)&&!m.userData.hana&&!m.userData.vyDec&&/XM_Deck_Board$|XM_Beam_Honey|XM_Beam_Dark|XM_Frame_Pine|XM_Stone_|Stylized Stone Tiles|M_Fence_|M_Trim_|Stylized Concrete|M_Stone_|^ROCK$|Rock|Rail|Ledge|Balcony|Pergola|Terrace|Planter/.test(m.name||'')&&!/Glass|Water|Screen|Floor|Rug|Interior|Inner/.test(m.name||''));
+  const snowUp=m=>!!(m&&!m.transparent&&!isGlow(m)&&(!m.userData.hana||/Rock/.test(m.name||''))&&!m.userData.vyDec&&/XM_Deck_Board$|XM_Beam_Honey|XM_Beam_Dark|XM_Frame_Pine|XM_Stone_|Stylized Stone Tiles|M_Fence_|M_Trim_|Stylized Concrete|M_Stone_|^ROCK$|Rock|Rail|Ledge|Balcony|Pergola|Terrace|Planter/.test(m.name||'')&&!/Glass|Water|Screen|Floor|Rug|Interior|Inner/.test(m.name||''));
   // dây đèn / bóng đèn trang trí: nhấp nháy lệch pha từng bóng (chỉ đổi cường độ phát sáng, 1 hash + 1 sin / pixel)
   const twinkle=m=>isGlow(m)&&/Festoon|Bulb|String|Fairy|Star_Light|FirLight/.test(m.name||'')&&!/Lamp_Shade|Lantern/.test(m.name||'');
   function toonMat(m){
@@ -223,7 +223,7 @@ ${HANA_COLOR}
           #elif defined(HANA_DEC)
           fk*=0.45+0.55*smoothstep(0.12,0.9,vMapUv.y);   // decal xa (cây / dải cỏ): mặt trên tán / ngọn cỏ nhiều tuyết hơn — khớp bản 3D
           #elif defined(HANA_GROUND)||defined(GROUNDX)
-          fk*=0.72;   // nền dưới chân cỏ = đúng tông khối cỏ (giữa gốc và ngọn)
+          fk*=0.45;   // nền dưới chân cỏ = đúng tông GỐC cỏ (chỗ hở giữa các khóm không loang trắng)
           #endif
           fk*=1.0-inH;col=mix(col,fS,clamp(fk,0.0,1.0));}
          #endif
@@ -233,6 +233,9 @@ ${HANA_COLOR}
           vec3 pr=vec3(vWP.x*0.8+vWP.z*0.6,vWP.y,vWP.z*0.8-vWP.x*0.6);   // xoay miền noise → không lộ lưới chấm
           float nz=vn3(pr*0.9)*0.64+vn3(pr*2.7+vec3(3.1))*0.36;
           float sk=up*smoothstep(0.42,0.66,nz)*(1.0-inH)*clamp(uSnowCov.a*1.2,0.0,0.92);
+          #ifdef HANA
+          sk=max(sk,smoothstep(0.35,0.75,wn.y)*(0.75+0.2*nz)*(1.0-inH)*clamp(uSnowCov.a*1.2,0.0,0.92));   // đá HANA (đá dẫn lối, đá vườn): mặt trên phủ gần kín như thảm cỏ quanh nó
+          #endif
           vec3 sc=uSnowCov.rgb*1.04*tone+uRimCol*uSunC*rim0(geometryNormal,geometryViewDir)*0.25;
           col=mix(col,sc,sk);}
          #endif
