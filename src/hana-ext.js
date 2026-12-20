@@ -43,7 +43,7 @@ function tplSize(set) {
 // hệ số scale kit → khớp cỡ mẫu cũ
 function fitScale(cls, tpl, kit) {
   const k = kit.lods[0].size, kw = Math.max(k.x, k.z), kh = k.y;
-  if (cls === 'tree') return tpl.h / kh;
+  if (cls === 'tree') return tpl.h / (kit.fitH || kh);
   if (cls === 'bush') return Math.cbrt((tpl.w * tpl.w * tpl.h) / (kw * kw * kh));
   if (cls === 'grass') return tpl.h * GRASS_K / kh;
   if (cls === 'flower') return (tpl.h < 0.3 ? 0.32 : tpl.h) / kh;       // thảm hoa dại thấp (bồ công anh) → bông HANA nhỏ

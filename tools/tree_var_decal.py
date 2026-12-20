@@ -21,33 +21,40 @@ def h3(x, y, z, s):
     h = imul(h ^ (h >> 13), 1274126177); h ^= h >> 16
     return (h & M32) / 4294967295
 def clumps(q):
-    s = int(q['seed']); n = int(q['n']); C = [(0, -0.02, 0, 0.9)]; a0 = h3(1, 2, 3, s) * 6.283
+    s = int(q['seed']); n = int(q['n']); C = [(0, -0.02, 0, 0.9 - 0.12 * q['gap'])]; a0 = h3(1, 2, 3, s) * 6.283
     for i in range(n):
         a = a0 + i / n * 6.283 + (h3(i, 7, 1, s) - 0.5) * 1.1
-        el = 0.12 + h3(i, 3, 9, s) * 0.6
-        d = 0.42 + h3(i, 5, 2, s) * 0.14; ce = math.cos(math.asin(min(0.95, el)))
+        el = 0.05 + h3(i, 3, 9, s) * 0.62
+        d = (0.42 + h3(i, 5, 2, s) * 0.14) * q['sp']; ce = math.cos(math.asin(min(0.95, el)))
         C.append((math.cos(a) * ce * d, el * d * 0.95, math.sin(a) * ce * d, 0.5 + h3(i, 9, 4, s) * 0.12))
     C.append(((h3(5, 5, 5, s) - 0.5) * 0.2, 0.25, (h3(6, 6, 6, s) - 0.5) * 0.2, 0.7))
     return C
-def shellR(nx, ny, nz, C):   # vectorised
+def shellR(nx, ny, nz, C):
     acc = np.zeros_like(nx); K = 14
     for (cx, cy, cz, r) in C:
         b = nx * cx + ny * cy + nz * cz; disc = b * b - (cx * cx + cy * cy + cz * cz - r * r)
-        ok = disc > 0; acc += np.where(ok, np.exp(K * (b + np.sqrt(np.maximum(disc, 0)))), 0)
+        ok = disc > 0; acc += np.where(ok, np.exp(np.minimum(K * (b + np.sqrt(np.maximum(disc, 0))), 60)), 0)
     return np.where(acc > 0, np.log(np.maximum(acc, 1e-30)) / K, 0.7)
-def radialF(nx, ny, nz, C):
-    f = np.clip(shellR(nx, ny, nz, C) / 0.97, 0.85, 1.22)
-    k = np.clip((0.2 - ny) / 0.55, 0, 1); k = k * k * (3 - 2 * k)
+def ss(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+def radialF(nx, ny, nz, C, q):
+    f = np.clip(shellR(nx, ny, nz, C) / 0.97, 0.8, 1.22 + 0.1 * q['gap'])
+    k = ss((0.2 - ny) / 0.55)
     return f + (1 - f) * k
-def deform(x, y, z, fr, q, C):
+def deform(x0, y0_, z0, fr, q, C):
     c = [(a + b) / 2 for a, b in zip(fr['mn'], fr['mx'])]; r = [(b - a) / 2 for a, b in zip(fr['mn'], fr['mx'])]
-    y0 = fr['mn'][1] + r[1] * 0.25; y1 = c[1]
-    w = np.clip((y - y0) / (y1 - y0), 0, 1); w = w * w * (3 - 2 * w)
-    dx, dy, dz = (x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]; L = np.maximum(np.sqrt(dx * dx + dy * dy + dz * dz), 1e-6)
-    f = radialF(dx / L, dy / L, dz / L, C); g = 1 + (f - 1) * w * np.minimum(1, L * 1.2)
-    x = c[0] + (x - c[0]) * g; y = c[1] + (y - c[1]) * g; z = c[2] + (z - c[2]) * g
-    lean = np.power(np.maximum(0, y / fr['H']), 1.8) * fr['H']
-    return x * q['sx'] + q['lx'] * lean, y * q['sy']
+    H = fr['H']; Y0 = fr['mn'][1]; R = q['raise'] * H
+    yb = Y0 + r[1] * 0.25; y1 = c[1]
+    w = ss((y0_ - yb) / (y1 - yb))
+    dx, dy, dz = (x0 - c[0]) / r[0], (y0_ - c[1]) / r[1], (z0 - c[2]) / r[2]; L = np.maximum(np.sqrt(dx * dx + dy * dy + dz * dz), 1e-6)
+    f = radialF(dx / L, dy / L, dz / L, C, q); g = 1 + (f - 1) * w * np.minimum(1, L * 1.2)
+    x = c[0] + (x0 - c[0]) * g; y = c[1] + (y0_ - c[1]) * g; z = c[2] + (z0 - c[2]) * g
+    dr = max(0, q['cw'] - 0.95) * 1.5; hd = np.minimum(1.2, np.sqrt(dx * dx + dz * dz))
+    y = y - dr * r[1] * hd * hd * ss((0.7 - dy) / 0.9) * w
+    wc = ss((y0_ - (Y0 - 0.35 * r[1])) / (0.6 * r[1])); fh = np.maximum(0, 1 - y0_ / (0.11 * H)); hs = wc * q['cw'] + (1 - wc) * q['tw'] * (1 + q['fl'] * fh ** 3)
+    x = x * hs
+    y = np.where(y >= Y0, Y0 + R + (y - Y0) * q['ch'], y * (Y0 + R) / Y0)
+    lean = np.power(np.maximum(0, y / H), 1.8) * H
+    return x + q['lx'] * lean, y
 meta = json.load(open(os.path.join(DEC, 'h_meta.json')))
 for base, vs in VARS.items():
     im = np.asarray(Image.open(os.path.join(DEC, 'h_' + base + '.png')).convert('RGBA')).astype(np.float32)
@@ -58,12 +65,12 @@ for base, vs in VARS.items():
     for vi, q in enumerate(vs):
         C = clumps(q)
         # canvas ra: rộng/cao thêm 40% (cùng px/m)
-        W2, H2 = int(Ww * 1.4) // 2 * 2, int(Hh * 1.3)
+        W2, H2 = int(Ww * 2.0) // 2 * 2, int(Hh * 1.5)
         uu, vv = np.meshgrid(np.arange(W2), np.arange(H2))
         X = cx + (uu + 0.5 - W2 / 2) / ppm; Y = (H2 - (vv + 0.5)) / ppm - M['base'] * M['h']
         # nghịch đảo lặp: tìm p sao cho deform(p) = (X,Y)
         px, py = X.copy(), Y.copy()
-        for _ in range(10):
+        for _ in range(16):
             fx, fy = deform(px, py, np.full_like(px, zc), fr, q, C)
             px -= (fx - X) * 0.8; py -= (fy - Y) * 0.8
         su = (px - cx) * ppm + Ww / 2 - 0.5; sv = Hh - ((py + M['base'] * M['h']) * ppm) - 0.5
