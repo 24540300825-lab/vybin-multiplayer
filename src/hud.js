@@ -11,6 +11,7 @@ import {Notify} from './ui/notify.js';
 import {mountShortcuts} from './ui/shortcuts.js';
 import {mountKeyHints} from './ui/keyhints.js';
 import {Fx} from './ui/fx.js';
+import {mountLuminaSettings} from './ui/lumina-settings.js';
 // ===== HUD / UI mới (kiểu game) =====
 (function buildHUD(){
   const $=id=>document.getElementById(id),V=()=>window.VY;
@@ -19,6 +20,7 @@ import {Fx} from './ui/fx.js';
   const WI={clear:'☀️',cloudy:'🌤️',overcast:'☁️',drizzle:'🌦️','light rain':'🌦️',rain:'🌧️','heavy rain':'🌧️',storm:'⛈️',snow:'🌨️',blizzard:'❄️',fog:'🌫️',windy:'🍃'};
   const WSVG={clear:'w_clear',cloudy:'w_cloudy',overcast:'w_overcast',drizzle:'w_drizzle','light rain':'w_drizzle',rain:'w_rain','heavy rain':'w_heavy',storm:'w_storm',snow:'w_snow',blizzard:'w_blizzard',fog:'w_fog',windy:'w_wind'};
   paintIcons(document);
+  mountLuminaSettings();
   const WV={clear:'Trời quang',cloudy:'Ít mây',overcast:'Nhiều mây',drizzle:'Mưa phùn','light rain':'Mưa nhẹ',rain:'Mưa','heavy rain':'Mưa lớn',storm:'Giông bão',snow:'Tuyết',blizzard:'Bão tuyết',fog:'Sương mù',windy:'Gió lớn'};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   // --- settings DOM: chuyển panel cũ vào "Nâng cao" + điều khiển cũ vào "Điều khiển"
@@ -40,7 +42,7 @@ import {Fx} from './ui/fx.js';
    const HL=houseLevel(),NEED={game:2,workshop:2,memory:2,greenhouse:2,karaoke:3,spa:3,library:3,cinema:3,master:4,pets:4,cafe:4,bowling:4,xmasin:2,xmasdeck:2};
    // mùa lễ: map theo mùa chỉ hiện khi mùa bật (và đúng cấp nhà); map bị thay (Vườn kính → Nhà Giáng sinh) ẩn khỏi danh sách
    const vis=k=>{const M=MAP_LIST[k];if(!M)return true;if(M.season&&activeSeason()!==M.season)return false;if(M.maxHouse&&HL>M.maxHouse)return false;return !mapReplacedBy(k)};
-   $('mpList').innerHTML=Object.keys(MI).filter(vis).map(k=>{const lk=(NEED[k]||1)>HL;return `<div class="mapc${k===MAPID?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' style="opacity:.5"':''}><span class="ic">${ic(MI[k][0])}</span><div><b>${MI[k][1]}${k===MAPID?' · đang ở':''}${lk?' · 🔒 cần nhà L'+NEED[k]:''}</b><small>${MI[k][2]}</small></div></div>`}).join('');
+   $('mpList').innerHTML=Object.keys(MI).filter(vis).map(k=>{const lk=(NEED[k]||1)>HL;return `<button type="button" class="mapc${k===MAPID?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' style="opacity:.5"':''}><span class="ic">${ic(MI[k][0])}</span><div><b>${MI[k][1]}${k===MAPID?' · đang ở':''}${lk?' · 🔒 cần nhà L'+NEED[k]:''}</b><small>${MI[k][2]}</small></div></button>`}).join('');
    $('iMap').onclick=()=>$('hMap').classList.add('on');$('mX').onclick=()=>$('hMap').classList.remove('on');$('hMap').onclick=e=>{if(e.target.id==='hMap')$('hMap').classList.remove('on')};
    $('mpList').onclick=e=>{const c=e.target.closest('.mapc');if(!c||c.classList.contains('cur'))return;const m=c.dataset.m;$('hMap').classList.remove('on');window.__switchMap&&window.__switchMap(m)}
    $('mpList').onmouseover=e=>{const c=e.target.closest('.mapc');if(c&&window.__prefetchMap)window.__prefetchMap(c.dataset.m)}}
@@ -48,7 +50,7 @@ import {Fx} from './ui/fx.js';
   // --- preset đồ họa
   const GFX={'Tiết kiệm':{quality:'low',post:false,rays:0,motes:0,bloom:0,garden:true,ao:0},'Cân bằng':{quality:'medium',post:true,rays:0.6,motes:0.5,bloom:0.15,ao:0.6},'Đẹp':{quality:'high',post:true,rays:1,motes:1,bloom:0.22,ao:0.75},'Điện ảnh':{quality:'ultra',post:true,rays:1.7,motes:1.6,bloom:0.4,vig:0.3,ao:0.85},'Tự động':{quality:'auto',post:true,rays:1,motes:1,bloom:0.22,ao:0.7}};
   const gfxCur=load('vyGfx','Tự động');
-  function chips(el,items,cur,fn){el.innerHTML='';items.forEach(([k,l])=>{const c=document.createElement('div');c.className='chip'+(k===cur?' on':'');c.textContent=l;c.onclick=()=>{[...el.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(k)};el.appendChild(c)})}
+  function chips(el,items,cur,fn){el.innerHTML='';items.forEach(([k,l])=>{const c=document.createElement('button');c.type='button';c.className='chip'+(k===cur?' on':'');c.textContent=l;c.onclick=()=>{[...el.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(k)};el.appendChild(c)})}
   function syncOld(){try{window.__tpSync&&window.__tpSync()}catch(e){}}
   const AOV=[['0','Tắt'],['0.4','Nhẹ'],['0.7','Vừa'],['1','Mạnh']];
   function aoChips(){const cur=AOV.reduce((b,x)=>Math.abs(+x[0]-(window.TPX.ao==null?0.7:window.TPX.ao))<Math.abs(+b[0]-(window.TPX.ao==null?0.7:window.TPX.ao))?x:b,AOV[0])[0];chips($('sAO'),AOV,cur,k=>{window.TPX.ao=+k;syncOld();window.__applyToon()})}
@@ -56,7 +58,7 @@ import {Fx} from './ui/fx.js';
   chips($('sGfx'),Object.keys(GFX).map(k=>[k,k]),gfxCur,setGfx);aoChips();
   {const FXH={lite:'Nhẹ: mọi thứ đổi tức thì, tắt làm mờ nền kính và animation — hợp máy yếu / muốn phản hồi nhanh nhất.',high:'Đồ họa cao (Smart Animate): chữ, biểu tượng, avatar, thẻ và panel chuyển trạng thái có chuyển động mượt (chỉ dùng hiệu ứng nhẹ cho GPU).'};
    const showFx=()=>{$('sFxH').textContent=FXH[Fx.mode]};
-   chips($('sFx'),[['lite','⚡ Nhẹ (tức thì)'],['high','✨ Đồ họa cao (Smart Animate)']],Fx.mode,k=>{Fx.set(k);showFx()});showFx()}
+   chips($('sFx'),[['lite','Nhẹ (tức thì)'],['high','Đồ họa cao (Smart Animate)']],Fx.mode,k=>{Fx.set(k);showFx()});showFx()}
   if(gfxCur!==load('vyGfxApplied',null)){}
   setGfx(gfxCur);
   chips($('sWea'),Object.keys(WI).map(k=>[k,WI[k]+' '+WV[k]]),window.TPX.weather,k=>{window.TPX.weather=k;syncOld();window.__applyToon();window.__envChanged&&window.__envChanged()});
@@ -200,3 +202,4 @@ import('./ui/float.js').then(({float})=>{
     addEventListener('keydown',e=>{if(e.code==='Escape'&&!pop.hidden)open(false)});addEventListener('resize',()=>{if(!pop.hidden)place()});
     addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const T=e.target;if(T&&(/INPUT|TEXTAREA|SELECT/.test(T.tagName)||T.isContentEditable))return;if(document.querySelector('.modal.on,#mpGate.on,#cine.on'))return;tog()});
   },300)})();
+

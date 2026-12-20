@@ -119,13 +119,15 @@ export default {
     function showPanel() {
       clearUI(); shotAbort = true;
       const P = el('div', 'glass panel fade');
-      P.innerHTML = `<button class="x" title="Rời booth">✕</button><h1 class="serif">VIBE LAB · PHOTOBOOTH</h1><div class="sub">STUDIO</div>
-        <div class="lbl">Chế độ</div><div class="seg" data-g="mode"><button data-v="concept">Concept BG</button><button data-v="photobooth">Photobooth</button></div>
+      P.innerHTML = `<button class="x" title="Rời booth" aria-label="Rời booth">✕</button>
+        <header class="pb-start-heading"><h1 class="serif">Photobooth</h1><p>Chọn người chụp và bối cảnh.</p></header>
+        <div class="pb-start-grid">
+          <section><div class="lbl">Người chụp</div><div class="seg" data-g="who"><button data-v="solo">Một mình</button><button data-v="couple">Cặp đôi</button></div>
+            <div class="peer"><i class="dot"></i><span class="pst"></span></div></section>
+          <section><div class="lbl">Bối cảnh chụp</div><div class="seg" data-g="mode"><button data-v="concept">Concept BG</button><button data-v="photobooth">Photobooth</button></div></section>
+        </div>
         <div class="opt"></div>
-        <div class="lbl">Người chụp</div>
-        <div class="row"><div class="seg" data-g="who" style="min-width:260px"><button data-v="solo">Một mình</button><button data-v="couple">Cặp đôi</button></div>
-          <div class="peer"><i class="dot"></i><span class="pst"></span></div></div>
-        <div class="foot"><span style="font-size:12px;opacity:.6">Mỗi lượt: 1 ${'bối cảnh'} · ${SHOTS} kiểu · đếm ngược ${COUNT}s</span><button class="btn pri go">Bắt đầu</button></div>`;
+        <div class="foot"><span class="pb-session-info">${SHOTS} kiểu ảnh · đếm ngược ${COUNT}s</span><button class="btn pri go">Bắt đầu</button></div>`;
       ui.appendChild(P);
       const opt = P.querySelector('.opt'), go = P.querySelector('.go');
       const segs = () => P.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', cfg[s.dataset.g] === b.dataset.v)));
@@ -134,7 +136,7 @@ export default {
         if (built === cfg.mode) { opt.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.m === cfg.map)); return; }
         built = cfg.mode;
         if (cfg.mode === 'concept') {
-          opt.innerHTML = '<div class="lbl">Bối cảnh</div><div class="cards">' + MAPS.map(m => `<div class="card" data-m="${m.id}"><video muted loop playsinline preload="metadata" src="${A('video/' + m.id + '_idle.mp4')}#t=0.4"></video><span>${m.name}</span></div>`).join('') + '</div>';
+          opt.innerHTML = '<div class="lbl">Bối cảnh</div><div class="cards">' + MAPS.map(m => `<button type="button" class="card" data-m="${m.id}"><video muted loop playsinline preload="metadata" src="${A('video/' + m.id + '_idle.mp4')}#t=0.4"></video><span>${m.name}</span></button>`).join('') + '</div>';
           opt.querySelectorAll('.card').forEach(c => { c.classList.toggle('on', c.dataset.m === cfg.map); const v = c.querySelector('video');
             c.onmouseenter = () => { v.play().catch(() => {}); }; c.onmouseleave = () => v.pause();
             c.onclick = () => { cfg.map = c.dataset.m; ctx.store.set('map', cfg.map); drawOpt(); }; });
@@ -618,3 +620,4 @@ export default {
     window.__vyPhotobooth = {open: openBooth, close: closeBooth};
   },
 };
+

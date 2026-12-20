@@ -260,7 +260,7 @@ export default {
     const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
     const ui = document.createElement('div'); ui.id = 'xr'; ui.innerHTML = '<div class="fade"></div><div class="msg"></div>' +
       '<div class="top" style="display:none"><span class="tt">🦌 Cưỡi tuần lộc</span><button data-x>Thoát</button></div>' +
-      '<div class="qte"><div class="lab"></div><div class="ring">SPACE</div><div class="who"></div></div><div class="pop"></div>';
+      '<div class="qte"><div class="lab"></div><button type="button" class="ring" aria-label="Bấm phím Space để thực hiện"><span>SPACE</span></button><div class="who"></div></div><div class="pop"></div>';
     document.body.appendChild(ui);
     const $ = s => ui.querySelector(s);
     const fade = (on) => new Promise(r => { $('.fade').style.opacity = on ? 1 : 0; setTimeout(r, 380); });
@@ -278,7 +278,7 @@ export default {
     function qteUI() {
       const q = qOpen ? QTE[qOpen] : null, el = $('.qte');
       if (!q || !R) { el.style.display = 'none'; return; }
-      el.style.display = 'flex'; $('.lab').textContent = q[R.role];
+      el.style.display = 'flex'; $('.lab').textContent = q[R.role]; const done = R.taps[R.role][qOpen] === true; $('.ring').classList.toggle('done', done); $('.ring span').textContent = done ? '✓' : 'SPACE'; $('.ring').setAttribute('aria-label',done ? 'Đã thực hiện' : q[R.role] + ' — Space');
       const w = ['A', 'B'].map(r => { const v = R.taps[r][qOpen]; const nm = r === R.role ? 'Bạn' : (R.duo ? NAME[them] : 'Trợ lý'); return '<span class="' + (v === true ? 'ok' : v === false ? 'no' : '') + '">' + r + ' · ' + nm + (v === true ? ' ✓' : v === false ? ' ✗' : '') + '</span>'; });
       $('.who').innerHTML = w.join('');
     }
@@ -287,6 +287,7 @@ export default {
       R.taps[R.role][qOpen] = true; if (R.duo) ctx.send('tap', {sid: R.sid, ev: qOpen, r: R.role, ok: true}); qteUI();
     }
     $('.ring').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+    $('.ring').addEventListener('click', tap);
     const onKey = e => { if (!R) return; if (e.code === 'Space' && qOpen) { e.preventDefault(); e.stopPropagation(); tap(); } else if (e.code === 'Escape') { e.stopPropagation(); quit(true); } };
     addEventListener('keydown', onKey, true);
     $('[data-x]').onclick = () => quit(true);
@@ -354,6 +355,7 @@ export default {
       for (const k in QTE) {
         const q0 = QTE[k].t(); const open = t > q0 && t < q0 + QTE_WIN;
         if (open && qOpen !== k) { qOpen = k; qteUI(); }
+        if (open && qOpen === k) $('.ring').style.setProperty('--qte-time', (Math.max(0, 1 - (t - q0)/QTE_WIN)*360) + 'deg');
         if (!open && qOpen === k) { qOpen = null; ['A', 'B'].forEach(r => { if (R.taps[r][k] == null) R.taps[r][k] = (!R.duo && r !== R.role) ? true : false; }); qteUI(); }
       }
       if (!R.duo && qOpen && R.taps.B[qOpen] == null && t > QTE[qOpen].t() + 0.35) { R.taps.B[qOpen] = true; qteUI(); }   // B tự chạy
@@ -483,3 +485,4 @@ export default {
     window.__xmasRide = {start: () => start('A', false, 'solo', 2.4), get R() { return R; }, rig, tree, RIDE_T, FIN, setT: t => { if (R) R.t = t; }};
   },
 };
+

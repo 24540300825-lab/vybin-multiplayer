@@ -88,8 +88,59 @@ export const ICONS = {
   folder: '<svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3.2l1.6 1.7H13A1.5 1.5 0 0 1 14.5 5.7V12A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12z"/></svg>',
   globe: '<svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M8 1.7c2 2.2 2 10.4 0 12.6M8 1.7c-2 2.2-2 10.4 0 12.6"/></svg>',
 };
+
+// LUMINA navigation/UI outline family — 24px, one stroke, round cap/join.
+// Existing specialized/weather pictograms remain fallback for gameplay information.
+const lineIcon = body => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';
+const lumina = {
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+ chat:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 14h5"/>',
+ mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/>',
+ micOff:'<path d="m3 3 18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v4M5 11v1a7 7 0 0 0 12 5M12 19v3M9 22h6"/>',
+ video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-4v12l-6-4"/>',
+ videoOff:'<path d="m3 3 18 18M5 6h9a2 2 0 0 1 2 2v3l6-5v12l-3-2M2 9v7a2 2 0 0 0 2 2h10"/>',
+ camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
+ pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',
+ gear:'<path d="m10 3-.6 2.2-2 .9-2-1.2-2 3.5 1.8 1.7v2l-1.8 1.7 2 3.5 2-1.2 2 .9L10 20h4l.6-2.9 2-.9 2 1.2 2-3.5-1.8-1.7v-2l1.8-1.7-2-3.5-2 1.2-2-.9L14 3Z"/><circle cx="12" cy="11.5" r="3"/>',
+ tasks:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 13 2 2 4-4"/>',
+ bag:'<path d="M5 7h14l2 14H3L5 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+ flag:'<path d="M5 21V3m0 2c6-5 8 5 15 0v10c-7 5-9-5-15 0"/>',
+ chart:'<path d="M3 3v18h18M7 16l4-5 4 2 5-7"/>',
+ person:'<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+ personPlus:'<circle cx="9" cy="8" r="3"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>',
+ home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/>',
+ building:'<path d="M4 21V6h10v15M14 11h6v10M2 21h20M8 10h2M8 14h2M8 18h2M17 15h1M17 18h1"/>',
+ bulb:'<path d="M8 16a6 6 0 1 1 8 0l-1 2H9l-1-2ZM9 21h6"/>',
+ vol:'<path d="M3 9h4l5-4v14l-5-4H3ZM16 9a4 4 0 0 1 0 6M19 5a9 9 0 0 1 0 14"/>',
+ stars:'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/>',
+ phone:'<path d="m6 3 4 5-3 3a14 14 0 0 0 6 6l3-3 5 4c-1 4-4 4-7 3A20 20 0 0 1 3 10C2 7 2 4 6 3Z"/>',
+ phoneEnd:'<path d="M3 15v-3a17 17 0 0 1 18 0v3l-5 1-1-3H9l-1 3Z"/>',
+ screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8"/>',
+ film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+ heart:'<path d="M20.8 4.7a5.5 5.5 0 0 0-8.8 2 5.5 5.5 0 0 0-8.8-2C-1 9 5 16 12 21c7-5 13-12 8.8-16.3Z"/>',
+ bolt:'<path d="m13 2-9 12h7l-1 8 10-12h-7Z"/>',
+ x:'<path d="m6 6 12 12M18 6 6 18"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ up:'<path d="m6 15 6-6 6 6"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+ list:'<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>',
+ dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ grip:'<circle cx="8" cy="6" r="1"/><circle cx="16" cy="6" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/><circle cx="8" cy="18" r="1"/><circle cx="16" cy="18" r="1"/>',
+ play:'<path d="m8 5 12 7-12 7Z"/>',
+ pause:'<path d="M9 5v14M15 5v14"/>',
+ prev:'<path d="M6 5v14m13-14L8 12l11 7Z"/>',
+ next:'<path d="M18 5v14M5 5l11 7-11 7Z"/>',
+ w_clear:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ w_night:'<path d="M20.8 14.7A9 9 0 0 1 9.3 3.2 9 9 0 1 0 20.8 14.7Z"/>'
+};
+Object.entries(lumina).forEach(([key,body]) => { ICONS[key] = lineIcon(body); });
 export const ic = n => ICONS[n] || '';
 // Điền icon cho mọi phần tử có data-ic="tên" trong root.
 export function paintIcons(root = document) {
   root.querySelectorAll('[data-ic]').forEach(e => { if (!e.dataset.icOk) { e.innerHTML = ic(e.dataset.ic); e.dataset.icOk = '1'; } });
 }
+
