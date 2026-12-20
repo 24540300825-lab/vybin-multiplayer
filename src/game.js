@@ -135,7 +135,10 @@ export function init(ctx){
         if(F2||GB){sh.uniforms.uCenter={value:m.userData.center||new THREE.Vector3(0,0.65,0)};sh.uniforms.uHInv={value:m.userData.hInv||0.66};sh.uniforms.uWindDir=FU.uWindDir;sh.uniforms.uHybrid=FU.uHybrid;sh.uniforms.uBaseShade=FU.uBaseShade;sh.uniforms.uFolEmi=FU.uFolEmi;sh.uniforms.uGMap=FU.uGMap;sh.uniforms.uGK=FU.uGK;sh.uniforms.uGTint=FU.uGTint;sh.uniforms.uPl=FU.uPl;sh.uniforms.uFolTint=FU.uFolTint;sh.uniforms.uFolVar=FU.uFolVar;sh.uniforms.uGrTint=FU.uGrTint;sh.uniforms.uGrVar=FU.uGrVar;sh.uniforms.uOcc=FU.uOcc;sh.uniforms.uOccPl=FU.uOccPl}
         if(m.userData.tsway&&!(F2||GB))sh.uniforms.uWindDir=FU.uWindDir;if((m.userData.occW||m.userData.occF)&&!(F2||GB)){sh.uniforms.uOcc=FU.uOcc;sh.uniforms.uOccPl=FU.uOccPl}   // (trước đây gán nhầm trong nhánh cây → tường không khoét được)
         sh.vertexShader=(SW?'#define SWAYX\n':'')+(HN&&HN.card?'#define HANA_CARD\n':'')+'varying vec3 vWP;uniform float uWindT,uWindA;\n'+(m.userData.tsway&&!(F2||GB)?'#define HANA_TSWAY\nuniform vec2 uWindDir;\n'+HANA_SWAY_FN+'\n':'')+(HN?((F2||GB)?HANA_VERT_PARS:(HN.dattr?'#define HANA_DATTR\n':'')+HANA_SOLID_VERT_PARS):'')+(HN?(GB?'#define HANA_PMASK\nuniform sampler2D uPMask;uniform vec4 uPMB;\n':'')+VS0.replace('#include <uv_vertex>','#include <uv_vertex>\n'+((F2||GB)?HANA_VERT:HANA_SOLID_VERT)).replace('vRoot = rootW.xz;',HANA_PMASK+'vRoot = rootW.xz;'):VS0);
-        sh.uniforms.uGTint=FU.uGTint;sh.uniforms.uSnowCov=FU.uSnowCov;sh.uniforms.uDesat={value:m.userData.desat==null?1:m.userData.desat};sh.fragmentShader='uniform float uDesat;uniform vec3 uGTint;uniform vec4 uSnowCov;\n'+(HN?'#define HANA\n'+((F2||GB)?'#define HANA_FOL\n':'')+(GB?'#define HANA_GRASS\n':'')+(HN.sil?'#define HANA_SIL\n':'')+(HN.dmap?'#define HANA_DMAP\n':'')+(HN.kind==='decal'?'#define HANA_DEC\n':'')+(HN.ground?'#define HANA_GROUND\n':'')+(HN.card?'#define HANA_CARD\n':''):'')+(isGlow(m)?'#define VY_GLOW\n':'')+(twinkle(m)?'#define VY_TWINKLE\n':'')+(snowUp(m)?'#define VY_SNOWUP\n':'')+(/^M_Glass/.test(m.name||'')?'#define VY_WINLIT\n':'')+(FOL?'#define FOLIAGE\n':'')+(F2?'#define FOL2\n':'')+(m.userData.bush?'#define BUSHF\n':'')+(GB?'#define GRASSB\n':'')+(GRD?'#define GROUNDX\n':'')+((F2||GB)?FRAG_PARS:((m.userData.occW||m.userData.occF)?'uniform vec4 uOcc;uniform vec3 uOccPl;\n':''))+(aoOn(m)?'#define VY_AO\nuniform sampler2D uAOT;uniform vec3 uAOB,uAOS,uAOC;uniform vec4 uAOG;uniform vec2 uAOA;uniform float uAOK;\nfloat aoFetch(vec3 q){float fy=clamp(q.y*uAOG.w-0.5,0.0,uAOG.w-1.0);float i0=floor(fy),a=fy-i0,i1=min(i0+1.0,uAOG.w-1.0);vec2 t=vec2(clamp(q.x*uAOG.x,0.5,uAOG.x-0.5),clamp(q.z*uAOG.y,0.5,uAOG.y-0.5));vec2 o0=vec2(mod(i0,uAOG.z),floor(i0/uAOG.z))*uAOG.xy,o1=vec2(mod(i1,uAOG.z),floor(i1/uAOG.z))*uAOG.xy;return mix(texture2D(uAOT,(o0+t)/uAOA).r,texture2D(uAOT,(o1+t)/uAOA).r,a);}\n':'')+'uniform float uInHK,uGlowK;uniform vec3 uSh,uMid,uHi,uGCol,uRimCol,uSunC,uAmbS,uAmbG,uLampC;uniform vec4 uLP[10];uniform float uLN,uLK,uLOff;uniform vec3 uLeafA,uLeafB,uGrassA,uGrassB;uniform float uDS,uDM,uHiS,uGS,uGM,uGStr,uRim,uRimPow,uLeafMix,uWindT,uWet,uCloudSh;varying vec3 vWP;\n'+NOISE_GLSL+'\nfloat rim0(vec3 n,vec3 v){float r=1.0-clamp(dot(n,v),0.0,1.0);return r*r*r;}\n'+(HN?HANA_FRAG_PARS:'')+sh.fragmentShader.replace('#include <normal_fragment_begin>',(F2||GB)?'#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=(gl_FrontFacing?1.0:-1.0);\n#endif\n'+(m.userData.occ?OCC_GLSL:''):'#include <normal_fragment_begin>'+(m.userData.occW?OCCW_GLSL:(m.userData.occF?OCCF_GLSL:''))).replace('#include <opaque_fragment>',`
+        sh.uniforms.uGTint=FU.uGTint;sh.uniforms.uSnowCov=FU.uSnowCov;sh.uniforms.uDesat={value:m.userData.desat==null?1:m.userData.desat};sh.fragmentShader='uniform float uDesat;uniform vec3 uGTint;uniform vec4 uSnowCov;\n'+(HN?'#define HANA\n'+((F2||GB)?'#define HANA_FOL\n':'')+(GB?'#define HANA_GRASS\n':'')+(HN.sil?'#define HANA_SIL\n':'')+(HN.dmap?'#define HANA_DMAP\n':'')+(HN.kind==='decal'?'#define HANA_DEC\n':'')+(HN.ground?'#define HANA_GROUND\n':'')+(HN.card?'#define HANA_CARD\n':''):'')+(isGlow(m)?'#define VY_GLOW\n':'')+(twinkle(m)?'#define VY_TWINKLE\n':'')+(snowUp(m)?'#define VY_SNOWUP\n':'')+(/^M_Glass/.test(m.name||'')?'#define VY_WINLIT\n':'')+(FOL?'#define FOLIAGE\n':'')+(F2?'#define FOL2\n':'')+(m.userData.bush?'#define BUSHF\n':'')+(GB?'#define GRASSB\n':'')+(GRD?'#define GROUNDX\n':'')+((F2||GB)?FRAG_PARS:((m.userData.occW||m.userData.occF)?'uniform vec4 uOcc;uniform vec3 uOccPl;\n':''))+(aoOn(m)?'#define VY_AO\nuniform sampler2D uAOT;uniform vec3 uAOB,uAOS,uAOC;uniform vec4 uAOG;uniform vec2 uAOA;uniform float uAOK;\nfloat aoFetch(vec3 q){float fy=clamp(q.y*uAOG.w-0.5,0.0,uAOG.w-1.0);float i0=floor(fy),a=fy-i0,i1=min(i0+1.0,uAOG.w-1.0);vec2 t=vec2(clamp(q.x*uAOG.x,0.5,uAOG.x-0.5),clamp(q.z*uAOG.y,0.5,uAOG.y-0.5));vec2 o0=vec2(mod(i0,uAOG.z),floor(i0/uAOG.z))*uAOG.xy,o1=vec2(mod(i1,uAOG.z),floor(i1/uAOG.z))*uAOG.xy;return mix(texture2D(uAOT,(o0+t)/uAOA).r,texture2D(uAOT,(o1+t)/uAOA).r,a);}\n':'')+'uniform float uInHK,uGlowK;uniform vec3 uGrClip;uniform vec3 uSh,uMid,uHi,uGCol,uRimCol,uSunC,uAmbS,uAmbG,uLampC;uniform vec4 uLP[10];uniform float uLN,uLK,uLOff;uniform vec3 uLeafA,uLeafB,uGrassA,uGrassB;uniform float uDS,uDM,uHiS,uGS,uGM,uGStr,uRim,uRimPow,uLeafMix,uWindT,uWet,uCloudSh;varying vec3 vWP;\n'+NOISE_GLSL+'\nfloat rim0(vec3 n,vec3 v){float r=1.0-clamp(dot(n,v),0.0,1.0);return r*r*r;}\n'+(HN?HANA_FRAG_PARS:'')+sh.fragmentShader.replace('#include <normal_fragment_begin>',(F2||GB)?'#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=(gl_FrontFacing?1.0:-1.0);\n#endif\n'+(m.userData.occ?OCC_GLSL:''):'#include <normal_fragment_begin>'+(m.userData.occW?OCCW_GLSL:(m.userData.occF?OCCF_GLSL:''))).replace('#include <opaque_fragment>',`
+        #if defined(HANA_GROUND)||defined(GROUNDX)
+        if(uGrClip.z>0.0&&distance(vWP.xz,uGrClip.xy)>uGrClip.z)discard;   // phố thung lũng (xmas-city.js): mặt đất vườn dừng ở bờ dốc
+        #endif
         {float I=1.0,Ih=1.0,vis=1.0,Ig=0.0;
          #ifdef FOLIAGE
          {float lm=dot(diffuseColor.rgb,vec3(0.299,0.587,0.114));vec3 lf=mix(uLeafA,uLeafB,smoothstep(0.03,0.4,lm));
@@ -202,20 +205,25 @@ ${HANA_COLOR}
          #else
          col*=1.0-0.2*uWet*(1.0-inH);
          #endif
-         #if defined(FOLIAGE)||defined(FOL2)||defined(GRASSB)||defined(GROUNDX)||defined(BUSHF)||defined(HANA_GROUND)
+         #if defined(FOLIAGE)||defined(FOL2)||defined(GRASSB)||defined(GROUNDX)||defined(BUSHF)||defined(HANA_GROUND)||defined(HANA_DEC)
          if(uSnowCov.a>0.001){   // tuyết phủ (mùa đông): thảm / cỏ trắng sương, ngọn cỏ nhiều hơn gốc; cây lá chỉ phủ nhẹ — giữ sáng tối của ánh sáng
           float fL=dot(col,vec3(0.299,0.587,0.114));vec3 fS=uSnowCov.rgb*clamp(fL*2.4+0.1,0.0,1.3);float fk=uSnowCov.a;
+          // MỘT LOOK THỐNG NHẤT, LẤY CỎ LÀM CHUẨN: cỏ / tán cây / bụi / nền / decal xa / tấm cỏ xa cùng 1 công thức sương tuyết
+          // (về màu tuyết theo độ sáng, gốc 45% → ngọn 100%) → không còn ranh giới cỏ trắng sương – cây xanh đậm – nền khác màu
           #if defined(GRASSB)
           fk*=0.45+0.55*smoothstep(0.1,0.9,vLeafH);
           #elif defined(FOL2)||defined(BUSHF)||defined(FOLIAGE)
-          {// mặt nạ tuyết theo PHÁP TUYẾN KHỐI TÁN (không theo từng lá) → mọi cấp LOD + decal cùng một chỗ phủ tuyết, lá không bạc trắng lốm đốm
+          {
            #if defined(HANA)&&defined(FOL2)
-           vec3 sv=inverseTransformDirection(normalize(vHVol),viewMatrix);
+           vec3 sv=inverseTransformDirection(normalize(vHVol),viewMatrix);   // pháp tuyến KHỐI TÁN → mọi LOD + decal phủ cùng chỗ, không lốm đốm từng lá
            #else
            vec3 sv=wn;
            #endif
-           float tq=smoothstep(0.45,0.92,sv.y)*smoothstep(0.32,0.6,vn3(vec3(vWP.x*0.8+vWP.z*0.6,vWP.y*1.3,vWP.z*0.8-vWP.x*0.6)*1.6));
-           fk*=0.24*tq;}   // chỉ điểm tuyết mỏng trên đỉnh tán — giữ nguyên màu/shading HANA gốc của lá (không bạc trắng cả tán)   // tán cây: tuyết đọng thành mảng trên đỉnh/mặt ngửa, mặt dưới vẫn xanh → rừng đông thay vì rừng hè
+           fk*=0.45+0.55*smoothstep(-0.25,0.85,sv.y);}
+          #elif defined(HANA_DEC)
+          fk*=0.45+0.55*smoothstep(0.12,0.9,vMapUv.y);   // decal xa (cây / dải cỏ): mặt trên tán / ngọn cỏ nhiều tuyết hơn — khớp bản 3D
+          #elif defined(HANA_GROUND)||defined(GROUNDX)
+          fk*=0.72;   // nền dưới chân cỏ = đúng tông khối cỏ (giữa gốc và ngọn)
           #endif
           fk*=1.0-inH;col=mix(col,fS,clamp(fk,0.0,1.0));}
          #endif
@@ -1389,11 +1397,11 @@ ${HANA_COLOR}
     cCl:{value:new THREE.Color('#ffffff')},cClSh:{value:new THREE.Color('#e8d8e8')},cth:{value:0.58},uStar:{value:0},uSunV:{value:1},uOut:{value:OUTD?1:0},
     sunDir:{value:new THREE.Vector3(0.55,0.5,0.65).normalize()},moonDir:{value:new THREE.Vector3(-0.5,0.4,-0.3).normalize()},uT:{value:0},
     tA:{value:null},tB:{value:null},tC:{value:null},tD:{value:null},uMix:{value:0},uW:{value:0},uRA:{value:0},uRB:{value:0},uRC:{value:0},uRD:{value:0},uTexK:{value:0},uGK:{value:0.58},uVG:{value:0.62},uVS0:{value:-3},uVLo:{value:-12},uVSpan:{value:102},uHaze:{value:0},uTC:{value:1},uTS:{value:1},uTE:{value:1},uRep:{value:2},uSunGlow:{value:0},uSunTint:{value:new THREE.Color(1,1,1)},uSkyTint:{value:new THREE.Color(1,1,1)},
-    rH:{value:new THREE.Vector3(.5,.5,.5)},rM:{value:new THREE.Vector3(.5,.5,.5)},rZ:{value:new THREE.Vector3(.5,.5,.5)},uSkyDim:{value:1}};
+    rH:{value:new THREE.Vector3(.5,.5,.5)},rM:{value:new THREE.Vector3(.5,.5,.5)},rZ:{value:new THREE.Vector3(.5,.5,.5)},uSkyDim:{value:1},uAur:{value:0}};
   const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,toneMapped:false,
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:`varying vec3 vD;uniform vec3 cTop,cMid,cPink,cHor,cCl,cClSh,sunDir,moonDir;uniform float uT,cth,uStar,uSunV,uOut;
-    uniform sampler2D tA,tB,tC,tD;uniform float uMix,uW,uRA,uRB,uRC,uRD,uTexK,uGK,uSkyDim,uVG,uVS0,uVLo,uVSpan,uHaze,uTC,uTS,uTE,uRep,uSunGlow;uniform vec3 uSunTint,uSkyTint;uniform vec3 rH,rM,rZ;
+    uniform sampler2D tA,tB,tC,tD;uniform float uAur,uMix,uW,uRA,uRB,uRC,uRD,uTexK,uGK,uSkyDim,uVG,uVS0,uVLo,uVSpan,uHaze,uTC,uTS,uTE,uRep,uSunGlow;uniform vec3 uSunTint,uSkyTint;uniform vec3 rH,rM,rZ;
     float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float h31(vec3 p){p=fract(p*0.3183099+vec3(.1,.2,.3));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -1421,6 +1429,7 @@ ${HANA_COLOR}
       // sao
       vec3 sp=d*150.0;float st=step(0.9968,h31(floor(sp)));st*=0.55+0.45*sin(uT*2.5+h31(floor(sp)+7.0)*40.0);
       c+=vec3(st)*uStar*smoothstep(0.03,0.3,h)*up;
+
       // mặt trời + quầng bậc thang
       float sd=dot(d,normalize(sunDir));
       c+=vec3(1.0,0.78,0.5)*(smoothstep(0.93,0.99,sd)*0.28+uOut*(smoothstep(0.6,0.97,sd)*0.12+smoothstep(0.985,0.998,sd)*0.2))*uSunV*up*(1.0-0.6*uTexK);   // ảnh ASV5 đã có vầng sáng: giảm quầng rộng cũ để mặt trời không bị nhoè trắng
@@ -1490,6 +1499,15 @@ ${HANA_COLOR}
       // sao băng
       float kk=fract(uT*0.045);if(kk<0.05&&uStar>0.2){float u=kk/0.05;vec2 pos=vec2(-0.5+u*0.7,0.78-u*0.33);vec2 dr=normalize(vec2(0.7,-0.33));vec2 r=d.xy-pos;float a=dot(r,dr),bb=abs(dot(r,vec2(-dr.y,dr.x)));
         c+=vec3(1.0,0.95,0.85)*exp(min(a,0.0)*28.0)*(1.0-smoothstep(0.0,0.004,bb))*step(a,0.004)*(1.0-u)*uStar*up*smoothstep(0.1,0.3,h);}
+      // CỰC QUANG (đêm Noel): rèm sáng mảnh nằm THẤP gần chân trời phía bắc (tầm mắt người chơi), mép dưới sắc, tan dần lên trên,
+      // gợn sóng chậm + tia dọc li ti; xanh ngọc ở đáy → tím hồng ở ngọn. Rất nhẹ (cộng thêm, không che sao / mây)
+      if(uAur>0.001&&h>0.0){float az=atan(d.z,d.x),el=asin(clamp(h,0.0,1.0));
+        float dw=smoothstep(-0.2,0.7,-d.z/max(length(d.xz),1e-3));
+        float fold=sin(az*2.6+uT*0.045)*0.035+(vn(vec2(az*2.1+3.0,uT*0.025))-0.5)*0.07;
+        float y=el-(0.2+fold),cur=smoothstep(0.0,0.02,y)*exp(-max(y,0.0)*9.0);
+        float rays=0.5+0.5*vn(vec2(az*70.0+fold*50.0,uT*0.15)),ribbon=smoothstep(0.32,0.78,vn(vec2(az*3.2-uT*0.018,1.7))*0.7+vn(vec2(az*9.0+uT*0.03,4.1))*0.3);   // rèm đứt đoạn thành vài dải, không phủ kín trời
+        vec3 ac=mix(vec3(0.18,1.0,0.6),vec3(0.62,0.3,1.0),smoothstep(0.02,0.3,y));
+        c+=ac*cur*rays*ribbon*dw*uAur*0.26*up*(1.0-0.45*uHaze);}   // vẽ SAU mây: mùa tuyết trời nhiều mây vẫn thấy cực quang (nhạt bớt khi sương dày)
       gl_FragColor=vec4(c,1.0);
       #include <colorspace_fragment>
     }`}));
@@ -1539,6 +1557,9 @@ ${HANA_COLOR}
   const gTex=grassTex?grassTex.clone():null;if(gTex){gTex.channel=0;gTex.wrapS=gTex.wrapT=THREE.RepeatWrapping;gTex.repeat.set(110,110);gTex.needsUpdate=true}
   const ground=new THREE.Mesh(new THREE.CircleGeometry(650,48),new THREE.MeshStandardMaterial({map:gTex,color:(MC.gtex&&grassCol)||0xffffff,roughness:1,metalness:0}));ground.material.userData.ground=true;if(OUTD||extG){FU.uGTint.value.setRGB(0.68,0.8,0.52);ground.material.userData.desat=0.95}toonify(ground);
   ground.rotation.x=-Math.PI/2;/* dy: phòng tầng trên → mặt đất vườn nằm dưới sàn phòng */ground.position.set(0,OUTD?A.L0-0.03:extG?MAPS.exterior.floorY-0.03+((MC.ext&&MC.ext.dy)||0):-0.3,0);ground.renderOrder=-999;if(MC.noGround)ground.visible=false;   /* rạp phim tầng hầm: không có mặt đất vườn */ground.receiveShadow=OUTD||!!extG;scene.add(ground);
+  // ===== PHỐ GIÁNG SINH dưới thung lũng quanh nhà (src/xmas-city.js) — mùa Noel, map ngoài vườn + phòng nhìn ra vườn =====
+  if(SEASON&&SEASON.id==='christmas'&&(OUTD||extG)&&!MC.noGround&&!/[?&]nocity/.test(location.search)){const F=MC.fence||(MAPS.exterior&&MAPS.exterior.fence)||[-24,34,-24,14];const cc={x:(F[0]+F[1])/2,z:(F[2]+F[3])/2};
+    import('./xmas-city.js').then(m=>{const C=m.buildCity({scene,center:cc,groundY:ground.position.y,TU,fog:scene.fog,sun:window.__L&&window.__L.sun});TU.uGrClip.value.set(cc.x,cc.z,C.R0);window.__city=C}).catch(e=>console.warn('[xmas-city]',e))}
   if(OUTD){envMeshes.push(ground)}if(OUTD||extG)FU.uGMap.value=gTex;
   // nhà L4: đồi hoa = mặt đất thật (đi lên được) → dùng chung vật liệu + toạ độ UV của mặt đất vườn để liền màu/texture với nền
   // mặt đất HANA (Moss, src/hana.js): thay vật liệu mặt đất vườn + mọi lưới nền cỏ trong GLB; UV theo toạ độ thế giới (1 ô = cạnh tấm plane gốc)
@@ -2130,6 +2151,7 @@ ${HANA_COLOR}
     const dayB=0.25+0.75*k.day;skyU.cCl.value.copy(des(k.hor).lerp(new THREE.Color('#ffffff'),0.45*k.day)).multiplyScalar(dayB*(1-0.25*WC.des));
     skyU.cClSh.value.copy(des(k.mid).lerp(k.pink,0.5)).multiplyScalar(dayB*0.95*(1-0.25*WC.des));
     skyU.cth.value=WC.cov;skyU.uStar.value=(1-k.day)*(1-Math.min(1,WC.cov>0.5?0:(0.6-WC.cov)*3));
+    skyU.uAur.value=window.__seasonOn==='christmas'?Math.max(0,1-k.day*1.6)*(1-0.5*Math.min(1,WC.rain)):0;
     skyU.uSunV.value=(isDay?fade:0)*(1-Math.min(1,(0.6-WC.cov)*3.5));
     skyU.sunDir.value.copy(S.v);skyU.moonDir.value.copy(M.v);skyStep(t,S.v,M.v,isDay,dt);
     // sương
