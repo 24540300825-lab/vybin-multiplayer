@@ -4,6 +4,7 @@
 // Cảnh studio: src/features/photobooth/studio.js (HANA + compositing). Đồng bộ cặp đôi qua ctx.send/ctx.on.
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawPlaced, jpegToPdf} from './photobooth/ui.js';
 import {EMOTES} from './photobooth/face-expr.js';
+import {createRecap, recordCanvas} from './photobooth/recap.js';
 
 // TẠM THỜI (giai đoạn test): Concept BG luôn có cả Bin + Vy; nếu người kia không online thì bot tự đồng ý dáng đôi
 const TEST_DUO = false;   // (đã thay bằng: chọn Cặp đôi khi người kia offline → tự có nhân vật kia + bot)
@@ -26,6 +27,7 @@ export default {
     let ui = null, veil = null, studio = null, Studio = null, open = false, inStudio = false, hidden = [];
     let peer = {present: false, state: 'idle', seen: 0}, pendingInvite = null, session = null;
     const peerOn = () => peer.present || performance.now() - peer.seen < 20000;   // presence của kênh chập chờn → còn thấy nhau trong 20 s vẫn tính là online   // session: {couple, host, cfg}
+    let recap = null;   // ghi stop-motion từng lần chụp (photobooth/recap.js)
     let shots = [], shooting = false, curPose = null, taps = {me: null, them: null}, shotAbort = false;
     // ---------------- chụp online cặp đôi ----------------
     // • phiên (sid) do lời mời tạo; KHÔNG dựa vào "presence" của kênh (hay chập chờn) → nhịp tim riêng (hb) mỗi 1.5 s, mất 7 s = mất kết nối
@@ -315,7 +317,7 @@ export default {
     //   trên: [Rời studio] · [tên bối cảnh + tiến độ 6 kiểu] · [Concept | Photobooth] (+ Bối cảnh)
     //   trái: rèm + khung (photobooth) / ảnh vừa chụp (lúc chụp) · phải: thu phóng dọc · dưới: dáng + nút chụp tròn
     function showShoot() {
-      clearUI(); shotAbort = false; shots = []; ui.classList.add('live'); phase = 'shoot';
+      clearUI(); shotAbort = false; shots = []; if (studio) { if (recap) recap.dispose(); recap = createRecap(studio); } ui.classList.add('live'); phase = 'shoot';
       const pp = el('div', 'pp', '<i></i><i></i><i></i><i></i>'); ui.appendChild(pp);
       Object.assign(pp.style, {transition: 'none', left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px'});   // khung ngắm luôn bắt đầu full màn hình
       void pp.offsetWidth; pp.style.transition = '';
@@ -401,10 +403,10 @@ export default {
         if (shooting === true) return; shooting = true; phase = 'shooting'; ui.classList.add('shooting'); shootBtn.disabled = true; exitB.disabled = true;
         ui.querySelectorAll('.strip,.frpop').forEach(x => x.remove());
         for (si = 0; si < SHOTS; si++) {
-          frameTo(si);
+          frameTo(si); if (recap) recap.start(si);
           for (let c = COUNT; c > 0; c--) { if (shotAbort || !ui) { shooting = false; return; } cd.innerHTML = `<div>${c}</div>`; shootBtn.querySelector('span').textContent = c; await wait(1000); }
           cd.innerHTML = '';
-          const cv = studio.capture(1600, 1);
+          const cv = studio.capture(1600, 1); if (recap) recap.stop(si, cv);
           flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
           shots.push(cv); frameTo(si + 1);
           const th = new Image(); th.src = cv.toDataURL('image/jpeg', 0.6); tray.appendChild(th);
@@ -478,14 +480,14 @@ export default {
       pickSync = d => { if (!P.isConnected) return; if (Array.isArray(d.pick) && d.pick.length === nSlots) d.pick.forEach((v, k) => { pick[k] = v != null && v < shots.length ? v : null; });
         if (Array.isArray(d.tr) && d.tr.length === nSlots) d.tr.forEach((t, k) => { tr[k] = {s: +t.s || 1, x: +t.x || 0, y: +t.y || 0}; });
         if (d.filter && FILTERS.some(f => f.id === d.filter)) filter = d.filter; render(); };
-      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div></div>
+      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div><button class="btn livebt" title="Live photo: ô ảnh chạy lại lúc chụp" style="position:absolute;right:14px;top:14px;z-index:3">⏸ Ảnh tĩnh</button></div>
         <aside class="glass col">
           <header><h1 class="serif">Chọn ảnh</h1><p>${live() ? 'Chọn chung với ' + NAME[them] + ' — ai chỉnh cũng thấy ngay' : 'Chọn ô rồi chạm ảnh để đặt vào'}</p></header>
           <section><div class="lbl">Ô trong khung</div><div class="slots"></div></section>
           <section class="grow"><div class="lbl">Ảnh đã chụp</div><div class="thumbs"></div></section>
           <section><div class="lbl">Phóng ảnh trong ô</div><div class="fit"><input type="range" min="1" max="${SMAX}" step="0.01" value="1"><button class="btn rs" title="Căn lại">↺</button></div></section>
           <section><div class="lbl">Bộ lọc</div><div class="chips">${FILTERS.map(f => `<button data-f="${f.id}">${f.name}</button>`).join('')}</div></section>
-          <footer><div class="dl"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button></div>
+          <footer><div class="dl"><button class="btn png">⬇ PNG</button><button class="btn pdf">⬇ PDF</button><button class="btn mp4">⬇ Video</button></div>
             <div class="go"><button class="btn leave">Rời studio</button><button class="btn pri again">Chụp tiếp</button></div></footer>
         </aside>`);
       ui.appendChild(P); const stage = P.querySelector('.stage'); stage.appendChild(out);
@@ -502,9 +504,26 @@ export default {
         fcache.set(k, c); return c; };
       const frameImg = new Image(); frameImg.src = concept ? A('frames/card_' + cfg.map + '.png') : A('frames/' + fr.id + '.png'); frameImg.onload = () => render();
       let raf = 0; const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(true); }); };
+      // ---- LIVE PHOTO (recap.js): ô nào đặt ảnh nào thì chạy đúng đoạn ghi stop-motion của ảnh đó, lệch nhịp nhau, chớp trắng khi chạm ảnh thật rồi dừng ở ảnh ----
+      const RC = recap, LAG = 0.35, HOLD = 1.8;
+      let liveOn = !!(RC && RC.clips.some(c => c && c.frames.length)), liveT0 = performance.now(), liveTimer = 0;
+      const liveCache = new Map();
+      const clipFrame = (i, img) => { if (filter === 'none') return img; const key = i + ':' + filter; let m = liveCache.get(key); if (!m) liveCache.set(key, m = new Map());
+        let c = m.get(img); if (!c) { c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const cg = c.getContext('2d'); cg.drawImage(img, 0, 0); applyFilter(cg, c.width, c.height, filter); m.set(img, c); } return c; };
+      const livePeriod = () => { let p = 0; pick.forEach((i, k) => { if (i != null && RC) p = Math.max(p, k * LAG + RC.dur(i)); }); return p + HOLD; };
+      const liveT = () => ((performance.now() - liveT0) / 1000) % Math.max(1, livePeriod());
+      // vẽ các ô: tl = thời điểm trên dòng thời gian live (null = ảnh tĩnh)
+      function paintSlots(g, tl) {
+        rects.forEach(([x, y, w, h], k) => { const i = pick[k]; if (i == null || !shots[i]) { g.fillStyle = '#2a2228'; g.fillRect(x, y, w, h); return; }
+          let st = null; if (tl != null && RC) st = RC.at(i, tl - k * LAG);
+          if (st && st.img) drawPlaced(g, clipFrame(i, st.img), x, y, w, h, tr[k]); else drawPlaced(g, filtered(i), x, y, w, h, tr[k]);
+          if (st && st.flash > 0) { g.save(); g.fillStyle = `rgba(255,255,255,${(st.flash * 0.8).toFixed(3)})`; g.fillRect(x, y, w, h); g.restore(); } });
+      }
+      const liveLoop = () => { clearTimeout(liveTimer); if (!liveOn || !P.isConnected) return; if (RC) pick.forEach(i => { if (i != null && RC.clips[i] && !RC.clips[i].imgs) RC.ready(i); }); render(true); liveTimer = setTimeout(liveLoop, 1000 / 12); };
+      const prepLive = async () => { if (!RC) return; await Promise.all([...new Set(pick.filter(i => i != null))].map(i => RC.ready(i))); liveLoop(); };
       function render(quick) {
         const g = out.getContext('2d'); g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-        rects.forEach(([x, y, w, h], k) => { const i = pick[k]; if (i == null || !shots[i]) { g.fillStyle = '#2a2228'; g.fillRect(x, y, w, h); return; } drawPlaced(g, filtered(i), x, y, w, h, tr[k]); });
+        paintSlots(g, liveOn && !render.clean ? liveT() : null);
         if (frameImg.complete && frameImg.naturalWidth) { if (concept) for (let k = 0; k < 4; k++) g.drawImage(frameImg, (k % 2) * CARD.w, (k >> 1) * CARD.h, CARD.w, CARD.h); else g.drawImage(frameImg, 0, 0, W, H); }
         // viền ô đang chọn (chỉ trên màn hình — xuất file vẽ lại không viền)
         if (!render.clean) { const [x, y, w, h] = rects[cur]; g.save(); g.strokeStyle = 'rgba(233,201,143,.95)'; g.lineWidth = Math.max(3, W / 300); g.setLineDash([W / 60, W / 90]); g.strokeRect(x + 2, y + 2, w - 4, h - 4); g.restore(); }
@@ -537,7 +556,33 @@ export default {
       P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF ✨'); }, 'image/jpeg', 0.93));
       P.querySelector('.again').onclick = () => { if (live()) rsend('again', {}); showShoot(); };
       P.querySelector('.leave').onclick = requestExit;
+      const lb = P.querySelector('.livebt'), mp4 = P.querySelector('.mp4');
+      if (!liveOn) { lb.style.display = 'none'; mp4.style.display = 'none'; }
+      lb.onclick = () => { liveOn = !liveOn; lb.textContent = liveOn ? '⏸ Ảnh tĩnh' : '▶ Live'; if (liveOn) { liveT0 = performance.now(); prepLive(); } else { clearTimeout(liveTimer); render(); } };
+      // video dọc 9:16 (1080×1920, ~9 s, không tiếng): nền = bản in làm mờ, khung ở giữa, các ô chạy đoạn ghi lệch nhịp rồi dừng ở bản in hoàn chỉnh
+      mp4.onclick = async () => {
+        if (mp4.disabled) return; mp4.disabled = true; const label = mp4.textContent;
+        try {
+          await prepLive();
+          const VW = 1080, VH = 1920, vc = document.createElement('canvas'); vc.width = VW; vc.height = VH; const vg = vc.getContext('2d');
+          const pc = document.createElement('canvas'); pc.width = W; pc.height = H; const pg = pc.getContext('2d');
+          const paintPrint = tl => { pg.clearRect(0, 0, W, H); pg.fillStyle = '#fff'; pg.fillRect(0, 0, W, H); paintSlots(pg, tl);
+            if (frameImg.complete && frameImg.naturalWidth) { if (concept) for (let k = 0; k < 4; k++) pg.drawImage(frameImg, (k % 2) * CARD.w, (k >> 1) * CARD.h, CARD.w, CARD.h); else pg.drawImage(frameImg, 0, 0, W, H); } };
+          paintPrint(null);
+          const bg = document.createElement('canvas'); bg.width = VW; bg.height = VH; { const b = bg.getContext('2d'), k = Math.max(VW / W, VH / H); b.filter = 'blur(42px) saturate(1.1)'; b.drawImage(pc, (VW - W * k) / 2, (VH - H * k) / 2, W * k, H * k); b.filter = 'none'; b.fillStyle = 'rgba(14,10,16,.42)'; b.fillRect(0, 0, VW, VH); }
+          const k = Math.min(VW * 0.9 / W, VH * 0.82 / H), fw = W * k, fh = H * k, fx = (VW - fw) / 2, fy = (VH - fh) / 2;
+          const lead = 0.6, D = Math.max(8, Math.min(10, lead + livePeriod() - HOLD + 2.2));
+          const drawV = t => { vg.drawImage(bg, 0, 0); const tl = t - lead; paintPrint(tl < 0 ? 0 : tl);
+            const a = Math.min(1, t / 0.5), z = 0.965 + 0.035 * (1 - Math.pow(1 - Math.min(1, t / 0.9), 3));
+            vg.save(); vg.globalAlpha = a; vg.shadowColor = 'rgba(0,0,0,.45)'; vg.shadowBlur = 50; vg.shadowOffsetY = 18;
+            vg.translate(VW / 2, VH / 2); vg.scale(z, z); vg.drawImage(pc, -fw / 2, -fh / 2, fw, fh); vg.restore(); };
+          const {blob, ext} = await recordCanvas(vc, drawV, D, p => { mp4.textContent = 'Đang tạo video ' + Math.round(p * 100) + '%'; });
+          save(blob, stamp() + '.' + ext); toast(ext === 'mp4' ? 'Đã lưu video MP4 ✨' : 'Đã lưu video (WebM) ✨');
+        } catch (e) { console.warn('[pb] video', e); toast('Không tạo được video: ' + (e.message || e)); }
+        finally { mp4.disabled = false; mp4.textContent = label; }
+      };
       render();
+      if (liveOn) prepLive();
     }
 
     // Bắt đầu từ bảng chọn khi đã ở trong studio → đổi chế độ/bối cảnh tại chỗ

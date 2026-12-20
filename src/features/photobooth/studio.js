@@ -1197,5 +1197,6 @@ export class Studio {
     if (this._shDirty) { this._shDirty = false; this._renderShadow(); }
     this._renderAO();
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.cam);
+    if (this.onFrame) try { this.onFrame(this.renderer.domElement); } catch (e) {}   // recap photobooth: lấy khung ngay sau khi vẽ
   }
 }
