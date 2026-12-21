@@ -499,7 +499,7 @@ html[data-fx=high] #hNote:not([hidden]),html[data-fx=high] #hTasks:not([hidden])
 .stat.low .lowt{display:inline}
 .stat.low .lb,.stat.low b{color:var(--coral)}
 /* XP: thanh 3px chia 10 đoạn + số tabular; +XP thoáng qua; lên cấp 1 lần */
-#pXpb{position:relative;overflow:visible;max-width:none;display:grid;grid-template-columns:132px auto;align-items:center;gap:8px;height:12px;margin:1px 0 3px;padding:0;background:none;border:0;cursor:pointer;width:auto}
+#hProf #pXpb{position:relative;overflow:visible;max-width:none;display:grid;grid-template-columns:132px auto;align-items:center;gap:8px;height:12px;margin:1px 0 3px;padding:0;background:none;border:0;cursor:pointer;width:auto}
 #pXpb::before{content:"";grid-column:1;grid-row:1;height:3px;background:rgba(244,247,243,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 12.2px,transparent 12.2px 13.2px);mask:repeating-linear-gradient(90deg,#000 0 12.2px,transparent 12.2px 13.2px)}
 #pXpF{grid-column:1;grid-row:1;justify-self:start;height:3px;border-radius:0;background:var(--champ)!important;box-shadow:none!important;transition:width var(--m-xp) var(--e-out);-webkit-mask:repeating-linear-gradient(90deg,#000 0 12.2px,transparent 12.2px 13.2px);mask:repeating-linear-gradient(90deg,#000 0 12.2px,transparent 12.2px 13.2px)}
 #pXpT{grid-column:2;grid-row:1;position:static;transform:none;font:500 11px/12px var(--font-data)!important;font-variant-numeric:tabular-nums;color:var(--text-2)!important;text-shadow:var(--shadow-text);letter-spacing:0;white-space:nowrap}
