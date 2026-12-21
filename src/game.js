@@ -1370,22 +1370,24 @@ ${HANA_COLOR}
    const tvStand=()=>{if(!tvB)return null;const c=tvB.getCenter(new THREE.Vector3()),to=sofaB?sofaB.getCenter(new THREE.Vector3()):new THREE.Vector3(5,0,-3.5);
      const dx=to.x-c.x,dz=to.z-c.z,d=Math.hypot(dx,dz)||1;return{x:c.x+dx/d*Math.min(1.6,d*0.6),z:c.z+dz/d*Math.min(1.6,d*0.6),lv:c.y>2?1:0}};
    const P0=local.P,items=[
-    {key:'tv',icon:'tv',label:'Xem TV',at:()=>tvPt,state:()=>api.cinema&&api.cinema.pinState?api.cinema.pinState():null,act:()=>{if(api.cinema&&SOFA)api.cinema.fromPin();else{const s=tvStand();if(s)cmdMove(s.x,s.z,s.lv,false)}}},
+    {key:'tv',icon:'tv',label:'Xem TV',at:()=>tvPt,box:()=>tvB,state:()=>api.cinema&&api.cinema.pinState?api.cinema.pinState():null,act:()=>{if(api.cinema&&SOFA)api.cinema.fromPin();else{const s=tvStand();if(s)cmdMove(s.x,s.z,s.lv,false)}}},
     {key:'chair',icon:'chair',label:'Ngồi',at:()=>chairPt,state:()=>P0.mode==='sit'||P0.mode==='type'?{on:true,label:'Đứng dậy'}:(api.chairPin?{label:api.chairPin.label}:null),act:()=>{if(P0.mode==='sit'||P0.mode==='type')cmdOffChair();else if(api.chairPin)api.chairPin.act();else cmdSit()}},
-    {key:'bed',icon:'sleep',label:'Ngủ',at:()=>bedPt,state:()=>P0.mode==='bed'?{on:true,label:'Thức dậy'}:null,act:()=>{if(P0.mode==='bed')cmdWake();else cmdSleep()}},
+    {key:'bed',icon:'sleep',label:'Ngủ',at:()=>bedPt,box:()=>bedB,state:()=>P0.mode==='bed'?{on:true,label:'Thức dậy'}:null,act:()=>{if(P0.mode==='bed')cmdWake();else cmdSleep()}},
     ...(MC.doors?[]:[{key:'door',icon:'door',label:MC.doorLabel||'Bản đồ',at:()=>doorPt,act:()=>{if(MC.doorTo&&window.__switchMap){window.__switchMap(MC.doorTo);return}const b=$('iMap');if(b)b.click()}}]),
     // cửa sang phòng khác: MC.doors (+ MC.doorsL2 khi nhà ≥ L2: lối lên tầng trên). d.at = [x,y,z] đặt ghim theo toạ độ khi không có node
     ...[...(MC.doors||[]),...(L2&&MC.doorsL2?MC.doorsL2:[]),...(L3&&MC.doorsL3?MC.doorsL3:[]),...(L4&&MC.doorsL4?MC.doorsL4:[])].map((d,i)=>{const b=d.node?ctr(d.node):null,p=d.at?new THREE.Vector3(d.at[0],d.at[1],d.at[2]):b?new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y+(b.max.y-b.min.y>0.5?-0.8:0.15),(b.min.z+b.max.z)/2):null;
-      return {key:'door'+i,icon:'door',label:d.label,at:()=>p,act:()=>{if(window.__switchMap)window.__switchMap(d.to)}}}),
+      return {key:'door'+i,icon:'door',label:d.label,at:()=>p,box:()=>b,act:()=>{if(window.__switchMap)window.__switchMap(d.to)}}}),
     // điểm hoạt động (minigame / tiện ích nhà L2) — MC.spots [{node|at, label}]: đi tới gần rồi báo "Sắp có" (trò chơi làm sau, mỗi trò 1 file trong src/features/)
     ...[...(MC.spots||[]),...(L3&&MC.spotsL3?MC.spotsL3:[]),...(L4&&MC.spotsL4?MC.spotsL4:[]),...SEASON_SPOTS].map((d,i)=>{const b=d.obj?(()=>{d.obj.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(d.obj);if(bb.isEmpty()){const w=d.obj.getWorldPosition(new THREE.Vector3());bb.set(w.clone().addScalar(-0.3),w.clone().addScalar(0.3))}return bb})():d.node?ctr(d.node):null,p=d.at?new THREE.Vector3(d.at[0],d.at[1],d.at[2]):b?new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y+0.25,(b.min.z+b.max.z)/2):null;
-      return {key:'spot'+i,icon:'star',label:d.label,at:()=>p,act:()=>{
+      return {key:'spot'+i,icon:'star',label:d.label,at:()=>p,box:()=>b,act:()=>{
         // đi tới cạnh máy (máy trên gác → tầng 1) rồi mới mở trò (window.__vySpot: trò chơi sau này — trả true = đã mở; chưa có thì báo "Sắp có")
         if(p){const c=b?b.getCenter(new THREE.Vector3()):p,lvS=(b?b.min.y:p.y-1)>(A.L1||2.4)-0.6?1:0,dx=P0.pos.x-c.x,dz=P0.pos.z-c.z,dd=Math.hypot(dx,dz)||1,r=b?Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2+0.55:0.8;cmdMove(c.x+dx/dd*r,c.z+dz/dd*r,lvS,false)}
         if(window.__vySpot&&window.__vySpot(d.id||d.label,d)===true)return;
         if(d.open==='craft'&&window.__vyQuests&&window.__vyQuests.openBag){window.__vyQuests.openBag('craft');return}   // Xưởng thủ công: mở bảng Chế tạo có sẵn
-        if(!d.open)toast('✨ '+d.label+' — Sắp có!')}}})];
-   const pn=initPins({camera,items:items.filter(i=>i.at())});pinsUpd=pn.update;api.pins=pn;}
+        if(!d.open)toast(d.label+' — sắp có')}}})];
+   const _ix=new THREE.Raycaster(),_cp=new THREE.Vector3();
+   const pn=initPins({camera,items:items.filter(i=>i.at()),me:()=>local.char.position,facing:()=>({x:Math.sin(local.P.yaw),z:Math.cos(local.P.yaw)}),
+     occluded:t=>{_cp.copy(camera.position);const d=_cp.distanceTo(t);_ix.set(_cp,t.clone().sub(_cp).normalize());_ix.far=d;const h=_ix.intersectObjects(envMeshes,false);return h.some(x=>x.distance<d-0.9&&!x.object.userData.glass)}});   /* lời nhắc theo khoảng cách (src/ui/pins.js) */pinsUpd=pn.update;api.pins=pn;}
   // phím tắt (src/ui/shortcuts.js) → cùng các lệnh với nút ẩn ở trên
   {const ACT={walk:'bWalk',run:'bRun',sit:'bSit',type:'bType',off:'bOff',sleep:'bSleep',wake:'bWake'};window.__runMode=runMode;addEventListener('vy:act',e=>{let id=e.detail;if(id==='run'&&runMode.v)id='walk';   // R bật/tắt chế độ chạy — dùng chung cho cả WASD lẫn bấm chọn điểm
       const b=ACT[id];if(b)$(b).click();dispatchEvent(new CustomEvent('vy:mode'))})}

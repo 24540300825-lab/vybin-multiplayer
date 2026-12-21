@@ -260,9 +260,9 @@ export const CSS = `
 #pbUI .toast{bottom:auto;top:84px}
 @media (max-width:900px){#pbUI .tbar .title{display:none}#pbUI .chip span{display:none}}
 
-/* ===== LUMINA (21.12): cùng token với toàn game — petrol / pearl / mint (Vy) / champagne (Bin), Inter + Manrope, bo 4–8, không glow, không blur ===== */
+/* ===== LUMINA (21.12): cùng token với toàn game — petrol / pearl / mint (Vy) / champagne (Bin), Inter + Barlow Condensed, bo 4–8, không glow, không blur ===== */
 #pbUI{font-family:'Inter',system-ui,sans-serif;color:#F4F7F3;--g:#B9E7D8;--g2:rgba(244,247,243,.12);--bin:#E7C889;--vy:#B9E7D8;font-size:13px;line-height:18px}
-#pbUI .serif,#pbUI h1{font-family:'Manrope','Inter',sans-serif;font-weight:600;letter-spacing:-.015em}
+#pbUI .serif,#pbUI h1{font-family:'Barlow Condensed','Inter',sans-serif;font-weight:600;letter-spacing:.005em}
 #pbUI .glass{background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);border-radius:8px;box-shadow:0 12px 32px rgba(4,16,18,.35);text-shadow:none;color:#F4F7F3}
 #pbUI .glass::before,#pbUI .glass::after{display:none}
 #pbUI .panel,#pbUI .inv{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -278,7 +278,7 @@ export const CSS = `
 #pbUI .fade{animation:pbIn .2s cubic-bezier(.2,0,0,1) both}
 @keyframes pbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #pbUI .panel{width:min(600px,94vw);padding:20px 24px;max-height:calc(100vh - 64px)}
-#pbUI .panel h1{font-size:22px;line-height:30px;text-align:left}
+#pbUI .panel h1{font-size:24px;line-height:29px;text-align:left}
 #pbUI .pb-start-heading p,#pbUI .panel .sub{text-align:left;margin:2px 0 0;font:400 13px/20px 'Inter',sans-serif;letter-spacing:0;color:rgba(244,247,243,.78);opacity:1}
 #pbUI .pb-start-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 #pbUI .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -309,7 +309,7 @@ export const CSS = `
 #pbUI .pose.me{box-shadow:inset 0 0 0 2px var(--mc);animation:none}
 #pbUI .pose.them{box-shadow:inset 0 0 0 2px var(--tc);animation:none}
 #pbUI .pose.me.them{box-shadow:inset 0 0 0 2px var(--mc),0 0 0 2px var(--tc)}
-#pbUI .cd div{font:600 min(16vw,140px)/1 'Manrope','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35);animation:pbTick 1s ease-out both}
+#pbUI .cd div{font:600 min(16vw,140px)/1 'Barlow Condensed','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35);animation:pbTick 1s ease-out both}
 @keyframes pbTick{from{opacity:0;transform:scale(1.08)}18%{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
 #pbUI .tray img{border-radius:4px;border:1px solid rgba(244,247,243,.4)}
 #pbUI .side .btn{height:32px;padding:0 12px;font-size:12px}
@@ -319,7 +319,7 @@ export const CSS = `
 #pbUI .pick canvas{border-radius:4px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 #pbUI .pick .hint{font:400 12px/16px 'Inter',sans-serif;color:rgba(244,247,243,.65);letter-spacing:0}
 #pbUI .pick .col{padding:20px;gap:14px}
-#pbUI .pick .col header h1{font-size:22px;line-height:30px}
+#pbUI .pick .col header h1{font-size:24px;line-height:29px}
 #pbUI .pick .col header p{font:400 13px/20px 'Inter',sans-serif;color:rgba(244,247,243,.78)}
 #pbUI .pick .chips button,#pbUI .slots button,#pbUI .pick .slots button{height:30px;padding:0 8px;border-radius:4px;border:1px solid rgba(244,247,243,.12);background:none;font:500 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78)}
 #pbUI .pick .chips button:hover,#pbUI .slots button:hover{border-color:rgba(244,247,243,.3);color:#F4F7F3}
@@ -357,4 +357,12 @@ export const CSS = `
 #pbUI .frpop{grid-template-columns:repeat(3,68px);gap:6px;padding:10px;border-radius:8px}
 #pbUI .frpop button{height:84px;border-radius:4px;border:1px solid rgba(244,247,243,.14)}
 #pbUI .frpop button.on{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
+
+/* R02: lưu xong → dấu check vẽ nét 1 lần (280 ms); đếm ngược 1 nhịp mỗi giây; chớp chụp 130 ms */
+#pbUI .toast.ok{display:flex;align-items:center;gap:8px}
+#pbUI .toast .ck{width:16px;height:16px;flex:none;fill:none;stroke:#B9E7D8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;animation:pbCk .28s cubic-bezier(.16,1,.3,1) .08s forwards}
+@keyframes pbCk{to{stroke-dashoffset:0}}
+#pbUI .flash.go{animation-duration:.13s!important}
+#pbUI .lbl{font-family:'Barlow Condensed','Inter',sans-serif;font-weight:600;font-size:13px;letter-spacing:.05em}
+@media (prefers-reduced-motion:reduce){#pbUI .toast .ck{animation:none;stroke-dashoffset:0}}
 `;

@@ -64,7 +64,7 @@ export default {
       if (!live() || !d || d.sid !== sidOf()) return;
       ctx.send('hbe', {t: d.t});
       lastSeen = performance.now(); if ((d.tap ?? null) !== peerTap) { peerTap = d.tap ?? null; taps.them = peerTap; if (ui && ui._paintPoses) ui._paintPoses(); }
-      if (peerLost) { peerLost = false; netChip(); if (ui) toast(NAME[them] + ' đã kết nối lại ✨'); if (session.host) sendSnap(); }
+      if (peerLost) { peerLost = false; netChip(); if (ui) toast(NAME[them] + ' đã kết nối lại'); if (session.host) sendSnap(); }
       // người kia vẫn đang chờ vào cảnh trong khi mình đã vào → mời vào ngay
       if (session.host && d.ph === 'ready' && phase !== 'load' && phase !== 'ready') { rsend('go', {}); sendSnap(); }
     });
@@ -91,7 +91,7 @@ export default {
     function gameCanvas() { return (window.VY && window.VY.renderer && window.VY.renderer.domElement) || null; }
     function setState(s) { stNow = s; ctx.send('st', {s}); }
     let stNow = 'idle'; setInterval(() => { if (stNow !== 'idle' || open) ctx.send('st', {s: stNow}); }, 5000);   // nhịp trạng thái (bổ sung cho presence)
-    function toast(t) { const x = el('div', 'glass toast fade', t); ui.appendChild(x); setTimeout(() => { x.classList.add('out'); setTimeout(() => x.remove(), 400); }, 2200); }
+    function toast(t, ok) { const x = el('div', 'glass toast fade', t); if (ok) { x.classList.add('ok'); x.insertAdjacentHTML('afterbegin', '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'); } ui.appendChild(x); setTimeout(() => { x.classList.add('out'); setTimeout(() => x.remove(), 400); }, 2200); }
     function clearUI(keep = []) { [...ui.children].forEach(c => { if (!keep.includes(c)) c.remove(); }); }
 
     // ------------------------------------------------------------ mở từ ghim: "máy quay lướt tới booth" (zoom + blur khung game) → bảng kính
@@ -555,8 +555,8 @@ export default {
       P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); sendPk(); });
       const stamp = () => 'vibelab-photobooth-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
       const save = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
-      P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG ✨'); }, 'image/png'));
-      P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF ✨'); }, 'image/jpeg', 0.93));
+      P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG', true); }, 'image/png'));
+      P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF', true); }, 'image/jpeg', 0.93));
       P.querySelector('.again').onclick = () => { if (live()) rsend('again', {}); showShoot(); };
       P.querySelector('.leave').onclick = requestExit;
       const lb = P.querySelector('.livebt'), mp4 = P.querySelector('.mp4');
@@ -580,7 +580,7 @@ export default {
             vg.save(); vg.globalAlpha = a; vg.shadowColor = 'rgba(0,0,0,.45)'; vg.shadowBlur = 50; vg.shadowOffsetY = 18;
             vg.translate(VW / 2, VH / 2); vg.scale(z, z); vg.drawImage(pc, -fw / 2, -fh / 2, fw, fh); vg.restore(); };
           const {blob, ext} = await recordCanvas(vc, drawV, D, p => { mp4.textContent = 'Đang tạo video ' + Math.round(p * 100) + '%'; });
-          save(blob, stamp() + '.' + ext); toast(ext === 'mp4' ? 'Đã lưu video MP4 ✨' : 'Đã lưu video (WebM) ✨');
+          save(blob, stamp() + '.' + ext); toast(ext === 'mp4' ? 'Đã lưu video MP4' : 'Đã lưu video (WebM)', true);
         } catch (e) { console.warn('[pb] video', e); toast('Không tạo được video: ' + (e.message || e)); }
         finally { mp4.disabled = false; mp4.textContent = label; }
       };

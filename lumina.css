@@ -4,14 +4,15 @@
    Hợp đồng thiết kế: VIBELAB_PC_UI_Final_Reference_Guideline.pdf (21.12.2026). File này SINH từ tools/ui/lumina.src.css
    (viết bằng px thiết kế) bởi tools/ui/build_css.py → lumina.css (px → rem, 1rem = 1rem × --ui-scale; 1px giữ nguyên cho đường kẻ).
    - Không phóng UI theo độ phân giải: 1 px thiết kế = 1 px CSS ở 100% (tuỳ chọn 90/100/110/125% trong Cài đặt → Hiển thị).
-   - Chữ: Manrope 600 cho tiêu đề, Inter 400/500 cho mọi thứ khác (HUD, chat, cài đặt, số liệu).
+   - Chữ (R02): Barlow Condensed 500/600 cho display (tiêu đề, địa điểm, sự kiện, nhóm), Inter 400/500 cho body, HUD, số liệu.
    - Màu: deep petrol / petrol / pearl / mint (Vy, chọn) / champagne (Bin, phần thưởng) / coral (lỗi).
    - Icon: Lucide duy nhất (src/ui/icons.js), stroke 1.75.
    - Hiệu năng: không backdrop-filter trên HUD (canvas 3D đổi mỗi khung); blur 0.6667rem chỉ cho lớp phủ thật sự (hộp thoại), tắt ở chế độ Nhẹ.
    ===================================================================== */
 :root{
   --ui-scale:1;
-  --font-title:'Manrope','Inter',system-ui,sans-serif;
+  --font-title:'Barlow Condensed','Inter',system-ui,sans-serif;   /* R02: display riêng (hẹp, nhịp glyph mạnh); thử ?disp=oswald | fraunces */
+  --font-data:'Inter',system-ui,sans-serif;
   --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --base:#123236; --petrol:#173F41;
   --text:#F4F7F3; --text-2:rgba(244,247,243,.78); --text-3:rgba(244,247,243,.65);
@@ -22,6 +23,12 @@
   --control:2.6667rem; --hit:2.6667rem; --cta:2.8333rem; --radius:0.3333rem; --radius-s:0.5rem; --radius-surface:0.6667rem; --hud-inset:2.3333rem;
   --dialogue-width:min(33.33vw,50rem);
   --t-hover:120ms; --t-panel:200ms; --t-dlg:160ms; --ease:cubic-bezier(.2,0,0,1);
+  /* R02 · MOTION TOKENS — mọi chuyển động trong game lấy từ đây */
+  --m-hover:120ms; --m-press:90ms; --m-select:170ms; --m-panel:200ms; --m-title:320ms; --m-dlg:170ms; --m-prompt-in:160ms; --m-prompt-out:120ms;
+  --m-fill:220ms; --m-trail:250ms; --m-xp:340ms; --m-plus:800ms; --m-lvup:600ms; --m-check:280ms; --m-shutter:130ms; --m-result:360ms; --m-reveal:420ms; --m-loop:1.2s;
+  --e-out:cubic-bezier(.16,1,.3,1); --e-std:cubic-bezier(.2,0,0,1); --e-in:cubic-bezier(.4,0,1,1); --e-io:cubic-bezier(.65,0,.35,1); --e-antic:cubic-bezier(.5,-.35,.3,1.2);
+  /* R02 · LỚP CHỒNG (z-index) */
+  --z-world:5; --z-hud:6; --z-dialogue:9; --z-panel:11; --z-modal:14; --z-orbit:20; --z-toast:30; --z-load:40; --z-tip:60;
   --shadow-text:0 1px 0.1667rem rgba(0,0,0,.55),0 0 0.6667rem rgba(0,0,0,.25);
   /* ánh xạ biến của ui.css cũ → mọi panel cũ đổi theo */
   --cap:transparent; --cap-h:transparent; --panel:var(--surface-hi); --blur:0rem;
@@ -45,8 +52,8 @@ button:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible,a:focu
 .panel,.mbox{background:var(--surface-hi);border:1px solid var(--line);border-radius:var(--radius-surface);box-shadow:0 1rem 2.6667rem rgba(4,16,18,.35);-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text)}
 .panel::before,.panel::after,.mbox::before,.mbox::after{display:none}
 .ph{gap:0.6667rem;min-height:2.6667rem}
-.ph h2{font:600 1.8333rem/2.5rem var(--font-title);letter-spacing:-.015em;margin:0}
-.ph h3{font:600 1.3333rem/2rem var(--font-title);letter-spacing:-.015em;margin:0}
+.ph h2{font:600 2rem/2.4167rem var(--font-title);letter-spacing:.005em;margin:0}
+.ph h3{font:600 1.3333rem/1.75rem var(--font-title);letter-spacing:.02em;margin:0}
 .lm-label{font:500 0.9167rem/1.3333rem var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
 .lm-hint,.help{font:400 1rem/1.3333rem var(--font-body);color:var(--text-3)}
 hr,.lm-rule{border:0;height:1px;background:var(--line-2);margin:0}
@@ -113,15 +120,15 @@ select option{background:var(--base);color:var(--text)}
 #hBR{right:var(--hud-inset);bottom:var(--hud-inset);gap:0.6667rem}
 /* scrim cục bộ: vùng tối mềm sau cụm chữ, không viền, không hộp */
 .lm-scrim{position:relative}
-.lm-scrim::after{content:"";position:absolute;z-index:-1;inset:-14px -22px;border-radius:3.3333rem;pointer-events:none;background:radial-gradient(closest-side,rgba(10,30,33,.5),rgba(10,30,33,.3) 60%,rgba(10,30,33,0))}
+.lm-scrim::after{content:"";position:absolute;z-index:-1;inset:-16px -28px;border-radius:4rem;pointer-events:none;background:radial-gradient(closest-side,rgba(10,30,33,.58),rgba(10,30,33,.36) 60%,rgba(10,30,33,0))}
 /* --- trạng thái trái trên: avatar 36 · tên · cấp · 3 thanh chỉ số · vị trí · giờ --- */
 #hProf{gap:0.8333rem;align-items:flex-start}
 #hProf .av,#hProf.min .av{width:3rem;height:3rem;padding:0;border-radius:50%;background:none;box-shadow:0 0 0 1px rgba(244,247,243,.35);flex:none}
 #hProf .av img{border:0}
-#hProf .pbody,#hProf.min .pbody{margin:0;min-width:0;padding:0;border-radius:0;display:flex;flex-direction:column;gap:0.3333rem}
+#hProf .pbody,#hProf.min .pbody{margin:0;min-width:18.6667rem;overflow:visible;padding:0;border-radius:0;display:flex;flex-direction:column;gap:0.3333rem}
 #hProf .hd{height:1.5rem;gap:0.5rem;align-items:center;position:relative}
-#hProf .nm{font:600 1.0833rem/1.5rem var(--font-body);letter-spacing:0}
-#hProf .lv{font:500 0.9167rem/1.3333rem var(--font-body);color:var(--text-2);padding:0;border:0;background:none;letter-spacing:0}
+#hProf .nm{font:600 1.3333rem/1.5rem var(--font-title);letter-spacing:.02em}
+#hProf .lv{font:600 1.0833rem/1.3333rem var(--font-title);color:var(--mint);padding:0;border:0;background:none;letter-spacing:.04em}
 #hProf .lv:empty{display:none}
 #hProf .tg{position:static;width:2rem;height:2rem;min-width:2rem;font-size:1.1667rem;margin-left:0.1667rem}
 #hProf .tg svg{width:1.1667rem;height:1.1667rem}
@@ -270,7 +277,7 @@ html[data-fx=high] .modal.on .mbox{animation:lmIn var(--t-panel) var(--ease) bot
 /* --- CÀI ĐẶT (600 px) --- */
 #sBox{width:50rem;height:min(53.3333rem,calc(100vh - 5.3333rem));display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:0;gap:0;overflow:hidden}
 .vs-head{display:flex;align-items:center;gap:1rem;padding:1.5rem 1.3333rem 0.8333rem 2rem}
-.vs-head h2{margin:0;font:600 1.8333rem/2.5rem var(--font-title);letter-spacing:-.015em}
+.vs-head h2{margin:0;font:600 2rem/2.4167rem var(--font-title);letter-spacing:.005em}
 .vs-head kbd{font:500 0.9167rem/1.3333rem var(--font-body);color:var(--text-3);border:1px solid var(--line);border-radius:var(--radius);padding:1px 0.5rem}
 .vs-seal,.vl-eyebrow,.vl-knot{display:none!important}
 .vs-tabs{display:flex;gap:0.1667rem;padding:0 1.6667rem;border-bottom:1px solid var(--line-2);position:relative;overflow-x:auto;scrollbar-width:none}
@@ -281,7 +288,7 @@ html[data-fx=high] .modal.on .mbox{animation:lmIn var(--t-panel) var(--ease) bot
 .vs-content{overflow:auto;padding:0.3333rem 2rem 1.3333rem;min-height:0}
 .vs-page>h3,.vs-page>.vs-lead{display:none}
 .vs-group{margin:0;padding:0;border:0;background:none;border-radius:0}
-.vs-group>h4{margin:1.3333rem 0 0.3333rem;padding:0 0.6667rem;font:500 0.9167rem/1.3333rem var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.vs-group>h4{margin:1.5rem 0 0.3333rem;padding:0 0.6667rem;font:600 1.1667rem/1.75rem var(--font-title);letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
 #sBox .vs-group>label,.vs-row,#sCtl label,#sAdv label,#sKeys label,#sKeys .kr{display:flex;align-items:center;justify-content:space-between;gap:1.3333rem;min-height:3rem;padding:0 0.6667rem;margin:0;border:0;border-bottom:1px solid var(--line-2);border-radius:0;font:400 1.0833rem/1.6667rem var(--font-body);color:var(--text);transition:background var(--t-hover) var(--ease)}
 #sBox .vs-group>label:hover,.vs-row:hover,#sCtl label:hover,#sAdv label:hover,#sKeys label:hover{background:var(--hover)}
 #sBox .vs-group>label:focus-within,.vs-row:focus-within{background:var(--active)}
@@ -415,6 +422,122 @@ html body #vyWard button{height:var(--control);padding:0 0.8333rem;border:1px so
 html body #vyWard button:hover{background:var(--hover);color:var(--text)}
 html body #vyWard button.on{background:var(--active);border-color:rgba(185,231,216,.45);color:var(--text);font-weight:500}
 html body #vyWard .note{font:400 1rem/1.3333rem var(--font-body);color:var(--text-3);opacity:1}
+
+
+/* =====================================================================
+   REVISION 02 — typography có giọng riêng + motion graphic theo sự kiện
+   ===================================================================== */
+html[data-disp=oswald]{--font-title:'Oswald','Inter',sans-serif}
+html[data-disp=fraunces]{--font-title:'Fraunces','Inter',serif}
+.lm-display{font-family:var(--font-title);font-weight:600;letter-spacing:.005em}
+.lm-sub{font:600 1.1667rem/1.75rem var(--font-title);letter-spacing:.04em;text-transform:uppercase}
+#hNote .ns,#hNote h4,#hNote .nh,#pbUI .lbl{font-family:var(--font-title)!important;font-weight:600!important;font-size:1.0833rem!important;line-height:1.5rem!important;letter-spacing:.05em!important;color:var(--text-2)!important}
+/* tiêu đề màn: mask reveal + dịch 0.5rem khi MỞ (không chạy lại khi đứng yên) */
+@keyframes lmMask{from{clip-path:inset(0 0 100% 0);transform:translateY(0.5rem)}to{clip-path:inset(0 0 0 0);transform:none}}
+html[data-fx=high] .modal.on .ph h2,html[data-fx=high] .modal.on .vs-head h2,html[data-fx=high] #pbUI .panel h1{animation:lmMask var(--m-title) var(--e-out) both}
+/* nút: nhấn co nhẹ 90 ms, thả về; hover 120 ms */
+.pb,.pl,.rb,.tg,.chip,#hTop .ib,.lm-step button,.mapc{transition-duration:var(--m-hover)}
+.pb:active,.pl:active,.rb:active,.tg:active,#hTop .ib:active,.lm-step button:active{transform:scale(.96);transition:transform var(--m-press) var(--e-std)}
+input[type=checkbox]::after{transition:transform var(--m-select) var(--e-antic),background var(--m-select)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-webkit-slider-thumb{transition:transform var(--m-hover) var(--e-std)}
+.lm-step output{transition:opacity var(--m-select)}
+/* bảng / ngăn kéo: 1 chuyển động khi hiện (không stagger danh sách dài) */
+@keyframes lmPanel{from{opacity:0;transform:translateY(0.5rem)}to{opacity:1;transform:none}}
+html[data-fx=high] #hNote:not([hidden]),html[data-fx=high] #hTasks:not([hidden]),html[data-fx=high] #hChat.on,html[data-fx=high] #mDrawer:not([hidden]),html[data-fx=high] #vyWard{animation:lmPanel var(--m-panel) var(--e-out) both}
+/* toast: trượt xuống 4 px khi hiện, lên khi tắt */
+#toast{transform:translate(-50%,-4px);transition:opacity var(--m-dlg) var(--e-std),transform var(--m-dlg) var(--e-out)!important}
+#toast.show{transform:translate(-50%,0)}
+
+/* ---------- LOADING: không còn thẻ; chữ ký chuyển động trên nền cảnh ---------- */
+#load{z-index:var(--z-load);background:#0a1f22;transition:opacity 220ms var(--e-std)}
+#load::before{background:linear-gradient(to top,rgba(8,26,28,.78),rgba(8,26,28,0) 42%),linear-gradient(to right,rgba(8,26,28,.45),rgba(8,26,28,0) 40%)}
+#load::after{background:#0a1f22}
+#lui{position:absolute;z-index:2;left:4.6667rem;right:auto;bottom:4.6667rem;top:auto;width:auto;max-width:calc(100vw - 9.3333rem);padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text);text-shadow:0 1px 0.1667rem rgba(0,0,0,.45)}
+#lttl{display:flex;gap:1.1667rem;font:600 3.6667rem/3.6667rem var(--font-title);letter-spacing:.06em;color:var(--text)}
+#lttl .w{display:flex;overflow:hidden;padding-bottom:0.1667rem}
+#lttl .w>span{display:inline-block;transform:translateY(105%);animation:lmGlyph var(--m-reveal) var(--e-out) forwards}
+#lttl .w:first-child>span:nth-child(1){animation-delay:40ms}#lttl .w:first-child>span:nth-child(2){animation-delay:80ms}#lttl .w:first-child>span:nth-child(3){animation-delay:120ms}#lttl .w:first-child>span:nth-child(4){animation-delay:160ms}
+#lttl .w:last-child>span:nth-child(1){animation-delay:230ms}#lttl .w:last-child>span:nth-child(2){animation-delay:270ms}#lttl .w:last-child>span:nth-child(3){animation-delay:310ms}
+#lttl .w:last-child{color:var(--mint)}
+@keyframes lmGlyph{to{transform:none}}
+#lui .lrow{display:flex;align-items:center;gap:0.8333rem;margin-top:1.1667rem;font:500 1.0833rem/1.5rem var(--font-body);color:var(--text-2);opacity:0;animation:lmFade var(--m-panel) var(--e-std) 380ms forwards}
+#lmsg{font:500 1.0833rem/1.5rem var(--font-body);color:var(--text-2);max-width:56ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lpct{font:500 1rem/1.5rem var(--font-data);font-variant-numeric:tabular-nums;color:var(--text-3);margin-left:0.3333rem}
+.larc{width:1.1667rem;height:1.1667rem;flex:none;animation:lmSpin var(--m-loop) linear infinite}
+.larc circle{fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-dasharray:14 50.3}
+@keyframes lmSpin{to{transform:rotate(360deg)}}
+#lbar{position:absolute;z-index:2;left:0;right:0;bottom:0;height:0.1667rem;margin:0;border-radius:0;background:rgba(244,247,243,.12);overflow:hidden}
+#lbar i{display:block;height:100%;width:0;border-radius:0;background:var(--mint);box-shadow:none;transition:width 260ms var(--e-std)}
+#load.black #lui{opacity:0;transform:none;transition:opacity 180ms}
+#load.pick #lui,#load.pick #lbar{display:none}
+.lspin{width:1.1667rem;height:1.1667rem;border:0.1667rem solid rgba(244,247,243,.16);border-top-color:var(--mint);animation:lmSpin var(--m-loop) linear infinite}
+
+/* ---------- LỜI NHẮC TƯƠNG TÁC (thay ghim) ---------- */
+#ixRoot{position:fixed;inset:0;z-index:var(--z-world);pointer-events:none}
+.ixp{position:absolute;left:0;top:0;display:flex;align-items:center;gap:0.6667rem;margin:0;padding:0.3333rem 0.5rem;border:0;background:none;cursor:pointer;pointer-events:none;color:var(--text);
+  opacity:0;translate:-50% calc(-100% + 0.3333rem);transition:opacity var(--m-prompt-out) var(--e-in),translate var(--m-prompt-out) var(--e-in);will-change:transform}
+.ixp.on{opacity:1;translate:-50% -100%;pointer-events:auto;transition:opacity var(--m-prompt-in) var(--e-out),translate var(--m-prompt-in) var(--e-out)}
+.ixp .k{min-width:2rem;height:2rem;padding:0 0.5rem;box-sizing:border-box;display:grid;place-items:center;border-radius:var(--radius);border:1px solid rgba(244,247,243,.7);background:rgba(10,30,33,.62);font:600 1rem/1 var(--font-body);color:var(--text)}
+.ixp .t{font:500 1.0833rem/1.5rem var(--font-body);white-space:nowrap;text-shadow:0 1px 0.1667rem rgba(0,0,0,.7),0 0 0.8333rem rgba(0,0,0,.35)}
+.ixp:hover .k{background:var(--text);color:var(--base)}
+.ixp.active .k{border-color:var(--mint);color:var(--mint)}
+.ixp.hit .k{animation:lmHit var(--m-select) var(--e-std)}
+@keyframes lmHit{50%{transform:scale(.88);background:var(--mint);color:var(--base)}}
+#pins{display:none!important}
+
+/* ---------- HUD: chỉ số = icon + thanh phân đoạn + vệt hao hụt + trạng thái thấp bằng chữ ---------- */
+.stat{grid-template-columns:1.1667rem 8rem 1.8333rem auto;gap:0.5rem;height:1.1667rem}
+.stat .lb{display:grid;place-items:center;color:var(--text-2);font-size:1rem}
+.stat .lb svg{width:1rem;height:1rem}
+.stat .lb .sr,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stat .trk{position:relative;height:0.3333rem;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.stat .trk::before{content:"";position:absolute;inset:0;background:rgba(244,247,243,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 1px),transparent calc(10% - 1px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 1px),transparent calc(10% - 1px) 10%)}
+.stat .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:0;transition:width var(--m-fill) var(--e-std);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(0.8rem - 1px),transparent calc(0.8rem - 1px) 0.8rem);mask:repeating-linear-gradient(90deg,#000 0 calc(0.8rem - 1px),transparent calc(0.8rem - 1px) 0.8rem)}
+.stat .trk i.tr{background:var(--text)!important;opacity:0;transition:width var(--m-trail) var(--e-in) 120ms,opacity var(--m-trail) var(--e-std) 120ms}
+.stat b{font:500 1rem/1.1667rem var(--font-data);font-variant-numeric:tabular-nums}
+.stat .lowt{display:none;font:600 0.8333rem/1.1667rem var(--font-body);font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:var(--coral)}
+.stat.low .lowt{display:inline}
+.stat.low .lb,.stat.low b{color:var(--coral)}
+/* XP: thanh 0.25rem chia 10 đoạn + số tabular; +XP thoáng qua; lên cấp 1 lần */
+#pXpb{position:relative;overflow:visible;max-width:none;display:grid;grid-template-columns:11rem auto;align-items:center;gap:0.6667rem;height:1rem;margin:1px 0 0.25rem;padding:0;background:none;border:0;cursor:pointer;width:auto}
+#pXpb::before{content:"";grid-column:1;grid-row:1;height:0.25rem;background:rgba(244,247,243,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 1.0167rem,transparent 1.0167rem 1.1rem);mask:repeating-linear-gradient(90deg,#000 0 1.0167rem,transparent 1.0167rem 1.1rem)}
+#pXpF{grid-column:1;grid-row:1;justify-self:start;height:0.25rem;border-radius:0;background:var(--champ)!important;box-shadow:none!important;transition:width var(--m-xp) var(--e-out);-webkit-mask:repeating-linear-gradient(90deg,#000 0 1.0167rem,transparent 1.0167rem 1.1rem);mask:repeating-linear-gradient(90deg,#000 0 1.0167rem,transparent 1.0167rem 1.1rem)}
+#pXpT{grid-column:2;grid-row:1;position:static;transform:none;font:500 0.9167rem/1rem var(--font-data)!important;font-variant-numeric:tabular-nums;color:var(--text-2)!important;text-shadow:var(--shadow-text);letter-spacing:0;white-space:nowrap}
+.xpplus{position:absolute;left:11.3333rem;top:-14px;font:600 1rem/1.1667rem var(--font-title);letter-spacing:.04em;color:var(--champ);opacity:0;pointer-events:none;text-shadow:var(--shadow-text)}
+.xpplus.on{animation:lmPlus var(--m-plus) var(--e-out) both}
+@keyframes lmPlus{0%{opacity:0;transform:translateY(0.3333rem)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+#hProf.lvup #pLv{animation:lmLv var(--m-lvup) var(--e-out)}
+#hProf.lvup #pXpb::after{content:"";position:absolute;left:0;top:0.3333rem;width:11rem;height:0.25rem;background:linear-gradient(90deg,transparent,var(--text),transparent);animation:lmSweep var(--m-lvup) var(--e-io) both}
+@keyframes lmLv{0%{clip-path:inset(0 0 100% 0);transform:translateY(0.4167rem)}60%{clip-path:inset(0)}100%{transform:none}}
+@keyframes lmSweep{from{transform:translateX(-100%);opacity:0}40%{opacity:1}to{transform:translateX(100%);opacity:0}}
+#pTi{font:500 0.9167rem/1.1667rem var(--font-body);color:var(--text-3)}
+.xu,#pXu{font:500 1rem/1.3333rem var(--font-data);font-variant-numeric:tabular-nums;color:var(--champ)}
+/* người kia: đổi trạng thái → mờ chuyển; vừa vào → check hiện 1 lần */
+#hPeer.chg .st{animation:lmFade 160ms var(--e-std)}
+#hPeer.joined .st::before{animation:lmPop var(--m-check) var(--e-out)}
+@keyframes lmPop{from{transform:scale(0)}to{transform:none}}
+/* tên địa điểm khi vào map (event / location reveal) */
+#lmReveal{position:fixed;z-index:var(--z-dialogue);left:50%;top:18%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:0.3333rem;pointer-events:none;text-shadow:0 1px 0.25rem rgba(0,0,0,.55),0 0 1.3333rem rgba(0,0,0,.3)}
+#lmReveal .ey{font:600 1rem/1.3333rem var(--font-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mint);opacity:0}
+#lmReveal b{font:600 2.6667rem/3rem var(--font-title);letter-spacing:.02em;color:var(--text);clip-path:inset(0 0 100% 0);transform:translateY(0.6667rem)}
+#lmReveal .ln{display:block;width:5.3333rem;height:1px;background:var(--text);transform:scaleX(0);opacity:.8}
+#lmReveal.in .ey{animation:lmFade 240ms var(--e-std) 60ms both}
+#lmReveal.in b{animation:lmMask var(--m-reveal) var(--e-out) 120ms both}
+#lmReveal.in .ln{animation:lmLine 360ms var(--e-out) 300ms both}
+@keyframes lmLine{to{transform:none}}
+#lmReveal.out{opacity:0;transition:opacity 300ms var(--e-in)}
+
+/* ---------- QTE: kết quả 250–450 ms (đúng / trượt có chữ + icon) ---------- */
+#xr .qte .ringw.done .key{animation:lmPop var(--m-check) var(--e-out)}
+#xr .qte .who span{transition:color var(--m-select)}
+#xr .qte .who .ok svg,#xr .qte .who .no svg{animation:lmPop var(--m-check) var(--e-out)}
+#xr .qte .who .no{animation:lmNudge var(--m-result) var(--e-std)}
+@keyframes lmNudge{25%{transform:translateX(-3px)}50%{transform:translateX(0.25rem)}75%{transform:translateX(-1px)}}
+#xr .msg{transition:opacity var(--m-result) var(--e-std)}
+
+@media (prefers-reduced-motion:reduce){#lttl .w>span{transform:none;animation:none}#lui .lrow{opacity:1;animation:none}.larc{animation:none}#lmReveal b{clip-path:none;transform:none}}
+html[data-fx=lite] #lttl .w>span{transform:none;animation:none}html[data-fx=lite] #lui .lrow{opacity:1;animation:none}
 
 /* ===================== 10. CHUYỂN ĐỘNG + CHẾ ĐỘ NHẸ ===================== */
 @keyframes lmIn{from{opacity:0;transform:translateY(0.5rem)}to{opacity:1;transform:none}}

@@ -19,7 +19,7 @@ const css = `
 #vyPhoto .bar button.on{background:rgba(185,231,216,.18);color:#F4F7F3}
 #vyPhoto .bar button.go{height:34px;margin-left:8px;background:#F4F7F3;color:#123236;padding:0 16px}
 #vyPhoto .bar button svg{width:16px;height:16px}
-#vyPhoto .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 min(16vw,140px)/1 'Manrope','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35)}
+#vyPhoto .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 min(16vw,140px)/1 'Barlow Condensed','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35)}
 #vyPhoto .fl{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .45s ease-out}
 #vyPhoto.hideui .bar{display:none}
 `;

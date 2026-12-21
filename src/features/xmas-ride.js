@@ -53,7 +53,7 @@ const CSS = `
 #xr .top button:hover{background:rgba(255,255,255,.07);color:#F4F7F3}
 /* QTE: 1 phím + vòng thời gian + phản hồi 2 người (chữ + icon, không chỉ màu) */
 #xr .qte{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
-#xr .qte .lab{font:600 22px/28px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.35)}
+#xr .qte .lab{font:600 24px/28px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.35)}
 #xr .qte .ring{position:relative;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:#123236;
   background:conic-gradient(#F4F7F3 var(--qte-time,360deg),rgba(244,247,243,.2) 0) ;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
 #xr .qte .ringw{position:relative;width:64px;height:64px;display:grid;place-items:center}
@@ -64,10 +64,10 @@ const CSS = `
 #xr .qte .who span{display:inline-flex;align-items:center;gap:4px;padding:0;border-radius:0;background:none}
 #xr .qte .who svg{width:14px;height:14px}
 #xr .qte .who .ok{color:#B9E7D8} #xr .qte .who .no{color:#F1A8A4}
-#xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 28px/36px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;text-shadow:0 2px 12px rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
+#xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 32px/36px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.03em;text-shadow:0 2px 12px rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
 #xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 20px;border-radius:8px;background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);box-shadow:0 12px 32px rgba(4,16,18,.35);
   pointer-events:auto;text-align:center;display:none;min-width:300px}
-#xr .pop b{display:block;font:600 16px/24px 'Manrope','Inter',sans-serif;letter-spacing:-.015em;margin-bottom:12px}
+#xr .pop b{display:block;font:600 18px/24px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.02em;margin-bottom:12px}
 #xr .pop button{height:34px;border:1px solid rgba(244,247,243,.12);border-radius:4px;padding:0 16px;margin:0 4px;background:none;color:#F4F7F3;font:500 13px/18px 'Inter',sans-serif;cursor:pointer}
 #xr .pop button:hover{background:rgba(255,255,255,.07)}
 #xr .pop button.go{background:#F4F7F3;color:#123236;border-color:#F4F7F3}

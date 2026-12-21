@@ -14,6 +14,7 @@ import {Fx} from './ui/fx.js';
 import {mountSettings} from './ui/vl-settings.js';
 import {mountMotion} from './ui/vl-motion.js';
 import {mountOrbit} from './ui/orbit.js';
+import {mountHudFx} from './ui/hud-fx.js';
 // ===== HUD / UI mới (kiểu game) =====
 (function buildHUD(){
   const $=id=>document.getElementById(id),V=()=>window.VY;
@@ -172,7 +173,7 @@ import {mountOrbit} from './ui/orbit.js';
     if(L.on){const go=async()=>{['pointerdown','keydown','touchstart'].forEach(ev=>removeEventListener(ev,go,true));if(!playing&&src==='lofi'){playing=await Lofi.toggle();showT()}};
       ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,go,true));toast('Bấm vào đâu đó để nhạc chạy tiếp')}}}
   showT();
-  setTimeout(()=>{try{mountMotion();mountOrbit()}catch(e){console.warn('[ui]',e)}},0);
+  setTimeout(()=>{try{mountMotion();mountOrbit();mountHudFx()}catch(e){console.warn('[ui]',e)}},0);
 })();
 // ===== thanh công cụ gọn theo nhóm + cửa sổ nổi kéo/đổi cỡ được =====
 import('./ui/toolbar.js').then(m=>m.organizeToolbar()).catch(e=>console.warn('[toolbar]',e));
