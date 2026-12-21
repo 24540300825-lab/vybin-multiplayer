@@ -618,7 +618,7 @@ export default {
     // ghim photobooth (đồ trang trí Giáng sinh) → mở booth mới (thay chế độ 📸 cũ)
     const prev = window.__vySpot;
     window.__vySpot = (id, d) => { if (id === 'photobooth' || id === 'PIN_photobooth') { setTimeout(openBooth, 700); return true; } return prev ? prev(id, d) : false; };
-    window.__vyPhotobooth = {open: openBooth, close: closeBooth};
+    window.__vyPhotobooth = {open: openBooth, close: closeBooth, sid: () => sidOf()};   // sid: UI Review Mode giả lập người kia 'sẵn sàng'
   },
 };
 

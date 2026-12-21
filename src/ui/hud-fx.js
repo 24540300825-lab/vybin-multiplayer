@@ -3,7 +3,7 @@
 // Mọi hiệu ứng chạy 1 lần theo sự kiện rồi đứng yên; không vòng lặp khi rảnh. prefers-reduced-motion → đổi tức thì.
 import {ic} from './icons.js';
 const $ = id => document.getElementById(id);
-const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'lite';
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'lite' || document.documentElement.classList.contains('lm-rm');   // lm-rm: xem trước giảm chuyển động (Review Mode)
 const nf = n => Math.round(n).toLocaleString('vi-VN');
 const ease = t => 1 - Math.pow(1 - t, 3);
 
@@ -84,6 +84,7 @@ export function mountHudFx() {
     requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, RM() ? 1800 : 2600);
   };
+  window.__vlLocReplay = () => { window.__vlLocShown = false; const o = $('lmReveal'); if (o) o.remove(); reveal(); };   // UI Review Mode (F8): phát lại
   // màn loading có thể nằm ở trang vỏ (shell, cùng origin) chứ không ở khung game → chờ CẢ HAI tắt
   let pl = null; try { if (parent !== window) pl = parent.document.getElementById('load'); } catch (e) {}
   const gone = l => !l || l.style.display === 'none' || l.classList.contains('out') || !l.isConnected;

@@ -38,6 +38,10 @@ export class Session {
     if (this.sb) return;
     this.needLogin = false;
     this.setState('connecting', 'Đang kết nối...');
+    if (CONFIG.review) {   // UI Review Mode: hỏi máy chủ trước — production luôn bị chặn, không bao giờ dựng máy chủ giả lập ở đó
+      const {reviewAllowed} = await import('../review/gate.js');
+      if (!(await reviewAllowed())) { const e = new Error('Review Mode chỉ mở trên bản preview đã cấp quyền.'); e.code = 'review_blocked'; throw e; }
+    }
     const mod = await import(/* @vite-ignore */ CONFIG.mock || CONFIG.supabaseJs);
     const createClient = mod.createClient || (mod.default && mod.default.createClient);
     this.sb = createClient(CONFIG.supabaseUrl || 'http://mock', CONFIG.supabaseAnonKey || 'mock', {

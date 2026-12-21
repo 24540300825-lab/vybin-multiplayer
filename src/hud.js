@@ -34,8 +34,8 @@ import {mountHudFx} from './ui/hud-fx.js';
   $('sWho').textContent=(window.LOCAL_SLOT==='bin')?'Bin':'Vy';
   // bản tài khoản: nút này = Đăng xuất (để đăng nhập Gmail khác). Chơi một mình (?solo): đổi nhân vật như cũ.
   {const acc=()=>{const s=window.VYNET&&window.VYNET.sess;return s&&s.account?s:null};
-   if(!window.CONFIG_SOLO&&!/[?&]solo/.test(location.search)&&!/[?&]mock=/.test(location.search))$('sChg').textContent='Đăng xuất';
-   $('sChg').onclick=async()=>{const s=acc();
+   if(!window.CONFIG_SOLO&&!/[?&]solo/.test(location.search)&&!/[?&]mock=/.test(location.search)&&!window.__VL_RV)$('sChg').textContent='Đăng xuất';
+   $('sChg').onclick=async()=>{if(window.__VL_REVIEW){window.__VL_REVIEW.switchChar();return}const s=acc();
     if(s){if(!confirm('Đăng xuất khỏi tài khoản này? Tiến trình vẫn được lưu — đăng nhập lại là vào đúng nhân vật.'))return;await s.signOut();(window.top||window).location.reload();return}
     if(!confirm('Đổi nhân vật? Trang sẽ tải lại và hiện màn chọn Bin / Vy.'))return;try{localStorage.removeItem('vyChar')}catch(e){}const W=window.top||window,u=new URL(W.location.href);u.searchParams.delete('as');u.searchParams.delete('g');W.location.href=u.toString()}}
   {const MAPID=window.MAPID,MI={living:['home','Phòng khách','Phòng khách 2 tầng, cửa sang phòng Vy & Bin'],vy:['home','Phòng Vy','Studio của Vy (gác lửng)'],bin:['home','Phòng Bin','Studio của Bin (gác lửng)'],exterior:['building','Vườn ngoài nhà','Sân vườn quanh nhà, cổng & hàng rào'],
@@ -103,6 +103,7 @@ import {mountHudFx} from './ui/hud-fx.js';
   // --- chỉ số
   const S={hp:98,st:68,fo:72,mo:78};
   function setB(k,id,txt){$('b'+id).style.width=Math.max(2,S[k])+'%';$('v'+id).textContent=txt!=null?txt:Math.round(S[k])}
+  window.__vyStats={get:()=>({...S}),set:(k,v)=>{if(!(k in S))return;S[k]=Math.min(100,Math.max(0,+v||0));setB(k,{hp:'Hp',st:'St',fo:'Fo',mo:'Mo'}[k])}};   // UI Review Mode (F8): xem hiệu ứng tụt / thấp của thanh chỉ số
   setInterval(()=>{const v=V();if(!v)return;const c=v.local;const clip=c.cur?c.cur.getClip().name:'',mode=c.P.mode;const dt=.5;
     const run=/RUN/.test(clip),walk=/WALK/.test(clip),typ=/TYPING/.test(clip),slp=/SLEEP/.test(clip)||mode==='bed';
     S.st=Math.min(100,Math.max(0,S.st+(run?-2.2:walk?-.3:slp?3:.8)*dt));

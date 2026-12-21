@@ -22,7 +22,8 @@ export async function connectStep({gate, hide, LB}) {
     LB(5, 'Đang kết nối phòng "' + CONFIG.room + '"...');
     const fatal = e => {
       hide();
-      if (e.code === 'full') gate.show('🚪', 'Phòng đã đủ 2 người', 'BIN và VY đều đã có người. Thử lại sau, hoặc vào phòng khác bằng ?room=ten-phong.', [['Thử lại', reload]]);
+      if (e.code === 'review_blocked') gate.show('⚠️', 'Không mở được Review Mode', String(e.message) + ' Người chơi vào bằng địa chỉ thường, không kèm ?review=1.', []);
+      else if (e.code === 'full') gate.show('🚪', 'Phòng đã đủ 2 người', 'BIN và VY đều đã có người. Thử lại sau, hoặc vào phòng khác bằng ?room=ten-phong.', [['Thử lại', reload]]);
       else gate.show('⚠️', 'Không kết nối được', String(e.message || e), [['Thử lại', reload], ['Chơi một mình', () => { const u = new URL(location.href); u.searchParams.set('solo', '1'); location.href = u; }]]);
     };
     try { await sess.init(); } catch (e) { fatal(e); return null; }

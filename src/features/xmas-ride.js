@@ -490,7 +490,7 @@ export default {
     window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 650); return true; } return prev ? prev(id, d) : false; };
     // thử nhanh: ?ride=1 tự lên xe sau khi vào map
     if (/[?&]ride=1/.test(location.search)) setTimeout(() => start('A', false, 'solo', 2.4), 1500);
-    window.__xmasRide = {start: () => start('A', false, 'solo', 2.4), get R() { return R; }, rig, tree, RIDE_T, FIN, setT: t => { if (R) R.t = t; }};
+    window.__xmasRide = {start: () => start('A', false, 'solo', 2.4), get R() { return R; }, rig, tree, RIDE_T, FIN, setT: t => { if (R) R.t = t; }, qteAt: k => QTE[k] && QTE[k].t(), tap};
   },
 };
 

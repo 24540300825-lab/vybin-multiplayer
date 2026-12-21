@@ -544,6 +544,9 @@ html[data-fx=lite] #lttl .w>span{transform:none;animation:none}html[data-fx=lite
 @keyframes lmFade{from{opacity:0}to{opacity:1}}
 @keyframes lmOrb{from{opacity:0;transform:translate(calc(var(--x) * .85),calc(var(--y) * .85))}to{opacity:1;transform:translate(var(--x),var(--y))}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* xem trước giảm chuyển động (UI Review Mode → F8): giống hệt khi máy bật prefers-reduced-motion */
+html.lm-rm *,html.lm-rm *::before,html.lm-rm *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+html.lm-rm #lttl .w>span{transform:none;animation:none}html.lm-rm #lui .lrow{opacity:1;animation:none}html.lm-rm .larc{animation:none}html.lm-rm #lmReveal b{clip-path:none;transform:none}
 html[data-fx=lite] .modal.on,html[data-fx=lite] #vlOrbit.on{-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-fx=lite] .modal{background:rgba(6,18,20,.62)}
 /* màn hẹp (<900): giữ cỡ chữ, cho hộp thoại vừa màn */

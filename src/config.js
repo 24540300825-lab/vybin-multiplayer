@@ -20,4 +20,9 @@ export const CONFIG = {
   perf: q.has('perf'),
   test: /[?&]test/.test(location.search),
 };
-CONFIG.multiplayer = !CONFIG.solo && !!((CONFIG.supabaseUrl && CONFIG.supabaseAnonKey) || CONFIG.mock);
+// UI Review Mode (?review=1): chỉ khi trang đầu đã bật lớp tách dữ liệu (index.html → window.__VL_RV, tức đúng tên miền preview).
+// Dùng máy chủ GIẢ LẬP trong trình duyệt (dev/review-backend.js): không đăng nhập Google, không đọc/ghi Supabase thật, không giữ slot thật.
+// Còn một bước chặn nữa trước khi kết nối: hỏi /api/review-env — bản production luôn bị từ chối (src/review/gate.js).
+CONFIG.review = q.get('review') === '1' && !!window.__VL_RV;
+if (CONFIG.review) { CONFIG.mock = '/dev/review-backend.js'; CONFIG.mockAccount = true; CONFIG.room = 'review'; CONFIG.solo = false; }
+CONFIG.multiplayer =!CONFIG.solo && !!((CONFIG.supabaseUrl && CONFIG.supabaseAnonKey) || CONFIG.mock);
