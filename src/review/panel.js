@@ -148,9 +148,11 @@ export function mountReview({api, sess, slot, mapId, SH}) {
       let seq = 0; const sid = m.d.sid, sent = {}, iv = setInterval(() => { const x = XR(), R = x && x.R; if (!R || R.sid !== sid) { if (Object.keys(sent).length || !x) clearInterval(iv); return; }
         for (const ev in x.WIN) if (!sent[ev] && R.t > x.WIN[ev][0] + 0.55 && R.t < x.WIN[ev][1]) { sent[ev] = 1; feat('xmas-ride', 'tap', {sid, ev, r: 'B', at: R.t, seq: ++seq}); } }, 60); setTimeout(() => clearInterval(iv), 120000);
     }
+    if (ghost.on && m && m.k === 'ping') setTimeout(() => deliver({k: 'pong', t: m.t}), 40);   // như máy thật: có trả lời ping → phiên không tưởng là mất kết nối
     if (ghost.on && m && m.k === 'hello') setTimeout(ghostSnap, 50);
     return r;
   };
+  sess.on('reconnected', () => { if (ghost.on) RV.ghostOn(other, {pv: PROTO, app: APP_VERSION}); });
   const invite = kind => {
     if (!ghost.on) { toast('Bật "' + NAME[other] + ' online" trước'); return; }
     const sid = Math.random().toString(36).slice(2, 9);
