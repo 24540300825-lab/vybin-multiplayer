@@ -1,522 +1,327 @@
-// 🦌 CƯỠI TUẦN LỘC — mùa Giáng sinh, sân thượng nhà L2 (map xmasdeck), bãi bên phải.
-// Ghim "Cưỡi tuần lộc" → (có người kia cùng map: mời) → lên xe → cất cánh qua cổng (+x) → bay một vòng quanh nhà + vườn VIBE LAB
-// → WIND (A kéo dây, B ghì người: xe chao rồi ổn) → GIFT (túi trượt, tự chạy) → FINALE ở cây Royal festival tree sau vườn
-// (A thả quà xoắn xuống gốc, B đưa sao lên đỉnh, chạm cùng một nhịp; 2/2 bấm trúng = reveal lớn, 1/2 – 0/2 vẫn tới đích, đèn thường)
-// → bay về, dừng ngoài cổng, lùi vào sân. Asset: assets/xmas-ride/ (tools/xmas/export_sleigh.py, export_tree.py — từ bộ NOEL của bạn).
-// Toạ độ: map xmasdeck (sàn sân thượng y = 0; vườn = glTF vườn + (9.6, −13.06, −2.0)). Mọi số chỉnh nhanh ở khối CẤU HÌNH.
+// 🦌 CHUYẾN XE NOEL EXPANSE — mùa Giáng sinh, sân thượng nhà L2 (map xmasdeck). Hợp đồng: Noel Expanse Cinematic QTE Direction Bible (22.12), 54 cảnh S00–S53, 5 sự kiện phối hợp.
+// Luồng: ghim → mời → chạy tới xe, lên xe, cất cánh qua cổng (ROOF) → màn đen, đổi sang thành phố Noel_Expanse_World → bay hết tuyến C00–C05 (CITY) → màn đen → hạ xuống sân (LAND) → trả đúng mọi thứ.
+// Thành phố là thế giới thứ hai trong CÙNG engine (src/features/noel/world.js), không phải đổi iframe map: hai người giữ nguyên kết nối, nhân vật và trạng thái phòng.
+// Module: noel/timeline (cảnh, sự kiện, phiên) · route (tuyến, đồng hồ) · shots (máy quay) · perf + actor (diễn xuất) · rig (xe) · stage (đèn, hậu kỳ, hạt) · ui (QTE) · world (thành phố).
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import {vurl} from '../manifest.js';
 import {MAP_CONFIGS} from '../map-configs.js';
 import {SFX} from '../sfx.js';
 import {hold, toast} from '../ui/overlay.js';
-import {QTE_WIN, PRE_ARC, SETTLE, ACTIONS, buildCues, windowsOf, clockOffset, createSession} from './xmas-ride/timeline.js';
-import {createDirector, SHOTS} from './xmas-ride/shots.js';
-import {mountRideUi} from './xmas-ride/ride-ui.js';
-import {CLIPS, checkClips} from './xmas-ride/clips.js';
+import {SHEET, LEN, KEYS, HOLD, ORDER, cue, cueAt, buildEvents, assisted, clockOffset, createSession} from './noel/timeline.js';
+import {buildCurve, buildMotion, buildPose, TREE} from './noel/route.js';
+import {SHOTS, QPOS, shotPose} from './noel/shots.js';
+import {perfAt, HAND} from './noel/perf.js';
+import {createRig, S} from './noel/rig.js';
+import {createStage} from './noel/stage.js';
+import {Actor, Springs} from './noel/actor.js';
+import {mountNoelUi} from './noel/ui.js';
 
-// ---------------------------------------------------------------- CẤU HÌNH
-const S = 1.5;                                   // tỉ lệ xe + tuần lộc (file gốc: xe dài 2.4 m → 3.6 m)
-const PARK = new THREE.Vector3(24.05, 0.03, -8.78);   // gốc xe khi đậu trên sân cất cánh
-const PARK_YAW = Math.PI / 2;                    // sân 90°: mũi tuần lộc hướng +x = ra cổng "Santa Departure Terminal"
-// bố cục từ santa-layout.json (toạ độ xe, chưa nhân tỉ lệ, +z = hướng tới)
-const LAY = {deerL: [-0.502, -0.003, 2.169], deerR: [0.268, -0.003, 2.169], hitchL: [-0.248, 0.362, 1.184], hitchR: [0.013, 0.362, 1.184]};
-// hai đệm ghế (A = người bấm ghim, B = người được mời / tự chạy): tâm đệm, mặt đệm y 0.67
-const SEAT = {A: [0.07, 0.67, -0.6], B: [-0.305, 0.67, -0.6]};
-const GROUND = -13.06;                           // mặt vườn trong toạ độ map xmasdeck
-const TREE = new THREE.Vector3(14.6, GROUND, -44); // cây Royal festival tree: ngoài hàng rào sau vườn (glTF vườn 5, 0, −42)
-const TS = 0.3;                                  // cây gốc cao 48.3 m → 14.5 m
-const TREE_TOP = 48.3, STAR_BASE = 44.67;        // (royal-tree.json, chưa nhân tỉ lệ)
-const VC = 9;                                   // tốc độ bay hành trình (m/s)
-const BEAT = 0.6;                                // 100 BPM: chạm cùng nhịp, giữ nửa nhịp
-const HOVER = new THREE.Vector3(TREE.x - 11.2, GROUND + 0.5 * 14.5 - 0.6, TREE.z + 3.6);   // xe đứng trước cây, ghế ngang ~55% chiều cao cây
-// lộ trình (map xmasdeck): cất cánh thẳng qua cổng (+x), vòng ra trước nhà → tây → sau → đông, vòng trước lần 2, bay ngang mái, tới cây;
-// về: vòng rộng phía đông, dừng NGOÀI cổng (mũi vẫn quay ra), rồi lùi vào sân đúng theo đường cất cánh (BACK) → không quẹt tường / lan can.
-// 4 điểm đầu là đường cất cánh đã quét va chạm (453 tư thế) — đừng sửa lẻ.
-const OUTSIDE = [48, 0.35, -8.3];                // điểm dừng ngoài cổng trước khi lùi vào
-const ROUTE = [
-  [24.05, 0.03, -8.78], [26.45, 0.12, -8.78], [32.45, 0.5, -8.78], [40.45, 0.2, -7.83],
-  [46, -1.2, -1.5], [42, -2.6, 7.5], [30, -3, 11.2],                                       // quành phải ra trước nhà
-  [17, -3, 11], [4, -3.5, 10.5], [-10, -3.5, 6.5], [-15, -3, -6], [-12, -2.5, -19],         // lướt ngang mặt tiền, vòng sang vườn tây
-  [4, -2, -21.5], [24, -2, -21.5], [40, -2.5, -17], [45, -2.5, -3],                         // vườn sau (WIND) → vườn đông (xa cổng)
-  [36, 1.0, 9], [20, 5, 12], [10, 9, 5], [8, 11, -6], [9, 6, -22],                          // vòng trước lần 2 (GIFT), vút lên bay ngang qua mái nhà gỗ
-  [2, -4, -31], [HOVER.x, HOVER.y, HOVER.z],                                                // hạ xuống trước cây (FINALE)
-  [TREE.x - 2, GROUND + 9, TREE.z + 11], [27, -0.5, -31], [38, 0.6, -24], [42.5, 0.5, -14.5], OUTSIDE];
-const BACK = [[24.05, 0.03, -8.78], [26.45, 0.12, -8.78], [32.45, 0.5, -8.78], [40.45, 0.4, -8.6], OUTSIDE];   // lùi vào sân (đi ngược từ cuối về đầu)
-const T_TURN = 0.7, T_BACK = 7.5;                // giây: đứng chỉnh mũi ngoài cổng · lùi vào chỗ đậu
-// điểm nút: [chỉ số trong ROUTE, tốc độ m/s]; 'H' = dừng ở cây cho FINALE
-const KNOTS = [[0, 0], [3, VC * 0.62], [7, VC], [11, VC], [16, VC], [19, VC * 0.9], [22, 0, 'H'], [25, VC * 0.6], [27, 0]];
-const EV_WIND = 12, EV_GIFT = 16;                // sự kiện ở điểm ROUTE nào
-const OUT = {A: [24.5, -6.38], B: [23.3, -6.38]};    // chỗ đứng khi xuống xe (cạnh xe, phía lối vào sân)
-
-const NAME = {bin: 'Bin', vy: 'Vy'};
-const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const PARK = new THREE.Vector3(24.05, 0.03, -8.78), PARK_YAW = Math.PI / 2;                 // xe đậu, mũi quay ra cổng (+x). Bố cục sân thượng giữ nguyên
+const OUTP = {A: [23.05, -7.10], B: [23.45, -6.42]};                                         // chỗ đứng khi xuống xe (bên phải xe)
+const NAME = {bin: 'Bin', vy: 'Vy'}, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const cl = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, sm5 = t => { t = cl(t, 0, 1); return t * t * t * (10 + t * (6 * t - 15)); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const T0 = id => cue(id).t0, T1 = id => cue(id).t1, READY_MS = 60000;
+// đường chạy tới xe (x, z three): ban công trước → lối vào sân → cạnh xe
+const RUN = [[12.6, -1.5], [17.0, -2.1], [20.4, -3.05], [21.75, -4.35], [22.15, -5.7], [22.75, -6.75], [23.15, -7.42]], RUN_V = 3.6;
 
 export default {
   id: 'xmas-ride',
   async init(ctx) {
     if (ctx.mapId !== 'xmasdeck' || !MAP_CONFIGS.xmasdeck) return;
     const V = window.VY; if (!V || !V.scene) return;
-    const scene = V.scene, camera = V.camera, controls = V.controls, api = V.api;
-    const me = ctx.slot || 'bin', them = ctx.other || (me === 'bin' ? 'vy' : 'bin');
+    const scene = V.scene, camera = V.camera, controls = V.controls, api = V.api, renderer = V.renderer, me = ctx.slot || 'bin', them = ctx.other || (me === 'bin' ? 'vy' : 'bin');
     const toon = m => { try { if (api.toonMat) api.toonMat(m); } catch (e) {} return m; };
+    const G = await createRig({toon}), rig = G.rig, P = G.P; scene.add(rig, G.props);
+    const stage = createStage({api, scene, camera, renderer, rig: G}), K = stage.K;
+    const U = mountNoelUi({me, onExit: () => quit()});
 
-    // ================================================================ ASSET
-    const loader = new GLTFLoader();
-    const [gS, gD, gT, binT] = await Promise.all([
-      loader.loadAsync(vurl('assets/xmas-ride/santa-sleigh.glb')), loader.loadAsync(vurl('assets/xmas-ride/santa-deer.glb')),
-      loader.loadAsync(vurl('assets/xmas-ride/royal-tree.glb')), fetch(vurl('assets/xmas-ride/royal-tree.bin')).then(r => r.arrayBuffer())]);
-    const toonify = root => root.traverse(o => {
-      if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      const conv = m => { const n = new THREE.MeshStandardMaterial({color: m.color, map: m.map || null, roughness: 0.85, metalness: 0});
-        if (n.map) n.map.colorSpace = THREE.SRGBColorSpace; n.name = m.name; return toon(n); };
-      o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
-    });
+    // ================================================================ TUYẾN + ĐỒNG HỒ
+    const curve = buildCurve(), motion = buildMotion(curve, KEYS, HOLD), path = buildPose(curve, motion), turns = turnDirs();
+    function turnDirs() { const q0 = buildEvents().canal.q0, y = t => path.yaw(t, 14); return [q0 + .7, q0 + 2.2].map(t => (wrap(y(t + .55) - y(t - .55)) > 0 ? 'right' : 'left')); }
+    const EV = buildEvents(turns), EVA = assisted(EV);
+    console.log('[noel] tuyến ' + curve.L.toFixed(0) + ' m · CITY ' + LEN.city.toFixed(1) + ' s · khúc cua ' + turns.join(','));
+    // cất cánh: bảng quãng đường theo thời gian từ S07
+    const tauE = LEN.roof - T0('S07') + 1, RS = (() => { const n = Math.ceil(tauE * 60), s = [0]; for (let i = 1; i <= n; i++) { const t = i / 60, v = 6 * sm5(t / 2.6) * (t < 2.6 ? 1 : 1) + 9 * sm5((t - 2.5) / 4.2); s.push(s[i - 1] + v / 60); } return t => { const x = cl(t * 60, 0, n - 1), i = Math.floor(x); return s[i] + (s[i + 1] - s[i]) * (x - i); }; })();
+    const rise = s => 15.5 * sm((s - 7.4) / 72) + .22 * sm((s - 6.9) / 3);
+    const roofPose = t => { const s = RS(Math.max(0, t - T0('S07'))), s2 = s + .5; return {p: [PARK.x + s, -PARK.z, PARK.y + rise(s)], yaw: Math.PI / 2, pitch: Math.atan2(rise(s2) - rise(s), .5) * 1.15, roll: .05 * sm((s - 20) / 40), v: s > .01 ? (RS(Math.max(0, t - T0('S07')) + .02) - s) / .02 : 0}; };
+    const TDN = 2.55, landPose = t => { const u = t / TDN, h = 4.6 * (1 - sm5(Math.min(1, .16 + u * .84)) ) / (1 - sm5(.16)), b = t - TDN; return {p: [PARK.x - 1.5 * (1 - sm(u)), -PARK.z, PARK.y + Math.max(0, h) + (b > 0 ? .05 * Math.exp(-b * 5) * Math.abs(Math.sin(b * 11)) : 0)], yaw: Math.PI / 2, pitch: .13 * (1 - sm(b / .35)) * sm(u * 3 + .4), roll: .03 * Math.sin(t * 2.1) * (1 - sm(u)), v: t < TDN ? 2.2 * (1 - sm(u)) + .4 : 0}; };
+    const cityPose = t => ({p: path.pos(t, [0, 0, 0]), yaw: path.yaw(t), pitch: path.pitch(t), roll: path.roll(t), v: motion.v(t)});
+    const poseOf = (seg, t) => (seg === 'city' ? cityPose(t) : seg === 'land' ? landPose(t) : roofPose(t));
+    const PARKB = {p: [PARK.x, -PARK.z, PARK.y], yaw: Math.PI / 2};
+    const runLen = (() => { const L = [0]; for (let i = 1; i < RUN.length; i++) L.push(L[i - 1] + Math.hypot(RUN[i][0] - RUN[i - 1][0], RUN[i][1] - RUN[i - 1][1])); return L; })(), runC = new THREE.CatmullRomCurve3(RUN.map(p => V3(p[0], 0, p[1])), false, 'centripetal'); runC.arcLengthDivisions = 400; void runLen;
 
-    // ---- xe + 2 tuần lộc
-    const rig = new THREE.Group(); rig.name = 'XR_Rig'; scene.add(rig);
-    const body = new THREE.Group(); body.scale.setScalar(S); rig.add(body);     // mọi thứ trong body dùng toạ độ file (chưa nhân tỉ lệ)
-    const sleigh = gS.scene; toonify(sleigh); body.add(sleigh);
-    const hitch = {L: sleigh.getObjectByName('HITCH_L'), R: sleigh.getObjectByName('HITCH_R')};
-    toonify(gD.scene);
-    const gallop = gD.animations[0];
-    const deer = ['L', 'R'].map((s, i) => {
-      const d = SkeletonUtils.clone(gD.scene); const p = LAY['deer' + s]; d.position.set(p[0], p[1], p[2]); body.add(d);
-      const mx = new THREE.AnimationMixer(d), a = mx.clipAction(gallop); a.play(); a.time = i * 0.21; a.timeScale = 0;
-      return {d, mx, a, collar: d.getObjectByName('COLLAR')};
-    });
-    // dây cương: ống mảnh từ móc xe tới vòng cổ, võng nhẹ theo tốc độ
-    const ropeMat = toon(new THREE.MeshStandardMaterial({color: 0x2a0b06, roughness: 0.9}));
-    const ropes = ['L', 'R'].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
-    const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3();
-    function updRopes(sag) {
-      ['L', 'R'].forEach((s, i) => {
-        const h = hitch[s], c = deer[i].collar; if (!h || !c) return;
-        h.getWorldPosition(_a); c.getWorldPosition(_b); _m.addVectors(_a, _b).multiplyScalar(0.5); _m.y -= sag;
-        const curve = new THREE.QuadraticBezierCurve3(_a.clone(), _m.clone(), _b.clone());
-        ropes[i].geometry.dispose(); ropes[i].geometry = new THREE.TubeGeometry(curve, 10, 0.022, 5, false);
-      });
-    }
-    // túi quà (GIFT): túi đỏ sau lưng ghế
-    const bagMat = toon(new THREE.MeshStandardMaterial({color: 0x9b1d22, roughness: 0.9}));
-    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), bagMat); bag.scale.set(1, 1.2, 1); bag.castShadow = true;
-    const BAG0 = new THREE.Vector3(0.36, 0.86, -0.92); bag.position.copy(BAG0); body.add(bag);
-
-    // ---- cây Royal festival tree
-    const tree = new THREE.Group(); tree.name = 'XR_Tree'; tree.position.copy(TREE); tree.scale.setScalar(TS); scene.add(tree);
-    const lit = {h: {value: -1}, on: {value: 0}, t: {value: 0}};   // h: đèn sáng tới độ cao này (đơn vị file), on: độ sáng 0..1
-    const litVS = 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
-    const litMat = new THREE.ShaderMaterial({uniforms: {uH: lit.h, uOn: lit.on, uT: lit.t}, vertexShader: litVS, toneMapped: false,
-      fragmentShader: 'uniform float uH,uOn,uT;varying float vY;void main(){float a=smoothstep(uH+1.5,uH-1.5,vY)*uOn;float tw=0.75+0.25*sin(vY*3.1+uT*3.0);' +
-        'vec3 off=vec3(0.16,0.09,0.03);vec3 on=vec3(1.0,0.72,0.32)*(1.3+0.5*tw);gl_FragColor=vec4(mix(off,on,a),1.0);}'});
-    gT.scene.traverse(o => {
-      if (!o.isMesh) return;
-      const conv = m => (/Light|Festoon/.test(m.name) ? litMat : toon(new THREE.MeshStandardMaterial({color: m.color, roughness: 0.9})));
-      o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); o.castShadow = true; o.receiveShadow = true;
-    });
-    const core = gT.scene.getObjectByName('CORE'), starSrc = gT.scene.getObjectByName('STAR'), boughSrc = gT.scene.getObjectByName('BOUGH');
-    if (core) tree.add(core);
-    // cành: InstancedMesh theo từng mảnh vật liệu của cành mẫu (216 cành)
-    const F = new Float32Array(binT), META = {bough: [0, 216], ruby: [13824, 129], gold: [22080, 129], blue: [30336, 129], fairy: [38592, 6021]};
-    const mats = k => { const [off, n] = META[k], out = []; for (let i = 0; i < n; i++) out.push(new THREE.Matrix4().fromArray(F, off / 4 + i * 16)); return out; };
-    if (boughSrc) {
-      const M = mats('bough'), parts = []; boughSrc.traverse(o => { if (o.isMesh) parts.push(o); });
-      parts.forEach(p => { const im = new THREE.InstancedMesh(p.geometry, p.material, M.length); M.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; tree.add(im); });
-    }
-    // quả châu: cầu nhỏ instanced (3 màu)
-    [['ruby', 0x9c1420], ['gold', 0xd6a43a], ['blue', 0x2346a8]].forEach(([k, c]) => {
-      const M = mats(k), g = new THREE.SphereGeometry(0.42, 10, 8), im = new THREE.InstancedMesh(g, toon(new THREE.MeshStandardMaterial({color: c, roughness: 0.35, metalness: 0.2})), M.length);
-      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-      M.forEach((m, i) => { m.decompose(p, q, s); const k2 = Math.max(s.x, s.y, s.z); im.setMatrixAt(i, new THREE.Matrix4().compose(p, q, new THREE.Vector3(k2, k2, k2))); });
-      tree.add(im);
-    });
-    // đèn tiên: 6021 điểm sáng, sáng theo tầng từ dưới lên
-    {
-      const [off, n] = META.fairy, pos = new Float32Array(n * 3); pos.set(F.subarray(off / 4, off / 4 + n * 3));
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const pm = new THREE.ShaderMaterial({uniforms: {uH: lit.h, uOn: lit.on, uT: lit.t}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-        vertexShader: 'uniform float uH,uOn,uT;varying float vA;void main(){float a=smoothstep(uH+1.2,uH-1.2,position.y)*uOn;float tw=0.6+0.4*sin(uT*2.4+position.x*7.0+position.z*5.0);vA=a*tw;' +
-          'vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=(2.0+5.0*a)*(60.0/-mv.z);gl_Position=projectionMatrix*mv;}',
-        fragmentShader: 'varying float vA;void main(){float r=length(gl_PointCoord-0.5);if(r>0.5)discard;gl_FragColor=vec4(vec3(1.0,0.78,0.42)*(0.4+1.6*vA),smoothstep(0.5,0.0,r)*(0.12+0.88*vA));}'});
-      const pts = new THREE.Points(g, pm); pts.frustumCulled = false; tree.add(pts);
-    }
-    // sao (B mang lên đỉnh) — trước FINALE: ẩn
-    const star = new THREE.Group(); if (starSrc) { starSrc.position.set(0, 0, 0); star.add(starSrc); } star.scale.setScalar(TS); star.visible = false; scene.add(star);
-    const STAR_AT = TREE.clone().add(new THREE.Vector3(0, STAR_BASE * TS, 0));
-    // quà (A thả): 6 hộp, đáp quanh gốc cây
-    const giftCols = [0xc8242c, 0x2f8a4a, 0xe0b04a, 0x2c5aa8, 0xc8242c, 0xf2ead8];
-    const gifts = giftCols.map((c, i) => {
-      const g = new THREE.Group(), sz = 0.42 + (i % 3) * 0.12;
-      const box = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.85, sz), toon(new THREE.MeshStandardMaterial({color: c, roughness: 0.8})));
-      const rib = toon(new THREE.MeshStandardMaterial({color: i % 2 ? 0xf3d27a : 0xffffff, roughness: 0.6}));
-      const r1 = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.03, sz * 0.87, sz * 0.18), rib), r2 = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.18, sz * 0.87, sz * 1.03), rib);
-      [box, r1, r2].forEach(m => { m.castShadow = true; g.add(m); }); g.visible = false; scene.add(g); return {g, sz};
-    });
-    // lấp lánh khi chạm (2/2): hạt bay ra từ đỉnh + gốc
-    const SP = 260, spPos = new Float32Array(SP * 3), spVel = new Float32Array(SP * 3), spLife = new Float32Array(SP);
-    const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage));
-    const spM = new THREE.PointsMaterial({color: 0xffe2a0, size: 0.35, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false});
-    const spark = new THREE.Points(spG, spM); spark.frustumCulled = false; spark.visible = false; scene.add(spark);
-    function burst(at, n, speed) {
-      let k = 0; for (let i = 0; i < SP && k < n; i++) { if (spLife[i] > 0) continue; k++;
-        spPos.set([at.x, at.y, at.z], i * 3); const th = Math.random() * 6.283, ph = Math.acos(2 * Math.random() - 1), v = speed * (0.4 + Math.random() * 0.8);
-        spVel.set([Math.sin(ph) * Math.cos(th) * v, Math.abs(Math.cos(ph)) * v * 0.8 + 1, Math.sin(ph) * Math.sin(th) * v], i * 3); spLife[i] = 1.2 + Math.random() * 0.8; }
-      spark.visible = true;
-    }
-    function stepSpark(dt) {
-      if (!spark.visible) return; let any = false;
-      for (let i = 0; i < SP; i++) { if (spLife[i] <= 0) { spPos[i * 3 + 1] = -1e4; continue; } any = true; spLife[i] -= dt;
-        spVel[i * 3 + 1] -= 2.5 * dt; for (let a = 0; a < 3; a++) spPos[i * 3 + a] += spVel[i * 3 + a] * dt; }
-      spG.attributes.position.needsUpdate = true; if (!any) spark.visible = false;
-    }
-
-    // ================================================================ LỘ TRÌNH + NHỊP
-    const curve = new THREE.CatmullRomCurve3(ROUTE.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-    curve.arcLengthDivisions = 3000;
-    const LEN = curve.getLengths(3000), L = LEN[LEN.length - 1];
-    const sOfIdx = i => LEN[Math.round(i / (ROUTE.length - 1) * 3000)];
-    // dựng dòng thời gian: các đoạn di chuyển (Hermite theo tốc độ đầu/cuối) + đoạn dừng FINALE
-    const FIN = {arrive: 0, qte0: 0.6, launch: 2.0, star: 2.0 + BEAT / 2, contact: 0, hold: BEAT / 2, pull: 3.6, wide: 2.0};
-    const phases = []; let T0 = 0;
-    for (let k = 0; k < KNOTS.length - 1; k++) {
-      const [i0, v0, tag] = KNOTS[k], [i1, v1] = KNOTS[k + 1], s0 = sOfIdx(i0), s1 = sOfIdx(i1);
-      if (tag === 'H') {   // dừng ở cây: chạm phải rơi đúng nhịp (tính từ lúc cất cánh)
-        let tc = T0 + FIN.launch + 2.4; tc = Math.round(tc / BEAT) * BEAT; FIN.contact = tc - T0;
-        const d = FIN.contact + FIN.hold + FIN.pull + FIN.wide; phases.push({t0: T0, t1: T0 + d, hold: true, s0}); FIN.t = T0; T0 += d;
-      }
-      const d = 2 * (s1 - s0) / Math.max(0.5, v0 + v1); phases.push({t0: T0, t1: T0 + d, s0, s1, v0, v1}); T0 += d;
-    }
-    const FLY_T = T0, RIDE_T = FLY_T + T_TURN + T_BACK;   // bay xong ở ngoài cổng → lùi vào
-    const back = new THREE.CatmullRomCurve3(BACK.map(p => new THREE.Vector3(...p)), false, 'centripetal'); back.arcLengthDivisions = 600; const BL = back.getLength();
-    const tOfS = s => { for (const p of phases) if (!p.hold && s <= p.s1 + 1e-6) { // nghịch đảo gần đúng: tìm nhị phân trong đoạn
-      let a = p.t0, b = p.t1; for (let n = 0; n < 30; n++) { const m = (a + b) / 2; if (sAt(m) < s) a = m; else b = m; } return (a + b) / 2; } return FLY_T; };
-    function sAt(t) {
-      if (t <= 0) return 0; if (t >= FLY_T) return L;
-      for (const p of phases) { if (t > p.t1) continue; if (p.hold) return p.s0;
-        const d = p.t1 - p.t0, u = (t - p.t0) / d, u2 = u * u, u3 = u2 * u;
-        return (2 * u3 - 3 * u2 + 1) * p.s0 + (u3 - 2 * u2 + u) * d * p.v0 + (-2 * u3 + 3 * u2) * p.s1 + (u3 - u2) * d * p.v1; }
-      return L;
-    }
-    const T_WIND = tOfS(sOfIdx(EV_WIND)), T_GIFT = tOfS(sOfIdx(EV_GIFT));
-    console.log('[xmas-ride] tuyến ' + L.toFixed(0) + ' m, ' + RIDE_T.toFixed(1) + ' s; WIND ' + T_WIND.toFixed(1) + ' s, GIFT ' + T_GIFT.toFixed(1) + ' s, FINALE ' + FIN.t.toFixed(1) + ' s (chạm +' + FIN.contact.toFixed(2) + ')');
-
-    // ================================================================ TRẠNG THÁI XE
-    const parkQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), PARK_YAW);     // đậu: mũi quay ra cổng (+x)
-    rig.position.copy(PARK); rig.quaternion.copy(parkQ);
-    const st = {roll: 0, pitch: 0, sway: 0, yawFix: 0};
-    const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-    let prevYaw = null;
-    const _bt = new THREE.Vector3();
-    // hướng + độ dốc mũi xe tại t (hàm thuần: máy quay dùng chung)
-    const _hp = new THREE.Vector3(), _ht = new THREE.Vector3(), F_END = () => FIN.t + FIN.contact + FIN.hold + FIN.pull + FIN.wide;
-    function placeAt(t, out) {   // gốc xe tại t, KHÔNG nhún
-      if (t >= FLY_T) { const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1); return back.getPointAt(1 - u0 * u0 * (3 - 2 * u0), out); }
-      return curve.getPointAt(clamp(sAt(t) / L, 0, 1), out);
-    }
-    function headingAt(t) {
-      if (t >= FLY_T) { const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1); back.getTangentAt(clamp(1 - u0 * u0 * (3 - 2 * u0), 0.0005, 0.9995), _ht); return {yaw: Math.atan2(_ht.x, _ht.z), pitch: 0}; }
-      const u = clamp(sAt(t) / L, 0, 1); curve.getPointAt(u, _hp); curve.getTangentAt(Math.min(u, 0.9995), _ht);
-      let yaw = Math.atan2(_ht.x, _ht.z), pitch = Math.asin(clamp(_ht.y, -1, 1));
-      const to = (y, k) => { let d = y - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * k; pitch *= 1 - k; };
-      // trước khi dừng ở cây + lúc dừng: quay mặt về cây
-      const tf = FIN.t, wIn = smooth((t - (tf - 2.2)) / 2.2), wOut = t > tf ? 1 - smooth((t - F_END()) / 1.6) : 1, w = t < F_END() ? wIn : wOut;   // rời cây: xoay dần 1,6 s (trước đây mũi xe giật về hướng bay trong 1 khung)
-      if (w > 0) to(Math.atan2(TREE.x - _hp.x, TREE.z - _hp.z), w);
-      // sắp dừng ngoài cổng: nắn mũi về đúng hướng lùi
-      const k = smooth((t - (FLY_T - 1.8)) / 1.8); if (k > 0) { back.getTangentAt(0.9995, _ht); to(Math.atan2(_ht.x, _ht.z), k); }
-      return {yaw, pitch};
-    }
-    function backPose(t, dt) {   // lùi vào sân: vị trí đi ngược đường cất cánh, mũi luôn quay ra ngoài
-      const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1), u = 1 - (u0 * u0 * (3 - 2 * u0));
-      back.getPointAt(u, _p); back.getTangentAt(clamp(u, 0.0005, 0.9995), _bt);
-      const s = BL * u, v = dt > 0 ? Math.abs(s - (st.bs ?? s)) / dt : 0; st.bs = s; st.v = lerp(st.v, v, 0.2); st.s = L;
-      st.roll = lerp(st.roll, 0, 1 - Math.exp(-dt * 4)); st.pitch = lerp(st.pitch, clamp(Math.asin(clamp(_bt.y, -1, 1)), -0.2, 0.2) * smooth(u * 4), 1 - Math.exp(-dt * 4));
-      _e.set(-st.pitch, Math.atan2(_bt.x, _bt.z), st.roll); _q.setFromEuler(_e); prevYaw = _e.y;
-      const bob = Math.sin(t * 2.1) * 0.05 * smooth((_p.x - 33) / 6);
-      rig.position.set(_p.x, _p.y + bob, _p.z); rig.quaternion.slerp(_q, dt > 0 ? 1 - Math.exp(-dt * 9) : 1); return L;
-    }
-    function poseAt(t, dt) {
-      if (t >= FLY_T) return backPose(t, dt);
-      const s = sAt(t), u = clamp(s / L, 0, 1); curve.getPointAt(u, _p);
-      const v = dt > 0 ? Math.abs(s - (st.s ?? s)) / dt : 0; st.s = s; st.v = lerp(st.v || 0, v, 0.2);
-      curve.getTangentAt(Math.min(u, 0.9995), _t);
-      const H = headingAt(t); let yaw = H.yaw, pitch = H.pitch;
-      // nghiêng khi lượn (theo tốc độ quay)
-      let roll = 0; if (prevYaw != null && dt > 0) { let dy = yaw - prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); roll = clamp(-dy / dt * st.v * 0.045, -0.38, 0.38); }
-      prevYaw = yaw;
-      st.roll = lerp(st.roll, roll, 1 - Math.exp(-dt * 3)); st.pitch = lerp(st.pitch, clamp(pitch, -0.42, 0.42), 1 - Math.exp(-dt * 4));
-      _e.set(st.pitch * -1, yaw, st.roll + st.sway); _q.setFromEuler(_e);
-      // lơ lửng nhẹ khi bay
-      const bob = s > 9 && s < L - 2 ? Math.sin(t * 2.1) * 0.08 * clamp(st.v / 4, 0.3, 1) : 0;
-      rig.position.set(_p.x, _p.y + bob, _p.z); rig.quaternion.copy(_q);
-      return s;
-    }
-
-    // ================================================================ CỔNG (2 cánh, clip INTRO_Gate_Front_*_OpenHoldClose trong map-xmasdeck.glb)
-    // Lấy góc đóng / mở từ clip, tự điều khiển độ mở theo dòng thời gian chuyến bay (2 máy cùng R.t → cùng lúc). Va chạm đi bộ luôn coi cổng ĐÓNG (tam giác lúc dựng lưới).
-    const gates = [];
-    (V.api.envClips ? V.api.envClips() : []).forEach(c => { if (!/^INTRO_Gate_.*OpenHoldClose$/.test(c.name)) return; const tr = c.tracks[0], n = scene.getObjectByName(tr.name.split('.')[0]); if (!n) return;
-      const m = Math.floor(tr.times.length / 2) * 4; gates.push({n, a: n.quaternion.clone(), b: new THREE.Quaternion().fromArray(tr.values, m)}); });
-    let gateK = 0;
-    const setGate = k => { gateK = k; const e = ease(k); gates.forEach(g => g.n.quaternion.slerpQuaternions(g.a, g.b, e)); };
-    function gateStep(t, dt) {
-      const want = (t > -2 && rig.position.x < 37 && t < FLY_T - 3) || (t > FLY_T - 2.2 && t < RIDE_T - 1.2) ? 1 : 0;
-      if (gateK !== want) setGate(clamp(gateK + Math.sign(want - gateK) * dt / 1.5, 0, 1));
-    }
-
-    // ================================================================ NHÂN VẬT TRÊN XE
-    const riders = {};   // A/B → char object (local/remote) | null
-    const _v = new THREE.Vector3(), _h = new THREE.Vector3();
-    function seatChar(c, seat) {
-      if (!c || !c.char) return;
-      const hip = c.hip && c.hip(), an = hip && (hip.WATCH_IDLE || hip.WATCH) ? (hip.WATCH_IDLE ? hip.WATCH_IDLE.s : hip.WATCH.e) : new THREE.Vector3(0, 0.5, -0.52);
-      _v.set(seat[0], seat[1] + 0.05, seat[2]).multiplyScalar(S); _v.applyQuaternion(rig.quaternion).add(rig.position);   // điểm hông trên đệm (thế giới)
-      _h.copy(an).applyQuaternion(rig.quaternion);
-      c.char.position.copy(_v).sub(_h); c.char.quaternion.copy(rig.quaternion);
-      c.P.pos.copy(c.char.position); _e.setFromQuaternion(rig.quaternion, 'YXZ'); c.P.yaw = _e.y; if (c.syncSkin) c.syncSkin();
-    }
-    function board(c) { if (!c) return; c.P.mode = 'ride'; try { c.play && c.play('WATCH_IDLE', {fade: 0.2}); } catch (e) {} }
-    function unboard(c, spot) {
-      if (!c || !c.P) return; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(spot[0], 0, spot[1]); c.P.yaw = 0; c.char.quaternion.identity();
-      try { c.play && c.play('REST', {fade: 0.25}); } catch (e) {}
-    }
-
-    // ================================================================ GIAO DIỆN + CUE + CAMERA
-    const U = mountRideUi({me, onTap: () => tap(), onExit: () => quit()});
-    const MARKS = {WIND: T_WIND, GIFT: T_GIFT, FIN: FIN.t, CONTACT: FIN.t + FIN.contact, FLY: FLY_T, END: RIDE_T}, WIN = windowsOf(MARKS), cues = buildCues(MARKS);
-    const DEADLINE = {wind: WIN.wind[1] + 1.2, fin: FIN.t + FIN.contact - 0.1};   // B tự chốt nếu không nghe thấy A
-    const _rp0 = new THREE.Vector3();
-    const director = createDirector({cues, TREE, HOVER, GROUND, place: placeAt, heading: t => headingAt(t).yaw, bag: (t, o) => o.copy(BAG0).multiplyScalar(S),
-      lane: t => { if (t > 12) return 1; placeAt(t, _rp0); return smooth((_rp0.x - 7.2 - 33.5) / 5); }});
-    const clips = checkClips(cues); clips.issues.forEach(x => console.warn('[xmas-ride] clip', x));
-    const cam0 = {fov: camera.fov, near: camera.near, off: new THREE.Vector3()};
-    const cam = {p: new THREE.Vector3(), l: new THREE.Vector3(), rp: new THREE.Vector3(), id: null, t: NaN}, D = {p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 50}, _rp = new THREE.Vector3();
-    api.rideCam = null;
-    function camStep(dt) {
-      if (!R) return; const t = R.t; director.pose(t, D); placeAt(Math.max(0, t), _rp);
-      const jump = !(Math.abs(t - cam.t) < 0.5), first = cam.id !== D.cue.id && D.cut;
-      if (jump || first) { cam.p.copy(D.p); cam.l.copy(D.l); }
-      else {   // giảm chấn mũ, không phụ thuộc FPS; bám theo xe trước rồi mới giảm chấn phần lệch → không bị tụt lại sau khi bay nhanh
-        if (D.frame === 'rig') { _rp.sub(cam.rp); cam.p.add(_rp); cam.l.add(_rp); placeAt(Math.max(0, t), _rp); }
-        const free = D.cue.shot === 'S02' || D.cue.shot === 'S03', a = free ? 1 - Math.exp(-dt * 4.5) : D.frame === 'tree' ? 1 - Math.exp(-dt * 12) : 1;
-        cam.p.lerp(D.p, a); cam.l.lerp(D.l, a);
-      }
-      cam.rp.copy(_rp); cam.id = D.cue.id; cam.t = t; R.shot = D.cue.shot; R.cue = D.cue.name; R.phase = D.cue.state;
-      if (Math.abs(camera.fov - D.fov) > 0.005) { camera.fov = D.fov; camera.updateProjectionMatrix(); }
-      camera.position.copy(cam.p); controls.target.copy(cam.l); camera.lookAt(cam.l);
-    }
-
-    // ================================================================ PHIÊN CHƠI
-    // R = lượt đang chạy {sid, role, duo, startAt (đồng hồ máy này, ms), S: phiên (timeline.js), t}. Mọi việc bất đồng bộ giữ tham chiếu R lúc gọi → lượt cũ không chạm vào lượt mới.
-    let R = null;
+    // ================================================================ PHIÊN
+    let R = null, W = null, wLoad = null, wK = 0, last = {id: null, seg: null};
     const clk = {manual: null, now: () => clk.manual != null ? clk.manual : performance.timeOrigin + performance.now()};
-    const tNow = () => (clk.now() - R.startAt) / 1000;
-    const peerHere = () => !!(V.remote && V.remote.char && V.remote.char.visible);
     const sfx = (n, o) => { try { SFX.play(n, o); } catch (e) {} };
-    function tap() {
-      if (!R || R.ending) return; const p = R.S.tapLocal(tNow()); if (!p) return;
-      if (R.duo) ctx.send('tap', p); sfx('pop'); paint();
-    }
-    const onKey = e => {
-      if (e.code === 'Escape' && U.asking) { e.preventDefault(); e.stopPropagation(); U.closeAsk(false); return; }
-      if (!R) return;
-      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); quit(); }
-      else if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '') && !(e.target.closest && e.target.closest('#xr .exit'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); }
-    };
-    addEventListener('keydown', onKey, true);
-    function paint() {
-      const t = R.t, S1 = R.S, cue = cues.at(t); let q = null;
-      for (const ev in WIN) {
-        const [q0, q1] = WIN[ev], out = S1.out[ev], since = out ? t - Math.max(q1, R.outAt[ev] ?? q1) : 0;
-        if (t < q0 - PRE_ARC || (out && since > SETTLE) || (t >= q1 && cue.ui !== 'qte') || (!out && t > DEADLINE[ev] + 1)) continue;
-        const pr = S1.peer, slotP = S1.helper(ev) ? null : them, shot = SHOTS[ev === 'wind' ? 'S05' : 'S11'];
-        q = {action: ACTIONS[ev][S1.role], mode: t < q0 ? 'pre' : t < q1 ? 'open' : 'done', left: clamp(1 - (t - q0) / QTE_WIN, 0, 1), taps: {me: S1.taps[S1.role][ev], peer: S1.taps[pr][ev]},
-          names: {me: NAME[me], peer: slotP ? NAME[them] : 'Trợ lý'}, slots: {me, peer: slotP}, out: out || null, at: shot.q || [0.5, 0.73]}; break;
+    const peerHere = () => !!(V.remote && V.remote.char && V.remote.char.visible);
+    /** tải thành phố: bắt đầu ngay khi bấm ghim / nhận lời mời, chạy song song với phần sân thượng */
+    const prep = () => { stage.loadProbe(); return wLoad || (wLoad = import('./noel/world.js').then(m => m.loadNoelWorld({renderer, onP: k => { wK = k; }})).then(async w => { W = w; const q = V.TP.quality; w.q.k = q === 'low' ? .55 : q === 'medium' ? .8 : 1; stage.setWorld(w); w.setOrigin(V3(...path.pos(0, [0, 0, 0]))); w.update(camera, .01, true); await stage.warm(); return w; }).catch(e => { wLoad = null; console.error('[noel] tải thành phố lỗi', e); throw e; })); };
+
+    // ================================================================ NHÂN VẬT
+    const cast = {};      // A/B → {c, act, sp, id, fix}
+    const _v = V3(), _w = V3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), hL = V3(), hR = V3(), grip = V3();
+    const seatOf = r => (r === 'A' ? P.seatA : P.seatB), headOf = r => (r === 'A' ? P.headA : P.headB);
+    function castIn(r, c) { if (!c) return null; const a = new Actor(c); c.P.mode = 'ride'; const hip = c.hip(), ck = 'CLIMBCHAIR_R'; return {c, act: a, sp: new Springs(), id: c.id, hip0: hip[ck].s.clone(), hip1: hip[ck].e.clone(), st: 'run', ex: '', clip: '', hold: 0, react: 0}; }
+    const playC = (x, k, o) => { if (x.clip === k && !(o && o.restart)) return; x.clip = k; try { x.c.play(k, o); } catch (e) {} };
+    // dáng ngồi: khung cuối của clip leo ghế (lưng thẳng, chân buông) — giữ nguyên bằng clampWhenFinished
+    const _sr = V3(); function seatRoot(x, r, out) { rig.localToWorld(out.copy(seatOf(r))); return out.sub(_sr.copy(x.hip1).applyQuaternion(rig.quaternion)); }
+    const HOP0 = () => T0('S02') + .02, HOPD = 1.43;
+    /** đặt gốc + clip theo đoạn: chạy → nhảy lên xe → ngồi → xuống xe */
+    function placeActor(x, r, dt) {
+      const seg = R.seg, t = R.t, ch = x.c.char;
+      if (seg === 'roof' && t < HOP0() + HOPD) {
+        const th = t - HOP0() - (r === 'B' ? .06 : 0), lat = r === 'A' ? 0 : .56;
+        if (th < 0) { const L = runC.getLength(), s = cl(L - RUN_V * Math.max(0, -th - .10) - .05 * sm((-th) / .3), 0, L), u = s / L; runC.getPointAt(u, _v); runC.getTangentAt(Math.min(.999, u), _w); const nx = -_w.z, nz = _w.x, off = r === 'A' ? -.02 : .56 * sm(s / 3) + .10; void nx; void nz;
+          const yawP = Math.atan2(_w.x, _w.z), k = sm((s - (L - .7)) / .7), side = lerp(1, 0, k); ch.position.set(_v.x + (-Math.cos(yawP)) * 0 + lat * 0, PARK.y, _v.z); ch.position.x += Math.cos(yawP) * -off * side * (r === 'A' ? 0 : 1); ch.position.z += -Math.sin(yawP) * -off * side * (r === 'A' ? 0 : 1); ch.position.z += lat * k; ch.position.x -= (r === 'B' ? .62 * (1 - k) * sm(s / 2) : 0) * Math.sin(yawP); ch.position.z -= (r === 'B' ? .62 * (1 - k) * sm(s / 2) : 0) * Math.cos(yawP);
+          ch.rotation.set(0, lerp(yawP, yawP + wrap(PARK_YAW - yawP), sm((s - (L - .55)) / .55)), 0); x.st = 'run'; playC(x, s > L - .06 ? 'REST' : 'RUN', {fade: .12}); }
+        else { if (x.st !== 'hop') { x.st = 'hop'; playC(x, 'CLIMBCHAIR_R', {fade: .08, once: true, restart: true}); } const u = cl(th / HOPD, 0, 1); runC.getPointAt(1, _v); const sx = _v.x, sz = _v.z + lat; seatRoot(x, r, _w); const k = sm((u - .10) / .62), y0 = PARK.y, up = u < .42 ? sm((u - .08) / .34) : 1, dn = sm((u - .44) / .34), pk = 1.02; ch.position.set(lerp(sx, _w.x, k), dn > 0 ? lerp(pk, _w.y, dn) - .035 * Math.sin(Math.PI * cl((u - .78) / .2, 0, 1)) : lerp(y0, pk, up), lerp(sz, _w.z, k)); ch.quaternion.copy(rig.quaternion); x.landU = u; }
+        x.c.P.pos.copy(ch.position); x.c.P.yaw = ch.rotation.y; return false;
       }
-      U.paintOrbit(q); hold('qte', 'ride', !!q);
-      const T3 = [WIN.wind[1], T_GIFT + 2.4, FIN.t + FIN.contact], done = {wind: t >= T3[0], gift: t >= T3[1], fin: t >= T3[2]};
-      const pts = [2.5, ...T3], i = Math.max(0, pts.findIndex((p, n) => t < (pts[n + 1] ?? Infinity)));
-      U.paintRail(cue.ui === 'rail' && t < T3[2] ? {k: i === 0 ? 0 : clamp((i - 1 + (t - pts[i]) / (pts[i + 1] - pts[i])) / 2, 0, 1), done} : null);
-      const c = Math.ceil(-t); if (c !== R.cd) { R.cd = c; if (c > 0 && c < 4) { U.count(String(c)); sfx('tick', {f: 1 - c / 4}); } else if (c === 0) { U.count('Bay nào!'); sfx('sleighBells'); } }
-      if (t > 1.1) U.count('');
-      U.result(cue.ui === 'result' && S1.out.fin ? S1.out.fin.count : null);
+      if (seg === 'land' && t > T0('S53') + (r === 'B' ? .15 : .62)) {   // xuống xe: B trước, A theo sau
+        const th = t - T0('S53') - (r === 'B' ? .15 : .62), D = 1.36, u = cl(th / D, 0, 1), hp = x.c.hip().OFFCHAIR_R; if (x.st !== 'off') { x.st = 'off'; playC(x, 'OFFCHAIR_R', {fade: .1, once: true, restart: true}); }
+        if (u < 1) { _w.copy(hp.s).applyQuaternion(rig.quaternion); _v.copy(seatOf(r)); rig.localToWorld(_v).sub(_w); const o = OUTP[r], k = sm((u - .08) / .66); _w.copy(hp.e).applyQuaternion(rig.quaternion); const ex = o[0] - _w.x, ez = o[1] - _w.z, up = .42 * Math.sin(Math.PI * cl((u - .06) / .62, 0, 1)), y = lerp(_v.y, 0, sm((u - .22) / .52)); ch.position.set(lerp(_v.x, ex, k), y + up, lerp(_v.z, ez, k)); ch.quaternion.copy(rig.quaternion); }
+        else { const o = OUTP[r], q = OUTP[r === 'A' ? 'B' : 'A']; if (x.st2 !== 1) { x.st2 = 1; playC(x, 'REST', {fade: .2}); } const y1 = Math.atan2(q[0] - o[0], q[1] - o[1]) + (r === 'A' ? .5 : -.5); ch.position.set(o[0], 0, o[1]); ch.rotation.set(0, PARK_YAW + wrap(y1 - PARK_YAW) * sm((th - D) / .4), 0); }
+        x.c.P.pos.copy(ch.position); x.c.P.yaw = ch.rotation.y; return u >= 1;
+      }
+      if (x.st !== 'seat') { if (x.clip !== 'CLIMBCHAIR_R') { playC(x, 'CLIMBCHAIR_R', {fade: 0, once: true, restart: true}); if (x.c.cur) x.c.cur.time = x.c.cur.getClip().duration; } x.st = 'seat'; }
+      seatRoot(x, r, _w); ch.position.copy(_w); ch.quaternion.copy(rig.quaternion); x.c.P.pos.copy(_w); _e.setFromQuaternion(rig.quaternion, 'YXZ'); x.c.P.yaw = _e.y; return true;
     }
-    function peerLeft(why) {   // người kia rời / rớt mạng: chuyến vẫn chạy tới đích, trợ lý lo phần QTE còn lại
-      if (!R || !R.duo) return; R.duo = false; R.S.peerLost(tNow()); const o = R.role === 'A' ? 'B' : 'A';
-      if (riders[o]) unboard(riders[o], OUT[o]); riders[o] = null; U.note(NAME[them] + why, 3200);
+    // đích nhìn (toạ độ xe)
+    const LOOK = {road: [-.1, 1.0, 14], up: [0, 6, 13], down: [-4, -7, 7], front: [-1.5, 1.75, 4], front2: [1.2, 1.7, 3], bells: [-1.0, .62, .45], bag: [-.30, 1.30, -1.5]};
+    const cityToRig = (b, o) => { W.toScene(b, o); return rig.worldToLocal(o); }, _b = V3();
+    function lookPt(n, r, o) {
+      if (Array.isArray(n)) return o.set(n[0], n[1], n[2]);
+      if (n === 'peer') { const p = r === 'A' ? 'B' : 'A'; return cast[p] ? o.copy(headOf(p)) : o.set(...LOOK.front); }
+      if (n === 'tree' || n === 'treetop') { if (R.seg !== 'city' || !W) return o.set(0, 3, 14); return cityToRig(_b.set(TREE.x, TREE.y, n === 'tree' ? 27 : 45), o); }
+      if (n === 'star' && G.star.visible) { o.copy(G.star.position); return rig.worldToLocal(o); } if (n === 'star' && R.fx && R.fx.starP) return cityToRig(_b.copy(R.fx.starP), o);
+      if (n === 'gift' && G.gifts[0].visible) { o.copy(G.gifts[0].position); return rig.worldToLocal(o); }
+      return o.set(...(LOOK[n] || LOOK.road));
+    }
+    const blendH = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), lv = V3();
+    /** lớp diễn xuất: gọi trong finish() của nhân vật, sau clip */
+    function act(id, dt) {
+      if (!R || !R.live) return; const r = cast.A && cast.A.id === id ? 'A' : cast.B && cast.B.id === id ? 'B' : null, x = r && cast[r]; if (!x) return;
+      const seated = placeActor(x, r, dt); if (!x.act.ok) return; const t = R.t, sp = x.sp, a = x.act, seg = R.seg; a.begin();
+      const pf = perfAt(seg, r, t), st = pf.st, hipX = seatOf(r).x; let look = st.look, lean = st.lean.slice(), h = st.h && HAND[st.h], ex = st.ex, wv = 0;
+      const free = !seated || (seg === 'roof' && t < T0('S03') + .55) || x.st === 'off';                                         // đang chạy / nhảy / xuống xe: clip lo thân + tay, chỉ thêm đầu nhìn
+      // ---- phản ứng theo thao tác thật
+      const S1 = R.S, evk = R.evk, e = evk && EV[evk], mk = e ? S1.marks[r][evk] : null, lastM = mk && mk.length ? mk.filter(Boolean).at(-1) : null, sM = lastM ? t - lastM.at : 9;
+      if (st.act && e && seg === 'city') { const hk = S1.role === r ? S1.holdK(t) : lastM ? 1 : 0;
+        if (st.act === 'pull') { const k = Math.max(hk, lastM ? 1 - sm((sM - .5) / .5) * .4 : 0), A0 = HAND.reins, B0 = HAND.tight; h = {l: blendH(A0.l, B0.l, k), r: blendH(A0.r, B0.r, k), grip: 1}; lean = [.10 - .24 * k, .05, 0]; }
+        else if (st.act === 'brace' && lastM) { h = HAND.brace; lean = [.14, .12, .05]; ex = 'grit'; }
+        else if (st.act === 'steer') { mk.forEach((m, i) => { if (m && t - m.at < .95) { h = turns[i] === 'right' ? HAND.steerR : HAND.steerL; lean = [.10, turns[i] === 'right' ? -.10 : .10, turns[i] === 'right' ? -.16 : .16]; ex = 'smile'; } }); }
+        else if (st.act === 'bell' && sM < .5) { const k = Math.sin(Math.PI * sM / .5); h = {l: HAND.bell.l, r: [HAND.bell.r[0], HAND.bell.r[1] - .10 * k, HAND.bell.r[2] + .04 * k], grip: 1}; ex = 'laugh'; }
+        else if (st.act === 'strap') { const n = mk.filter(Boolean).length, k = cl(n / 3 - .33 * (1 - sm(sM / .16)) * (n ? 1 : 0), 0, 1); h = {l: blendH(HAND.strap.l, HAND.strapPull.l, k), r: blendH(HAND.strap.r, HAND.strapPull.r, k), grip: 1}; lean = [lerp(.02, .16, k), .06, lerp(.22, .08, k)]; }
+        else if (st.act === 'beats' && sM < .45) { const k = Math.sin(Math.PI * sM / .45); if (r === 'B') h = {l: HAND.bell.l, r: [HAND.bell.r[0], HAND.bell.r[1] - .11 * k, HAND.bell.r[2]], grip: 1}; else h = {l: blendH(HAND.reins.l, HAND.tight.l, k), r: blendH(HAND.reins.r, HAND.tight.r, k), grip: 1}; lean = [.02 - .06 * k, 0, st.lean[2]]; ex = 'laugh'; }
+        else if (st.act === 'gift') { const k = hk; h = {l: blendH(HAND.gift.l, HAND.giftUp.l, k), r: blendH(HAND.gift.r, HAND.giftUp.r, k), grip: .2}; lean = [.03 + .05 * k, 0, .32]; } else if (st.act === 'star' && lastM) h = HAND.starUp; }
+      if (st.react === 'wind') { const n = S1.out.wind ? S1.out.wind.n : 1; ex = n === 2 ? 'grit' : r === 'B' ? 'shout' : 'worry'; if (n < 2 && r === 'B') h = HAND.brace; }
+      // ---- lò xo: thân chậm, đầu nhanh, tay giữa
+      const rollN = R.rollV || 0, bob = Math.sin(t * 9.1 + (r === 'A' ? 0 : 1.3)) * .006 * cl(R.v / 12, 0, 1), br = Math.sin(t * 1.55 + (r === 'A' ? 0 : 1.9));
+      const lf = sp.to('lf', free ? 0 : lean[0] + .010 * br + bob - cl(R.acc || 0, -6, 6) * .012, dt, 7), ls = sp.to('ls', free ? 0 : lean[1] + rollN * .55, dt, 6), tw = sp.to('tw', free ? 0 : lean[2], dt, 6.5);
+      if (!free || Math.abs(lf) + Math.abs(ls) + Math.abs(tw) > .004) a.spine(lf, ls, tw);
+      const hp = V3().copy(headOf(r)); lookPt(free && look === 'road' ? 'road' : look, r, lv); const dx = lv.x - hp.x, dy = lv.y - hp.y, dz = lv.z - hp.z, near = Math.hypot(dx, dz); let yaw = Math.atan2(dx, dz), pit = -Math.atan2(dy, near); if (look === 'peer') { yaw *= .80; pit *= .5; }
+      const back = Math.abs(yaw) > 1.9 ? Math.sign(yaw) * 1.75 : yaw, hy = cl(back - tw, -1.02, 1.02), hy2 = sp.to('hy', free ? hy * .0 : hy * .86, dt, 10), hpz = sp.to('hp', free ? 0 : cl(pit, -.46, .52) * .82 - lf * .75, dt, 9), hr = sp.to('hr', free ? 0 : -ls * .5 + (look === 'peer' ? (r === 'A' ? -.05 : .06) : 0), dt, 7);
+      a.head(hy2, hpz + bob * 1.4, hr); if (x.c.look) x.c.look(cl((back - tw - hy2) * .55, -.22, .22) + .012 * Math.sin(t * .9 + (r === 'A' ? 2 : 0)), cl(-(pit - hpz) * .30, -.12, .12));
+      // ---- tay
+      const w = sp.to('w', free || !h ? 0 : 1, dt, 9);
+      if (h) for (const s of ['l', 'r']) for (let i = 0; i < 3; i++) sp.to(s + i, h[s][i] + (i === 0 ? hipX : 0), w < .05 ? 1 : dt, 13);
+      if (w > .01 && sp.v.l0) { if (h && h.wave) wv = 1; const wk = sp.to('wv', wv, dt, 8); for (const [s, hv] of [['l', hL], ['r', hR]]) { _v.set(sp.v[s + 0].x, sp.v[s + 1].x, sp.v[s + 2].x); if (s === 'r' && wk > .02) { _v.x += Math.sin(t * 9.5) * .035 * wk; _v.y += Math.cos(t * 9.5) * .012 * wk; }
+          _v.y += bob * .8 + .003 * br; rig.localToWorld(_v); a.arm(s, _v, cl(w, 0, 1)); hv.copy(_v); const gk = sp.to('g' + s, h ? h.grip || 0 : 0, dt, 12); a.grip(s, gk * w); } }
+      if (r === 'A') { a.handPos('l', x.hl || (x.hl = V3())); a.handPos('r', x.hr || (x.hr = V3())); x.hw = w; } else a.handPos('l', x.hl || (x.hl = V3()));
+      if (r === 'B' && !x.hr) x.hr = V3(); if (r === 'B') a.handPos('r', x.hr);
+      const f = x.c.face && x.c.face(); if (f && f.expr && x.ex !== ex && !(seg === 'roof' && t < 0)) { x.ex = ex; f.expr.set(ex, .22); }
+    }
+
+    // ================================================================ MÁY QUAY
+    const env = {park: PARKB, t50: HOLD[1] - .5, pose: t => R ? poseOf(R.seg, t) : PARKB, poseLag: t => { const p = poseOf(R.seg, t); if (R.seg === 'city') { const v = Math.max(1, p.v), s = motion.s(t) - v * .30; const a = curve.at(s - 7, [0, 0, 0]), b = curve.at(s + 7, [0, 0, 0]); p.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); } return p; },
+      runners: () => { const L = [cast.A, cast.B].filter(Boolean); if (!L.length) return null; const o = [0, 0, 0]; L.forEach(x => { const q = x.c.char.position; o[0] += q.x / L.length; o[1] -= q.z / L.length; o[2] += (q.y + .62) / L.length; }); return o; }, star: () => (R && R.fx && R.fx.starP ? [R.fx.starP.x, R.fx.starP.y, R.fx.starP.z] : [TREE.x * .4, TREE.y - 28, 34])};
+    const D = {}, cp = V3(), lp = V3(), ap = V3(), shift = V3(), oPrev = V3(), cs = {ry: 0};
+    const toS = (b, o) => (R.seg === 'city' ? W.toScene(_b.set(b[0], b[1], b[2]), o) : o.set(b[0], b[2], -b[1]));
+    function camStep(dt) {
+      if (!R || !R.live) return; const c = R.cue; shotPose(c, R.t, env, D); toS(D.p, cp); toS(D.l, lp);
+      if (!cast.B && SHOTS[c.id] && Array.isArray(SHOTS[c.id].l) && SHOTS[c.id].f !== 'w') { const lx = SHOTS[c.id].l[0][0], k = lx < -.36 && lx > -.46 ? .56 : SHOTS[c.id].dof && D.ap > .3 && lx > -.7 && lx < 0 ? .20 : 0; if (k) { _v.set(k, 0, 0).applyQuaternion(rig.quaternion); cp.add(_v); lp.add(_v); } }   // đi một mình: đưa khung về phía người chơi
+      const asp = camera.aspect, fov = asp < 1.55 ? 2 * Math.atan(Math.tan(D.fov * Math.PI / 360) * 1.55 / asp) * 180 / Math.PI : D.fov, dist = cp.distanceTo(lp), rd = cp.distanceTo(rig.position), near = cl(Math.min(dist, rd) * .10, .06, .9), far = R.seg === 'city' ? 16000 : 900;
+      if (Math.abs(camera.fov - fov) > .004 || Math.abs(camera.near - near) > near * .12 || camera.far !== far) { camera.fov = fov; camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
+      camera.up.set(0, 1, 0); camera.position.copy(cp); camera.lookAt(lp); if (D.roll) camera.rotateZ(D.roll); controls.target.copy(lp); camera.updateMatrixWorld(true);
+      const hi = V.TP.quality !== 'low'; K.ap = hi ? D.ap : 0; K.foc = D.focus; R.shot = c.id;
+      if (R.seg === 'city') { W.toCity(camera.position, ap); W.update(camera, dt, R.cut); stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); }
+    }
+
+    // ================================================================ XE
+    const st = {roll: 0, pitch: 0, y: 0, x: 0, prevV: 0}; let gust = 0;
+    /** đầu khung: đồng hồ, cảnh, vị trí xe (trước khi nhân vật chạy clip) */
+    function pre(dt) {
+      if (!R) return; for (const k of ['A', 'B']) if (cast[k]) cast[k].act.restore();      // trả xương về dáng của clip trước khi mixer chạy khung mới
+      if (clk.manual != null) clk.manual += dt * 1000; const now = clk.now();
+      if (!R.duo && R.anchor && now - R.last > 700) R.anchor += now - R.last - 33;        // đi một mình: máy khựng / tab ngủ thì chuyến đứng chờ. Đi đôi: theo giờ chung
+      R.last = now; if (!R.live || R.ending) return; phase(now); if (!R || !R.live) return;
+      const c = cueAt(R.seg, R.t); R.cut = R.cue !== c && !(SHOTS[c.id].same && R.cue && SHOTS[c.id].same === R.cue.id) && !(c.id === 'S12' && R.cue && R.cue.id === 'S11'); if (R.cue !== c) { R.cue = c; onCue(c); }
+      if (R.seg === 'city') events(R.t);
+      const p = poseOf(R.seg, Math.max(0, R.t)), t = R.t; let roll = p.roll, dy = 0, dx = 0, pitch = p.pitch; R.acc = (p.v - st.prevV) / Math.max(dt, .008); R.acc = cl(R.acc, -8, 8); st.prevV = p.v; R.v = p.v;
+      if (R.seg === 'city') { const fly = cl(p.v / 10, .35, 1); dy = Math.sin(t * 1.9) * .055 * fly + Math.sin(t * 3.7 + 1) * .02 * fly; roll += Math.sin(t * 1.15) * .010; pitch += Math.sin(t * 1.9 + .8) * .010;
+        // E1: gió — báo trước (chao nhẹ), trong lúc nhận phím chao ≤ 1,2°, sau khi chốt chao ±5 / ±9 / ±12° cho 2 / 1 / 0 người
+        const g = sm((t - T0('S14') - .5) / 1.4) * (1 - sm((t - T0('S18') - .9) / 1.6)); gust = g; const open = t >= EV.wind.q0 - .6 && t < EV.wind.end; roll += g * (open ? .020 : .045) * Math.sin(t * 2.7); const tw = t - T0('S18'); if (tw > 0 && tw < 4) { const n = S1n('wind'), A = [.209, .157, .087][n]; roll += A * Math.exp(-tw / .95) * Math.sin(tw * 4.4) * sm(tw / .22); dx = [.65, .42, .20][n] * Math.sin(Math.min(tw * 2.2, Math.PI)) * Math.exp(-tw * .5); dy -= .18 * A * 5 * Math.sin(Math.min(tw * 2.5, Math.PI)); }
+        // E2: lái đúng → xe đổ vào cua rõ hơn · E3: giữ thăng bằng · E5: giữ yên ở neo
+        const ca = R.S.marks.A.canal; ca.forEach((m, i) => { if (m) { const u = t - m.at; if (u > 0 && u < 1.6) roll += (turns[i] === 'right' ? 1 : -1) * .06 * Math.sin(Math.PI * u / 1.6); } }); const tb = t - T0('S26') - .8; if (tb > 0 && t < T0('S31')) roll -= .035 * Math.sin(tb * 2.3) * (1 - .5 * (R.S.marks.A.gift[0] ? 1 : 0)); }
+      const qp = R.seg === 'city' ? .016 : 0, k = R.cut ? 1 : 1 - Math.exp(-dt * 9); st.roll += (roll - st.roll) * k; st.pitch += (pitch - st.pitch) * k; R.rollV = st.roll; void qp;
+      const yaw3 = Math.PI - p.yaw; _e.set(-st.pitch, yaw3, st.roll); rig.quaternion.setFromEuler(_e);              // roll + = nghiêng phải (B)
+      if (R.seg === 'city') { oPrev.copy(W.origin); W.setOrigin(_b.set(p.p[0], p.p[1], p.p[2]), null, !R.cut); shift.set(-(W.origin.x - oPrev.x), -(W.origin.z - oPrev.z), (W.origin.y - oPrev.y)); if (R.cut && shift.length() > 30) shift.set(0, 0, 0); rig.position.set(0, dy, 0); if (dx) { _v.set(dx, 0, 0).applyAxisAngle(_w.set(0, 1, 0), yaw3); rig.position.add(_v); } R.bp = p.p; } else rig.position.set(p.p[0], p.p[2], -p.p[1]);
+      rig.updateMatrixWorld(true);
+      const rate = R.seg === 'land' ? (t < TDN ? .55 : 0) : R.seg === 'roof' ? (t < T0('S07') - .05 ? 0 : cl(.45 + p.v / 11, .45, 1.35)) : p.v < .6 ? .34 : cl(.62 + p.v / 46, .62, 1.38); const lead = R.seg === 'city' ? wrap(path.yaw(t + .45) - p.yaw) : 0; G.stepDeer(dt, rate, -lead * 1.6, R.seg === 'city' ? 1 : .3, t); gateStep(dt);
+    }
+    const S1n = k => (R.S.out[k] ? (R.S.out[k].of > 2 ? (R.S.out[k].n >= R.S.out[k].of ? 2 : R.S.out[k].n ? 1 : 0) : R.S.out[k].n) : 1);
+    // ---- cổng sân thượng (2 cánh, clip có sẵn trong map)
+    const gates = []; (api.envClips ? api.envClips() : []).forEach(c => { if (!/^INTRO_Gate_.*OpenHoldClose$/.test(c.name)) return; const tr = c.tracks[0], n = scene.getObjectByName(tr.name.split('.')[0]); if (!n) return; const m = Math.floor(tr.times.length / 2) * 4; gates.push({n, a: n.quaternion.clone(), b: new THREE.Quaternion().fromArray(tr.values, m)}); });
+    let gateK = 0; const setGate = k => { gateK = k; const e = sm5(k); gates.forEach(g => g.n.quaternion.slerpQuaternions(g.a, g.b, e)); };
+    function gateStep(dt) { const want = R && R.seg === 'roof' && R.t > T0('S04') ? 1 : 0; if (gateK !== want) setGate(cl(gateK + Math.sign(want - gateK) * dt / 1.7, 0, 1)); }
+
+    // ================================================================ HIỆU ỨNG THEO CẢNH
+    const VR = V3(), WARM = [1.5, .86, .34], ICE = [.75, 1.0, 1.35], GOLD = [2.0, 1.25, .45];
+    function onCue(c) {
+      const f = R.fx; if (c.id === 'S02') sfx('step', {f: {s: 'stair', run: true}}); if (c.id === 'S03') setTimeout(() => sfx('sit'), 620); if (c.id === 'S06') sfx('sleighBells', {v: .8}); if (c.id === 'S08') sfx('whoosh'); if (c.id === 'S14') sfx('whoosh', {v: 1.2}); if (c.id === 'S18') sfx('whoosh', {v: 1.3}); if (c.id === 'S44') { sfx('whoosh', {v: .8}); sfx('chime', {v: .5}); } if (c.id === 'S52') sfx('sleighBells', {v: .7}); void f;
+    }
+    function events(t) {
+      const S1 = R.S; for (const a of S1.advance(t)) { if (a.type === 'open') { R.evk = a.ev; sfx('tick', {f: .7}); } if (a.type === 'resolve') { if (a.packet && R.duo) ctx.send('res', a.packet); resolved(a.ev); } }
+      const k = ORDER.find(k => t >= EV[k].pre - .1 && t < EV[k].end + 1.2); R.evk = k || null;
+    }
+    function resolved(ev) { const n = S1n(ev); R.outAt[ev] = R.t; sfx(n === 2 ? 'success' : n === 1 ? 'toast' : 'soft'); if (R.S.out[ev].by === 'local') console.warn('[noel] không nhận được kết quả ' + ev + ' từ máy A, dùng dấu đã biết'); }
+    /** dấu mới của một vai: phản hồi vật lý chung cho cả hai máy */
+    function markFx(k, r, i) { if (k === 'canal' && r === 'B') { G.ring(9); sfx('sleighBells', {v: .9}); } if (k === 'bells') { G.ring(r === 'B' ? 10 : 6); sfx(i === 2 ? 'chime' : 'sleighBells', {v: .9}); const S1 = R.S; if (S1.marks.A.bells[i] && S1.marks.B.bells[i]) R.fx.pulses.push({t: R.t, k: 1}); } if (k === 'gift' && r === 'B') sfx('pop', {v: .7}); }
+    const TC = T0('S46') + .45, TG0 = T0('S44') - .02, ts0 = V3(), ts1 = V3(), ts2 = V3(), ts3 = V3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), bez = (u, a, b, c, d, o) => { const v = 1 - u; return o.set(0, 0, 0).addScaledVector(a, v * v * v).addScaledVector(b, 3 * v * v * u).addScaledVector(c, 3 * v * u * u).addScaledVector(d, u * u * u); };
+    const giftEnd = [0, 1, 2, 3, 4].map(i => { const a = -.86 + (i - 2) * .22, r = 13.6 + (i % 2) * 1.6; return V3(TREE.x + Math.cos(a) * r, TREE.y + Math.sin(a) * r, .55); });
+    function fxStep(dt) {
+      const f = R.fx, t = R.t, seg = R.seg, A = cast.A, B = cast.B, c = R.cue; for (const r of ['A', 'B']) for (const k of ORDER) { const m = R.S.marks[r][k], n = m.filter(Boolean).length, key = r + k; if ((f.seen[key] || 0) < n) { m.forEach((x, i) => { if (x && !f.hit[key + i]) { f.hit[key + i] = 1; if (t - x.at < 1.5) markFx(k, r, i); } }); } f.seen[key] = n; }
+      // ---- túi quà
+      if (seg === 'city') { const t0 = T0('S26') + .55, e0 = T0('S30') - .15, slip = sm((t - t0) / 1.6), got = R.S.marks.B.gift.filter(Boolean).length, back = Math.max(sm((t - e0) / .75), Math.min(1, got / 3) * .62 * sm((t - EV.gift.q0) / .3)), k = slip * (1 - back); const wob = k * Math.sin(t * 5.3) * .07; G.bagAt(-.03 * k, -.13 * k, -.20 * k, -.62 * k + wob * .5, .16 * k + wob); G.st.hold = t > T0('S26') + .9 && t < T0('S31') + .4 ? .35 + .65 * back : 0; f.grip = t > T0('S26') + 1.0 && t < T0('S31') + .2; if (k > .25 && Math.random() < dt * 10) { rig.localToWorld(_v.copy(P.bag)); stage.sparks.emit(_v, VR.set((Math.random() - .5), .4, (Math.random() - .5)), ICE, .035, .9); } }
+      // ---- bụi vàng rơi sau hai càng trượt: đọc được đường bay ở cảnh rộng
+      if ((seg === 'city' || (seg === 'roof' && t > T0('S08'))) && R.v > 4 && seg === 'city') { const n = dt * 34; for (let i = 0; i < 2; i++) if (Math.random() < n / 2) { rig.localToWorld(_v.set(i ? -.62 : .33, .12, -1.75)); _w.set((Math.random() - .5) * .8, .1 - Math.random() * .4, -(4 + Math.random() * 6)).applyQuaternion(rig.quaternion); _w.addScaledVector(shift, 0); stage.sparks.emit(_v, _w, WARM, .045 + Math.random() * .05, 1.1 + Math.random()); } }
+      // ---- quà + sao cầm tay từ S41
+      const inHand = seg === 'city' && t > T0('S41') + .10 && t < TG0; const pop = sm((t - T0('S41') - .10) / .35);
+      if (inHand) { if (A && A.hl) { G.gifts[0].visible = true; _v.copy(A.hl).add(A.hr).multiplyScalar(.5); _w.set(0, .055, .075).applyQuaternion(rig.quaternion); G.gifts[0].position.copy(_v).add(_w); G.gifts[0].quaternion.copy(rig.quaternion); G.gifts[0].scale.setScalar(.78 * pop); }
+        G.star.visible = true; if (B && B.hl) { _v.copy(B.hl).add(B.hr).multiplyScalar(.5); _w.set(-.03, .07, .10).applyQuaternion(rig.quaternion); G.star.position.copy(_v).add(_w); } else { G.star.position.copy(P.seatB); G.star.position.y += .38; G.star.position.z += .18; rig.localToWorld(G.star.position); G.star.position.y += .02 * Math.sin(t * 2); } _q.setFromAxisAngle(_w.set(0, 1, 0), .9 + .25 * Math.sin(t * .8)); G.star.quaternion.copy(rig.quaternion).multiply(_q); G.star.scale.setScalar(.86 * pop * (1 + .03 * Math.sin(t * 5))); if (Math.random() < dt * 14) stage.sparks.emit(G.star.position, VR.set((Math.random() - .5) * .3, .15, (Math.random() - .5) * .3), GOLD, .028, .8); }
+      // ---- phóng quà + sao
+      const H = W && W.hero; if (H && H.star) {
+        const before = t < TG0; H.star.mesh.visible = seg === 'city' && !before;
+        if (seg === 'city' && !before) {
+          if (!f.s0) { G.star.visible = false; f.s0 = W.toCity(G.star.position, V3()); f.g0 = W.toCity(G.gifts[0].visible ? G.gifts[0].position : rig.localToWorld(_v.copy(P.headA)), V3()); }
+          const Cf = ts3.copy(H.star.local).applyMatrix4(H.base), u = cl((t - TG0 - .10) / (TC - TG0 - .10), 0, 1), ue = u < 1 ? u * u * (1.9 - .9 * u) * (1 - .0) : 1; ts0.copy(f.s0); ts1.copy(f.s0).add(_v.set(-6, 6, 9)); ts2.copy(Cf).add(_v.set(7, -8, 9)); const P0 = f.starP || (f.starP = V3()); bez(ue, ts0, ts1, ts2, ts3.copy(Cf), P0); const s1 = .30 / H.star.h, sc = lerp(s1, 1, Math.pow(sm(u), 1.35)), spin = (1 - sm(u)) * 5.2;
+          M1.makeTranslation(-Cf.x, -Cf.y, -Cf.z).multiply(H.base); M2.makeScale(sc, sc, sc); M1.premultiply(M2); M2.makeRotationZ(spin); M1.premultiply(M2); M2.makeTranslation(P0.x, P0.y, P0.z); H.star.obj.copy(M1.premultiply(M2)); H.star.roy.set(1e4, u < 1 ? 1.15 : 1 + .8 * Math.exp(-(t - TC) * 2.2), 0, 1);
+          if (u < 1) { const n = Math.min(8, dt * lerp(70, 260, sm(u * 2.5))); W.toScene(P0, _v); for (let i = 0; i < n; i++) stage.sparks.emit(_w.copy(_v).add(VR.set((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(.5 * sc * H.star.h)), VR.multiplyScalar(1.6), GOLD, .035 + .30 * sc, 1.0 + Math.random() * .7); }
+          G.gifts.forEach((g, i) => { const v = cl((t - TG0 - i * .07) / (TC - TG0 - i * .03 + .05), 0, 1), ge = giftEnd[i]; g.visible = true; ts1.copy(f.g0).lerp(ge, .22); ts1.z += 5 + i * .6; ts2.copy(f.g0).lerp(ge, .78); ts2.z = Math.max(9, f.g0.z * .5) + i; bez(v * v * (1.75 - .75 * v), f.g0, ts1, ts2, ge, _b); W.toScene(_b, g.position); const q = 1 - v; g.rotation.set(q * (5 + i), q * 6 + i * .7, 0); g.scale.setScalar(lerp(.92, 5.2 + (i % 3) * .9, sm(v))); if (v < 1 && v > 0) for (let n = 0; n < 2; n++) stage.sparks.emit(_v.copy(g.position).add(VR.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.6)), VR, i % 2 ? WARM : GOLD, .09, .9); });
+          if (t >= TC && !f.touch) { f.touch = true; f.n5 = S1n('finale'); sfx(f.n5 === 2 ? 'success' : 'chime'); sfx('bellToll', {v: .7}); W.toScene(Cf, _v); stage.sparks.burst(_v, f.n5 === 2 ? 150 : 60, f.n5 === 2 ? 11 : 6, GOLD, .42, 1.7, .1); giftEnd.forEach((g, i) => { W.toScene(_b.copy(g), _v); stage.sparks.burst(_v, 12, 4, i % 2 ? WARM : ICE, .28, 1.2, .8); }); }
+          if (f.touch) { const tr = t - TC - .42, d = f.n5 === 2 ? 1.6 : 1.8, h = -2 + 52.5 * sm(tr / d) , y = tr > 0 ? (f.n5 === 2 ? 1 : .74) : 0; H.roy.value.set(tr > 0 ? h : -3, y, f.n5 === 2 ? sm((tr - .5) / 1.6) : .18, 2); W.U.uTreeL.value = y * sm(tr / d); if (H.halo) { H.halo.material.opacity = .30 * y * sm((tr - .1) / d) + .22 * Math.exp(-Math.max(0, tr - 1.3) * 1.6) * sm((tr - .7) / .7) * y; } K.tree = y * sm((tr - .25) / 1.5); K.kick = Math.exp(-Math.max(0, tr - 1.2) * 1.1) * sm(tr / 1.2); W.U.uPulse.value.set(TREE.x, TREE.y, 20 + 210 * sm(tr / 3.4), tr > 0 ? (f.n5 === 2 ? .85 : .45) * Math.exp(-Math.max(0, tr) * .7) : 0);
+            if (f.n5 === 2 && tr > .3 && tr < 2.4) { const a0 = Math.random() * 6.283, z = h - 1; if (z > 3 && z < 47) { const rr = 12.2 * (1 - z / 50); W.toScene(_b.set(TREE.x + Math.cos(a0) * rr, TREE.y + Math.sin(a0) * rr, z), _v); stage.sparks.emit(_v, VR.set(Math.cos(a0) * 2, 1.5, -Math.sin(a0) * 2), GOLD, .30, 1.1); } } }
+        }
+        // ---- E4: mỗi nhịp khớp gửi một vòng sáng đi khắp khu phố
+        if (seg === 'city' && t < T0('S40')) { const L = f.pulses, q = L.filter(p => t - p.t < 3).at(-1); let I = 0, rad = 1; if (q) { const u = t - q.t; I = .62 * sm(u / .12) * Math.exp(-u * 1.15); rad = 6 + 150 * Math.pow(u, .85); } const tp = t - T0('S37'); if (tp > 0 && tp < 4.2) { const n = R.S.out.bells ? R.S.out.bells.n : 0, i = Math.min(Math.max(0, n - 1), Math.floor(tp / .62)), u = tp - i * .62; if (n > 0) { I = (.42 + .16 * n) * sm(u / .12) * Math.exp(-u * .75); rad = 8 + 190 * Math.pow(u, .85); } else { I = .16 * Math.exp(-tp * .8); rad = 8 + 120 * tp; } } W.U.uPulse.value.set(R.bp ? R.bp[0] : 0, R.bp ? R.bp[1] + 8 : 0, rad, I); const n4 = R.S.out.bells ? R.S.out.bells.n / 3 : 0; W.U.uEmK.value = .62 + .20 * n4 * sm((t - T0('S37')) / 1.2) * (1 - sm((t - T0('S38')) / 5)); }
+        if (seg === 'city' && t < TC) { H.roy.value.set(-3, 0, 0, 0); K.tree = 0; K.kick = 0; W.U.uTreeL.value = 0; if (H.halo) H.halo.material.opacity = 0; }
+      }
+      K.windK = seg === 'city' ? gust * 1.0 : 0; K.snowK = seg === 'city' ? .60 + .25 * gust : .5;
+      // ---- đèn phụ theo cảnh: phía máy quay, ấm, mờ dần 0,35 s
+      const TS = {S42: 1, S43: 1, S48: 1}, tgt = TS[c.id] ? [2.1, 2.15, 1.5] : c.id === 'S44' || c.id === 'S49' ? [1.4, 2.4, .6] : c.id === 'S41' ? [.5, 2.1, 1.6] : c.id === 'S35' ? [-2.1, 1.25, 1.0] : /^S(26|27|28|29|30)$/.test(c.id) ? [-1.9, 2.1, -1.5] : SHOTS[c.id] && SHOTS[c.id].f === 'rig' && SHOTS[c.id].p[0][2] < -4 ? [-2.3, 2.3, -2.5] : [-1.7, 2.05, 1.35], kI = {S15: .62, S39: .62, S16: .42, S27: .5, S30: .40, S35: .9}[c.id] ?? (D.ap > .3 ? .58 : .42); const e = 1 - Math.exp(-dt * 7); if (R.cut) K.key.set(...tgt); else K.key.lerp(_v.set(...tgt), e); K.keyI += (kI - K.keyI) * (R.cut ? .6 : e);
+      if (seg === 'land' && R.t > TDN && !f.puff) { f.puff = 1; sfx('sit'); sfx('sleighBells', {v: .9}); G.ring(12); }
     }
 
     // ================================================================ BƯỚC MỖI KHUNG
-    const bagLocal = new THREE.Vector3(); let gustV = 0;
-    function gust(dt) { if (!api.snowGust) return; const y = headingAt(R.t).yaw; api.snowGust.x += Math.cos(y) * -gustV * dt; api.snowGust.y += Math.sin(y) * gustV * dt; }   // tuyết tạt ngang xe, từ phía máy quay sang
-    function resolved(ev) { const o = R.S.out[ev]; sfx(o.count === 2 ? 'success' : o.count === 1 ? 'toast' : 'soft'); if (o.by === 'local') console.warn('[xmas-ride] không nhận được kết quả ' + ev + ' từ máy A, dùng dấu bấm đã biết'); }
     function step(dt) {
-      lit.t.value += dt;
-      deer.forEach(d => d.mx.update(dt));
-      stepSpark(dt);
-      if (!R) { updRopes(0.06); return; }
-      if (clk.manual != null) clk.manual += dt * 1000;
-      const now = clk.now(); if (!R.duo && now - R.last > 1000) R.startAt += now - R.last - 33;   // đi một mình mà máy khựng / tab ngủ: chuyến đứng chờ. Đi đôi: theo giờ chung, nhảy tới đúng chỗ
-      R.last = now; if (R.ending) { seatAll(); updRopes(0.06); return; }
-      const t = R.t = tNow(); if (!R.live) return;
-      if (t < 0) { gateStep(t, dt); seatAll(); updRopes(0.06); paint(); return; }   // đếm ngược trên bãi, cổng mở dần
-      // ---- QTE: mở / chốt / phát kết quả
-      for (const a of R.S.advance(t, DEADLINE)) {
-        if (a.type === 'open') sfx('tick', {f: 0.7});
-        if (a.type === 'resolve') { R.outAt[a.ev] = t; if (a.packet && R.duo) ctx.send('res', a.packet); resolved(a.ev); }
-      }
-      // ---- WIND: gió tới (chao nhẹ, chưa có kết quả) → kết quả chốt → chao theo số người bấm trúng 0/1/2 = .32/.20/.11, tắt trong 3,2 s
-      const tg0 = t - (T_WIND - 1.2), tp = t - (WIN.wind[1] + 0.65), n = R.S.out.wind ? R.S.out.wind.count : 1; let sway = 0;
-      if (tg0 > 0 && tp < 0.3) sway += 0.045 * Math.sin(tg0 * 3.4) * smooth(tg0 / 0.6) * (1 - smooth(tp / 0.3));
-      if (tp > 0 && tp < 3.2) { R.amp += ([0.32, 0.2, 0.11][n] - R.amp) * (R.amp ? 1 - Math.exp(-dt * 8) : 1); sway += R.amp * Math.exp(-tp / 0.9) * Math.sin(tp * 5.4) * smooth(tp / 0.2) * (1 - smooth((tp - 2.7) / 0.5)); } else R.amp = 0;
-      st.sway = sway; gustV = 9 * smooth((t - (T_WIND - 1.7)) / 0.7) * (1 - smooth((t - (T_WIND + 1.6)) / 1.8)); if (gustV > 0.01) gust(dt);
-      const s = poseAt(Math.min(t, RIDE_T), dt);
-      // tuần lộc: phi theo tốc độ (đứng yên trên bãi), dập dờn khi dừng ở cây
-      const gs = s < 0.3 && t < 1 ? 0 : t > FLY_T ? -clamp(st.v * 0.22, 0, 0.6) : clamp(0.55 + st.v / VC * 0.75, 0.55, 1.35);   // lùi vào sân: bước lùi chậm
-      gateStep(t, dt);
-      deer.forEach(d => { d.a.timeScale = lerp(d.a.timeScale, t >= RIDE_T - 0.4 ? 0 : gs, 1 - Math.exp(-dt * 3)); });
-      // ---- GIFT: túi trượt ra sau, A giật lại (tự chạy)
-      const tg = t - T_GIFT;
-      if (tg > 0 && tg < 2.4) { const k = tg < 0.9 ? smooth(tg / 0.9) : 1 - smooth((tg - 0.9) / 1.0); bagLocal.set(0.08 * k, -0.18 * k, -0.55 * k); bag.position.copy(BAG0).add(bagLocal); bag.rotation.x = -0.9 * k; }
-      else if (bag.visible) { bag.position.copy(BAG0); bag.rotation.x = 0; }
-      // ---- FINALE
-      finale(t);
-      seatAll(); updRopes(0.05 + 0.12 * clamp(1 - st.v / VC, 0, 1));
-      paint(); if (t >= RIDE_T + 0.6) end();
+      if (!R || !R.live) { G.stepDeer(dt, 0, 0, 0, 0); G.update(dt, {}); return; }
+      if (R.ending) { G.update(dt, {}); return; }
+      const A = cast.A, B = cast.B; fxStep(dt); const hw = A && A.hw > .5 && (R.seg !== 'city' || R.t < T0('S41') || R.t > T0('S50') - .4);
+      G.st.sag = lerp(.16, .06, cl(R.v / 20, 0, 1)); G.update(dt, {speed: R.v, hands: hw ? {l: A.hl, r: A.hr} : null, gripB: R.fx.grip && B && B.hr ? B.hr : null, t: R.t, wind: gust}); paint(dt);
     }
-    function seatAll() { if (riders.A) seatChar(riders.A, SEAT.A); if (riders.B) seatChar(riders.B, SEAT.B); }
-    const _g = new THREE.Vector3();
-    function spiral(from, to, r0, r1, a0, turn, u, liftArc) {
-      const a = a0 + turn * u, r = lerp(r0, r1, u);
-      _g.set(TREE.x + Math.sin(a) * r, lerp(from.y, to.y, u) + (liftArc || 0) * Math.sin(Math.PI * u), TREE.z + Math.cos(a) * r);
-      return _g;
+    // ---- giao diện QTE
+    let missT = -9, missX = '', pressT = -9; const MISS = {early: 'Hơi sớm', late: 'Hơi trễ', wrong: 'Phím kia', short: 'Giữ thêm chút'};
+    function paint(dt) {
+      const k = R.seg === 'city' ? R.evk : null, S1 = R.S; if (!k) { U.paint(null); if (hold.q) { hold.q = 0; hold('qte', 'ride', false); } }
+      else { const e = EV[k], t = R.t, out = S1.out[k], o = out ? Math.max(e.end, R.outAt[k] ?? e.end) : 0, r = S1.role, pr = r === 'A' ? 'B' : 'A'; const end = o + 1.05; if (t < e.pre || (out && t > end)) { U.paint(null); if (hold.q) { hold.q = 0; hold('qte', 'ride', false); } } else {
+          if (!hold.q) { hold.q = 1; hold('qte', 'ride', true); } const mode = out ? 'done' : t < e.q0 ? 'pre' : 'open'; const ck = R.cue.id, at = SHOTS[ck].q ? QPOS(ck) : QPOS(e.shot);
+          U.paint({ev: k, c: e.roles[r], peer: e.roles[pr], role: r, t, q0: e.q0, q1: e.q1, end: o || e.end, k: (t - e.pre) / .42, fade: out ? 1 - sm((t - end + .28) / .28) : 1, mode, hold: S1.done(r, k) && /hold/.test(e.roles[r].type) ? 1 : S1.hold && S1.hold.k === k ? S1.holdK(t) : 0, marks: S1.marks[r][k], pmarks: S1.marks[pr][k], done: S1.done(r, k), pdone: S1.done(pr, k), out, at, helper: !R.duo, press: t - pressT < .11 || !!S1.hold, miss: t - missT < .7 ? missX : '', missK: 1 - sm((t - missT - .35) / .35)}, dt); } }
+      U.result(R.seg === 'city' && R.cue.id === 'S49' && R.t > T0('S49') + .9 && R.t < T1('S49') - .3 ? S1.total() : null, {A: R.role === 'A' ? me : R.duo ? them : null, B: R.role === 'B' ? me : R.duo ? them : null});
+      // màn đen
+      let f = 0; const t = R.t; if (R.seg === 'roof') f = t < .4 ? 1 - sm((t - .05) / .35) : sm((t - T0('S10') - .02) / .66); else if (R.seg === 'city') f = R.wait ? 1 : t < 1 ? 1 - sm((t - .06) / .84) : sm((t - T0('S51')) / .78); else f = R.wait ? 1 : t < .7 ? 1 - sm((t - .04) / .5) : sm((t - LEN.land + .30) / .28); U.fadeTo(R.wait ? 1 : f);
     }
-    const giftLand = gifts.map((g, i) => { const a = Math.atan2(HOVER.x - TREE.x, HOVER.z - TREE.z) + (i - 2.5) * 0.36; return new THREE.Vector3(TREE.x + Math.sin(a) * (6.2 + (i % 2) * 0.9), GROUND + g.sz * 0.42, TREE.z + Math.cos(a) * (6.2 + (i % 2) * 0.9)); });
-    function finale(t) {
-      const tf = t - FIN.t; if (tf < -3) return;
-      const big = () => R.big;
-      const seatW = r => { const p = new THREE.Vector3(SEAT[r][0], SEAT[r][1] + 0.5, SEAT[r][2] + (r === 'A' ? -0.3 : 0.25)).multiplyScalar(S); return p.applyQuaternion(rig.quaternion).add(rig.position); };
-      // quà: từ ghế A xoắn xuống, mỗi hộp lệch pha, chạm đất đúng lúc chạm
-      if (tf >= FIN.launch - 0.05 && !R.giftDone) {
-        if (!R.g0) { R.g0 = seatW('A'); bag.visible = false; }
-        const tc = FIN.contact, u0 = (tf - FIN.launch) / (tc - FIN.launch);
-        gifts.forEach((g, i) => {
-          const u = clamp(u0 * (1 + i * 0.04) - i * 0.04, 0, 1), ue = u * u * (3 - 2 * u);
-          const a0 = Math.atan2(R.g0.x - TREE.x, R.g0.z - TREE.z), aL = Math.atan2(giftLand[i].x - TREE.x, giftLand[i].z - TREE.z);
-          const r0 = Math.hypot(R.g0.x - TREE.x, R.g0.z - TREE.z), rL = Math.hypot(giftLand[i].x - TREE.x, giftLand[i].z - TREE.z);
-          let turn = aL - a0; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) - Math.PI * 2;
-          const p = spiral(R.g0, giftLand[i], r0, rL, a0, turn, ue, 1.2); g.g.position.copy(p); g.g.rotation.set(u * 6 + i, u * 4, 0); g.g.visible = true;
-          if (u >= 1) { g.g.position.copy(giftLand[i]); g.g.rotation.set(0, i * 0.7, 0); }
-        });
-        if (u0 >= 1) R.giftDone = true;
-      }
-      // sao: từ ghế B, vòng ngược chiều lên cao hơn đỉnh rồi đặt xuống
-      if (tf >= FIN.star - 0.05 && !R.starDone) {
-        if (!R.s0) R.s0 = seatW('B');
-        const u = clamp((tf - FIN.star) / (FIN.contact - FIN.star), 0, 1), ue = ease(u);
-        const a0 = Math.atan2(R.s0.x - TREE.x, R.s0.z - TREE.z), r0 = Math.hypot(R.s0.x - TREE.x, R.s0.z - TREE.z);
-        const top = STAR_AT.clone(); top.y += 1.6 * (1 - smooth((u - 0.82) / 0.18));
-        const p = spiral(R.s0, top, r0, 0, a0, Math.PI * 1.25, ue, 0); star.position.copy(p); star.visible = true;
-        star.rotation.y = Math.atan2(camera.position.x - star.position.x, camera.position.z - star.position.z);
-        star.scale.setScalar(TS * (0.45 + 0.55 * smooth(u * 2)));
-        if (u >= 1) { star.position.copy(STAR_AT); R.starDone = true; }
-      }
-      // chạm cùng nhịp → giữ nửa nhịp → reveal
-      if (tf >= FIN.contact && !R.hit) {
-        R.hit = true; R.big = !!(R.S.out.fin && R.S.out.fin.count === 2); sfx(R.big ? 'chime' : 'toast');
-        burst(STAR_AT, R.big ? 90 : 25, R.big ? 4.5 : 2.2); giftLand.forEach(p => burst(p, R.big ? 12 : 3, 1.6));
-      }
-      if (R.hit) {
-        const tr = tf - FIN.contact - FIN.hold;
-        if (tr > 0) { if (big()) { lit.on.value = 1; lit.h.value = lerp(-2, TREE_TOP + 3, smooth(tr / 1.1)); } else { lit.h.value = TREE_TOP + 3; lit.on.value = Math.min(0.55, tr / 1.6 * 0.55); } }
-        if (big() && tr > 1.0 && !R.b2) { R.b2 = true; burst(STAR_AT, 120, 5.5); }
-      }
-    }
+    const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+    const down = (code, rep) => { if (!R || !R.live || R.ending || R.seg !== 'city' || R.wait) return false; const r = R.S.down(code, tNow(), rep); if (r.hit && R.duo) ctx.send('mark', r.hit); if (r.fb) { pressT = R.t; if (r.fb === 'ok' || r.fb === 'start') sfx('pop', {v: .6}); else { missT = R.t; missX = MISS[r.fb] || ''; } } return !!R.evk; };
+    const up = code => { if (!R || !R.live || R.seg !== 'city') return; const r = R.S.up(code, tNow()); if (r.hit && R.duo) ctx.send('mark', r.hit); if (r.fb && r.fb !== 'ok') { missT = R.t; missX = MISS[r.fb] || ''; } else if (r.fb === 'ok') sfx('tick', {f: .9}); };
+    const onKey = e => { if (e.code === 'Escape' && U.asking) { e.preventDefault(); e.stopPropagation(); U.closeAsk(false); return; } if (!R) return; if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); quit(); return; }
+      if (typing(e) || (e.target.closest && e.target.closest('#xr .exit'))) return; if (['Space', 'KeyE', 'KeyA', 'KeyD'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); down(e.code, e.repeat); } };
+    const onKeyUp = e => { if (!R || typing(e)) return; if (['Space', 'KeyE', 'KeyA', 'KeyD'].includes(e.code)) { e.stopPropagation(); up(e.code); } };
+    addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true); addEventListener('blur', () => { if (R && R.live && R.S.hold) { const r = R.S.blur(tNow()); if (r && r.hit && R.duo) ctx.send('mark', r.hit); } });
 
-    // ================================================================ BẮT ĐẦU / KẾT THÚC
-    function resetScene() {
-      gifts.forEach(g => { g.g.visible = false; }); star.visible = false; bag.visible = true; bag.position.copy(BAG0); bag.rotation.x = 0; lit.on.value = 0; lit.h.value = -1; spark.visible = false; spLife.fill(0);
-      if (R) { R.g0 = R.s0 = null; R.giftDone = R.starDone = R.hit = R.b2 = false; }
+    // ================================================================ CHUYỂN PHA
+    const tNow = () => (R.anchor ? (clk.now() - R.anchor) / 1000 : 0);
+    /** ROOF → [đen, tải, cả hai sẵn sàng] → CITY → [đen] → LAND → hết */
+    function phase(now) {
+      if (R.wait) { R.t = 0; waitStep(now); return; } R.t = (now - R.anchor) / 1000;
+      if (R.seg === 'roof' && R.t >= LEN.roof) { R.wait = {from: now, seg: 'city', me: false, peer: !R.duo || !!R.peerEarly}; R.t = LEN.roof - .001; gapIn(); }
+      else if (R.seg === 'city' && R.t >= LEN.city) { const at = R.anchor + (LEN.city + .55) * 1000; toLand(); R.anchor = at; R.t = Math.max(0, (now - at) / 1000); R.wait = null; }
+      else if (R.seg === 'land' && R.t >= LEN.land) { R.t = LEN.land - .001; end(false); }
     }
-    /** startAt: giờ cất cánh theo đồng hồ MÁY NÀY (ms) */
-    async function start(role, duo, sid, startAt) {
-      if (R) return; const r = R = {sid, role, duo, startAt, t: -2.4, S: createSession({sid, role, duo, win: WIN}), outAt: {}, amp: 0, last: clk.now(), live: false};
-      Object.defineProperty(r, 'taps', {get: () => r.S.taps});
-      U.waiting(null); hold('cine', 'ride', true);
-      cam0.fov = camera.fov; cam0.near = camera.near; cam0.off.copy(camera.position).sub(controls.target); cam0.ce = controls.enabled;
-      await U.fade(true); if (R !== r || r.ending) return;
-      riders[role] = V.local; riders[role === 'A' ? 'B' : 'A'] = duo && V.remote ? V.remote : null; board(riders.A); board(riders.B);
-      resetScene(); rig.position.copy(PARK); rig.quaternion.copy(parkQ); Object.assign(st, {s: 0, v: 0, roll: 0, pitch: 0, sway: 0, bs: undefined}); prevYaw = null; setGate(0); r.live = true;
-      if (!duo) r.startAt = Math.max(r.startAt, clk.now() + 2200);
-      seatAll(); controls.enabled = false; camera.near = 0.3; camera.updateProjectionMatrix(); cam.id = null; cam.t = NaN; api.rideCam = camStep; U.exit(true);
-      await U.fade(false);
+    async function gapIn() {   // màn đen: đợi thành phố, chuyển cảnh, vẽ vài khung ẩn rồi báo sẵn sàng
+      const r = R; U.paint(null); try { await prep(); } catch (e) { if (R === r) { U.note('Không tải được thành phố, quay về sân thượng', 4000); r.fail = true; end(true); } return; }
+      if (R !== r || r.ending) return; r.seg = 'city'; r.t = 0; r.cue = null; r.v = 0; enter(); r.warmN = 0;
     }
+    function waitStep(now) {
+      const w = R.wait; U.fadeTo(1); U.loading(now - w.from > 350 && !(w.me && w.peer && R.anchorNext), w.me ? 1 : .04 + .94 * wK, w.me && !w.peer ? 'Chờ ' + NAME[them] : 'Đang tới Noel Expanse');
+      if (R.seg === 'city' && !w.me) { R.warmN = (R.warmN || 0) + 1; if (R.warmN > 6) { w.me = true; if (R.duo) ctx.send('rdy', {sid: R.sid, seg: 'city'}); } }
+      if (w.me && w.peer && !R.anchorNext && (!R.duo || R.role === 'A')) { const at = now + (R.duo ? 650 : 120); R.anchorNext = at; if (R.duo) ctx.send('seg', {sid: R.sid, seg: 'city', at, off: R.off ?? null}); }
+      if (w.me && !w.peer && R.duo && now - w.from > READY_MS) { peerLeft(' chưa tải xong, trợ lý đi cùng bạn'); w.peer = true; }
+      if (R.anchorNext && now >= R.anchorNext && w.me) { R.anchor = R.anchorNext; R.anchorNext = 0; R.wait = null; R.last = now; U.loading(false); R.t = (now - R.anchor) / 1000; R.cue = null; }
+    }
+    function enter() { const objs = [rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]; stage.enterCity(objs); api.rideScene = stage.scene; st.roll = st.pitch = 0; for (const r of ['A', 'B']) if (cast[r]) { cast[r].st = 'seat0'; cast[r].sp.clear(); } }
+    function toLand() { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); api.rideScene = null; R.seg = 'land'; R.cue = null; R.evk = null; st.roll = st.pitch = 0; st.prevV = 0; G.gifts.forEach(g => { g.visible = false; g.scale.setScalar(1); }); G.star.visible = false; G.bag.visible = true; G.bagAt(0, 0, 0, 0, 0); G.st.hold = 0; stage.sparks.clear(); R.fx.grip = false; U.paint(null); gust = 0; for (const r of ['A', 'B']) if (cast[r]) cast[r].sp.clear(); }
+    const cam0 = {};
+    /** startAt: giờ của khung đầu tiên trên sân thượng theo đồng hồ MÁY NÀY (ms) */
+    async function start(role, duo, sid, startAt, off) {
+      if (R) return; const r = R = {sid, role, duo, off, anchor: startAt, seg: 'roof', t: -1, S: createSession({sid, role, duo, events: duo ? EV : EVA}), outAt: {}, last: clk.now(), live: false, v: 0, fx: {seen: {}, hit: {}, pulses: []}};
+      prep().catch(() => {}); U.waiting(null); hold('cine', 'ride', true); cam0.off = camera.position.clone().sub(controls.target); cam0.ce = controls.enabled; await fadeRun(1, .22); if (R !== r || r.ending) return;
+      cast[role] = castIn(role, V.local); cast[role === 'A' ? 'B' : 'A'] = (duo || window.__noelCastB) && V.remote ? castIn(role === 'A' ? 'B' : 'A', V.remote) : null; G.reset(); setGate(0); st.roll = st.pitch = 0; st.prevV = 0; if (W && W.hero) { W.hero.roy.value.set(-3, 0, 0, 0); if (W.hero.star) W.hero.star.mesh.visible = false; W.U.uPulse.value.set(0, 0, 1, 0); W.U.uEmK.value = .62; W.U.uTreeL.value = 0; }
+      if (!duo) r.anchor = Math.max(r.anchor, clk.now() + 60); controls.enabled = false; stage.begin(); Object.assign(api, {rideCam: camStep, rideActor: act, rideEnv: (dt, o) => { if (R && R.live) stage.env(dt, o, _b.set(...(R.bp || [0, 0, 30]))); }, rideLight: () => { if (R && R.live) stage.chars(1); }}); U.exit(true); r.live = true;
+    }
+    const fadeRun = (to, d) => new Promise(res => { const a = +(U.el.querySelector('.fade').style.opacity || 0), t0 = performance.now(); const go = () => { const k = Math.min(1, (performance.now() - t0) / 1000 / d); U.fadeTo(lerp(a, to, sm(k))); if (k < 1) setTimeout(go, 16); else res(); }; go(); });
+    /** kết thúc / huỷ ở bất cứ pha nào: trả nhân vật, máy quay, đèn, cổng, UI đúng như trước khi lên xe */
     async function end(aborted) {
-      const r = R; if (!r || r.ending) return; r.ending = true; hold('qte', 'ride', false); U.clear();
-      await U.fade(true); if (R !== r) return;
-      if (riders.A) unboard(riders.A, OUT.A); if (riders.B) unboard(riders.B, OUT.B); riders.A = riders.B = null;
-      if (aborted) deer.forEach(d => { d.a.timeScale = 0; });
-      if (!r.giftDone) gifts.forEach(g => { g.g.visible = false; }); if (!r.starDone) star.visible = false; bag.visible = true; bag.position.copy(BAG0); bag.rotation.x = 0;
-      st.sway = 0; gustV = 0; setGate(0); rig.position.copy(PARK); rig.quaternion.copy(parkQ);
-      if (r.live) {   // trả đúng camera, ống kính, điều khiển như trước khi lên xe
-        camera.fov = cam0.fov; camera.near = cam0.near; camera.updateProjectionMatrix();
-        const P0 = V.local.char.position; controls.target.set(P0.x, P0.y + 0.7, P0.z); camera.position.copy(controls.target).add(cam0.off);
-        controls.enabled = cam0.ce !== false; api.rideCam = null; controls.update();
-      }
-      R = null; hold('cine', 'ride', false); await U.fade(false);
+      const r = R; if (!r || r.ending) return; r.ending = true; hold.q = 0; hold('qte', 'ride', false); U.paint(null); U.result(null); await fadeRun(1, aborted ? .22 : .05); if (R !== r) return; U.loading(false);
+      const live = r.live; r.live = false; for (const k of ['rideActor', 'rideEnv', 'rideLight', 'rideCam', 'rideScene']) api[k] = null;
+      for (const k of ['A', 'B']) { const x = cast[k]; if (!x) continue; x.act.restore(); const c = x.c, f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); const o = OUTP[k], q = OUTP[k === 'A' ? 'B' : 'A']; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(o[0], 0, o[1]); c.P.yaw = !aborted && cast.A && cast.B ? Math.atan2(q[0] - o[0], q[1] - o[1]) : PARK_YAW; c.char.quaternion.identity(); try { c.play('REST', {fade: .2}); } catch (e) {} }
+      if (live) { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); stage.end(); } cast.A = cast.B = null; G.reset(); setGate(0); rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(_v.set(0, 1, 0), PARK_YAW); rig.updateMatrixWorld(true); gust = 0;
+      if (live) { const p0 = V.local.P.pos; controls.target.set(p0.x, p0.y + .7, p0.z); camera.position.copy(controls.target).add(cam0.off); controls.enabled = cam0.ce !== false; camera.lookAt(controls.target); controls.update(); }
+      R = null; U.exit(false); U.clear(); hold('cine', 'ride', false); await fadeRun(0, .35);
     }
     function quit() { if (!R || R.ending) return; if (R.duo) ctx.send('quit', {sid: R.sid}); end(true); }
-    api.rideStep = step;
+    function peerLeft(why) { if (!R || !R.duo) return; R.duo = false; R.S.peerLost(R.seg === 'city' && !R.wait ? tNow() : -1); const o = R.role === 'A' ? 'B' : 'A', x = cast[o]; if (x) { x.act.restore(); const c = x.c; if (stage.inCity) scene.add(c.char); c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(OUTP[o][0], 0, OUTP[o][1]); c.char.quaternion.identity(); const f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); try { c.play('REST', {fade: .2}); } catch (e) {} } cast[o] = null; if (R.wait) R.wait.peer = true; U.note(NAME[them] + why, 3200); }
+    rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(V3(0, 1, 0), PARK_YAW); api.ridePre = pre; api.rideStep = step;
 
-    // ================================================================ GHIM + MỜI
-    // inv(t0) → ans(t0,t1,t2): đo luôn độ lệch đồng hồ hai máy → 'go' mang GIỜ CẤT CÁNH chung, không phải "bao lâu nữa".
-    let pend = null, promised = null, invSid = null;
-    const solo = () => start('A', false, 'solo-' + Math.random().toString(36).slice(2, 8), clk.now() + 2400);
+    // ================================================================ GHIM + MỜI (đo lệch đồng hồ trong lúc mời → 'go' mang giờ chung)
+    let pend = null, promised = null, invSid = null; const solo = () => start('A', false, 'solo-' + Math.random().toString(36).slice(2, 8), clk.now() + 260);
     async function fromPin() {
-      if (R || pend) return;
-      if (!peerHere()) { solo(); return; }
-      const p = pend = {sid: Math.random().toString(36).slice(2, 9), t0: clk.now()};
-      U.waiting('Đang mời ' + NAME[them], () => { ctx.send('cancel', {sid: p.sid}); p.res('cancel'); });
-      ctx.send('inv', {sid: p.sid, t0: p.t0});
-      const v = await new Promise(r => { p.res = r; p.tm = setTimeout(() => r('timeout'), 20000); });
-      clearTimeout(p.tm); pend = null; U.waiting(null); if (v === 'cancel' || R) return;
-      if (v === true) { const at = clk.now() + 2600; ctx.send('go', {sid: p.sid, at, off: p.ck ? p.ck.off : null, rtt: p.ck ? p.ck.rtt : null}); start('A', true, p.sid, at); }
-      else { if (v === 'timeout') ctx.send('cancel', {sid: p.sid}); toast(v === false ? NAME[them] + ' bận rồi, đi một mình nhé' : NAME[them] + ' chưa trả lời, đi một mình nhé'); setTimeout(() => { if (!R && !pend) solo(); }, 900); }
+      if (R || pend) return; prep().catch(() => {}); if (!peerHere()) { solo(); return; } const p = pend = {sid: Math.random().toString(36).slice(2, 9), t0: clk.now()};
+      U.waiting('Đang mời ' + NAME[them], () => { ctx.send('cancel', {sid: p.sid}); p.res('cancel'); }); ctx.send('inv', {sid: p.sid, t0: p.t0, v: 2}); const v = await new Promise(r => { p.res = r; p.tm = setTimeout(() => r('timeout'), 20000); }); clearTimeout(p.tm); pend = null; U.waiting(null); if (v === 'cancel' || R) return;
+      if (v === true) { const at = clk.now() + 900; ctx.send('go', {sid: p.sid, at, off: p.ck ? p.ck.off : null, rtt: p.ck ? p.ck.rtt : null}); start('A', true, p.sid, at, p.ck ? p.ck.off : null); } else { if (v === 'timeout') ctx.send('cancel', {sid: p.sid}); toast(v === false ? NAME[them] + ' bận rồi, đi một mình nhé' : NAME[them] + ' chưa trả lời, đi một mình nhé'); setTimeout(() => { if (!R && !pend) solo(); }, 900); }
     }
-    ctx.on('inv', async d => {
-      const t1 = clk.now(); if (!d || !d.sid) return;
-      if (R || pend || U.asking) { ctx.send('ans', {sid: d.sid, ok: false}); return; }
-      invSid = d.sid; const tm = setTimeout(() => U.closeAsk(false), 18000), v = await U.ask(NAME[them] + ' rủ bạn cưỡi tuần lộc', 'Đi luôn', 'Để sau'); clearTimeout(tm); invSid = null;
-      if (v === null) return;
-      if (v) { promised = d.sid; U.waiting('Chờ ' + NAME[them], () => { promised = null; ctx.send('quit', {sid: d.sid}); U.waiting(null); }); setTimeout(() => { if (promised === d.sid) { promised = null; U.waiting(null); } }, 8000); }
-      ctx.send('ans', {sid: d.sid, ok: v, t0: d.t0, t1, t2: clk.now()});
-    });
+    ctx.on('inv', async d => { const t1 = clk.now(); if (!d || !d.sid) return; if (R || pend || U.asking) { ctx.send('ans', {sid: d.sid, ok: false}); return; } prep().catch(() => {}); invSid = d.sid; const tm = setTimeout(() => U.closeAsk(false), 18000), v = await U.ask(NAME[them] + ' rủ bạn đi xe tuần lộc', 'Đi luôn', 'Để sau'); clearTimeout(tm); invSid = null; if (v === null) return;
+      if (v) { promised = d.sid; U.waiting('Chờ ' + NAME[them], () => { promised = null; ctx.send('quit', {sid: d.sid}); U.waiting(null); }); setTimeout(() => { if (promised === d.sid) { promised = null; U.waiting(null); } }, 8000); } ctx.send('ans', {sid: d.sid, ok: v, t0: d.t0, t1, t2: clk.now()}); });
     ctx.on('cancel', d => { if (!d) return; if (invSid === d.sid) U.closeAsk(null); if (promised === d.sid) { promised = null; U.waiting(null); } });
     ctx.on('ans', d => { if (!d || !pend || pend.sid !== d.sid) return; pend.ck = clockOffset({t0: pend.t0, t1: d.t1, t2: d.t2, t3: clk.now()}); pend.res(!!d.ok); });
-    ctx.on('go', d => {
-      if (!d || promised !== d.sid || R) return; promised = null;
-      const at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN, n = clk.now(), ok = at > n - 3000 && at < n + 6000;
-      if (!ok) console.warn('[xmas-ride] không đồng bộ được đồng hồ, dùng giờ nhận gói');
-      start('B', true, d.sid, ok ? at : n + 2300);
-    });
-    ctx.on('tap', d => { if (!R || !R.duo) return; if (R.S.recvTap(d, tNow()).ok) paint(); });
-    ctx.on('res', d => { if (!R || !R.duo) return; if (R.S.recvRes(d).ok) { R.outAt[d.ev] = tNow(); resolved(d.ev); paint(); } });
+    ctx.on('go', d => { if (!d || promised !== d.sid || R) return; promised = null; const at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN, n = clk.now(), ok = at > n - 3000 && at < n + 6000; if (!ok) console.warn('[noel] không đồng bộ được đồng hồ, dùng giờ nhận gói'); start('B', true, d.sid, ok ? at : n + 700, ok ? d.off : null); });
+    ctx.on('rdy', d => { if (!R || !R.duo || !d || d.sid !== R.sid) return; if (R.wait) R.wait.peer = true; else R.peerEarly = true; });
+    ctx.on('seg', d => { if (!R || !R.duo || !d || d.sid !== R.sid || R.role !== 'B' || !R.wait) return; const n = clk.now(), at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN; R.wait.peer = true; R.anchorNext = at > n - 3000 && at < n + 5000 ? at : n + 300; });
+    ctx.on('mark', d => { if (!R || !R.duo || R.seg !== 'city') return; R.S.recvMark(d, tNow()); });
+    ctx.on('res', d => { if (!R || !R.duo) return; if (R.S.recvRes(d).ok) resolved(d.ev); });
     ctx.on('quit', d => { if (d && pend && pend.sid === d.sid) pend.res(false); if (d && R && R.sid === d.sid) peerLeft(' đã rời xe'); });
-    ctx.onPeer(p => {
-      if (!R || !R.duo) return; const r = R;
-      if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } return; }
-      if (r.lost) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { if (R === r) peerLeft(' mất kết nối, trợ lý đi cùng bạn'); }, 4000);
-    });
-    const prev = window.__vySpot;
-    window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 650); return true; } return prev ? prev(id, d) : false; };
+    ctx.onPeer(p => { if (!R || !R.duo) return; const r = R; if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } return; } if (r.lost) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { if (R === r) peerLeft(' mất kết nối, trợ lý đi cùng bạn'); }, 4000); });
+    const prev = window.__vySpot; window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 450); return true; } return prev ? prev(id, d) : false; };
     addEventListener('pagehide', () => { if (R && R.duo) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
-    // thử nhanh: ?ride=1 tự lên xe sau khi vào map
     if (/[?&]ride=1/.test(location.search)) setTimeout(solo, 1500);
-    // Review (F8) + kiểm thử: nhảy thời gian. Lùi lại trước một QTE → xoá kết quả QTE đó để xem lại.
-    const setT = t => { if (!R) return; if (t < R.t) { R.S.rewind(t); for (const ev in WIN) if (WIN[ev][0] >= t) delete R.outAt[ev]; if (t < FIN.t + 2) resetScene(); } R.startAt = clk.now() - t * 1000; R.t = t; R.last = clk.now(); st.s = undefined; prevYaw = null; };
-    window.__xmasRide = {start: solo, get R() { return R; }, rig, tree, RIDE_T, FLY_T, T_WIND, T_GIFT, FIN, WIN, cues, director, placeAt, headingAt, gates, clk, cam, U, get gateK() { return gateK; }, setT, qteAt: k => WIN[k] && WIN[k][0], tap, quit, clips: CLIPS,
-      /** đồng hồ chạy theo khung hình (test không có vòng lặp thật) */ stepClock: on => { clk.manual = on ? clk.now() : null; }};
+
+    // ================================================================ REVIEW (F8) + KIỂM THỬ
+    /** nhảy tới đúng cảnh (id S00…S53) hoặc giây trong đoạn. Lùi trước một sự kiện → xoá kết quả sự kiện đó */
+    async function jump(id, dt = 0) {
+      const c = cue(id); if (!c) return false; if (!R) solo(); for (let i = 0; i < 200 && !(R && R.live); i++) await new Promise(r => setTimeout(r, 50)); if (!R) return false; const r = R;
+      if (c.seg === 'city' && !stage.inCity) { await prep(); if (R !== r) return false; r.seg = 'city'; enter(); } else if (c.seg !== 'city' && stage.inCity) toLand(); if (c.seg !== 'city') { r.seg = c.seg; for (const k of ['A', 'B']) if (cast[k]) { cast[k].st = 'x'; cast[k].st2 = 0; cast[k].clip = ''; } } r.wait = null; r.anchorNext = 0; U.loading(false); setT(c.t0 + dt); return true;
+    }
+    function setT(t) { if (!R) return; R.S.rewind(t); for (const k of ORDER) { if (EV[k].end > t) delete R.outAt[k]; else if (!R.S.out[k]) { R.S.out[k] = {A: true, B: true, n: EV[k].roles.A.type === 'beats' ? 3 : 2, of: EV[k].roles.A.type === 'beats' ? 3 : 2, by: 'jump'}; R.outAt[k] = EV[k].end; } } R.fx = {seen: {}, hit: {}, pulses: R.fx.pulses.filter(p => p.t < t)}; if (R.seg === 'city' && t < TG0) { G.gifts.forEach(g => { g.visible = false; g.scale.setScalar(1); }); G.star.visible = false; } R.anchor = clk.now() - t * 1000; R.t = t; R.last = clk.now(); R.cue = null; R.evk = null; for (const k of ['A', 'B']) if (cast[k]) cast[k].sp.clear(); stage.sparks.clear(); }
+    window.__xmasRide = {start: solo, get R() { return R; }, G, stage, cast, EV, turns, path, motion, curve, SHEET, LEN, clk, U, jump, setT, down, up, quit, prep, get W() { return W; }, get wK() { return wK; }, get gateK() { return gateK; }, poseOf, D, api: 2, S,
+      cues: {list: [...SHEET.roof, ...SHEET.city, ...SHEET.land]}, qteAt: k => EV[k] && EV[k].q0, stepClock: on => { clk.manual = on ? clk.now() : null; }};
   },
 };

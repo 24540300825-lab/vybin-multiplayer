@@ -108,6 +108,7 @@ export class FaceExprAuto {
   constructor(expr) { this.e = expr; this.next = 3 + Math.random() * 5; this.hold = 0; this.on = false; this.last = null; }
   // ctx: 'free' | 'run' | 'work' | 'off' (ngủ / đang chuyển tư thế / đang nói: không đổi)
   update(dt, ctx) {
+    if (ctx === 'ride') { this.on = false; this.next = Math.max(this.next, 3); this.e.update(dt); return; }   // chuyến xe Noel tự đặt nét mặt
     if (ctx === 'off') { if (this.on) { this.e.set('pose', 0.25); this.on = false; } this.next = Math.max(this.next, 2); this.e.update(dt); return; }
     if (this.on) { this.hold -= dt; if (this.hold <= 0) { this.e.set('pose', 0.3); this.on = false; this.next = 5 + Math.random() * 9; } }
     else if ((this.next -= dt) <= 0) {

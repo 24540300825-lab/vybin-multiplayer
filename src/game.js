@@ -1328,15 +1328,16 @@ ${HANA_COLOR}
     char.position.set(P.pos.x+off.x*c+off.z*s,P.pos.y+off.y,P.pos.z-off.x*s+off.z*c);
     if(cur===acts[K.WALK])cur.timeScale=CFG.walkAnim*ANM();else if(cur===acts[K.RUN])cur.timeScale=CFG.runAnim*ANM();
     updateLayers(dt);mixer.update(dt);if(afterMix.length){const q=afterMix.splice(0);q.forEach(f=>{try{f()}catch(e){console.error(e)}})}
+    if(P.mode==='ride'&&api.rideActor)api.rideActor(DEF.id,dt);   // chuyến xe Noel: đặt chỗ ngồi + lớp diễn xuất trên xương (src/features/noel/actor.js), sau clip, trước mặt / skin
     if(belt){beltWind.a=OUTD?TU.uWindA.value:0;beltWind.t=TU.uWindT.value;beltWind.x=FU.uWindDir.value.x;beltWind.z=FU.uWindDir.value.y;belt.update(dt,char.visible&&char.position.distanceToSquared(camera.position)<1600,beltWind)}
     updateEyes(dt);blinkTick();sfxTick();mouthTick(dt);
     if(hana){const bk=busy&&busy.kind,talk=!!(DEF.remote?(api.peerTalk&&api.peerTalk()):(api.meTalk&&api.meTalk()));
       // ngữ cảnh biểu cảm ngẫu nhiên: ngủ / đang leo lên xuống / đang nói → không đổi; ngồi làm việc / xem; chạy / nhảy; còn lại tự do
-      const ctx=talk||P.mode==='bed'||bk==='climbBed'||bk==='offBed'||bk==='climbChair'||bk==='climbWatch'||bk==='offWatch'?'off':(P.mode==='type'||P.mode==='sit'||P.mode==='watch')?'work':(cur===acts[K.RUN]||cur===acts[K.JUMP]||cur===acts[K.DJUMP])?'run':'free';
+      const ctx=P.mode==='ride'?'ride':talk||P.mode==='bed'||bk==='climbBed'||bk==='offBed'||bk==='climbChair'||bk==='climbWatch'||bk==='offWatch'?'off':(P.mode==='type'||P.mode==='sit'||P.mode==='watch')?'work':(cur===acts[K.RUN]||cur===acts[K.JUMP]||cur===acts[K.DJUMP])?'run':'free';
       hana.update(dt,ctx)}
   }
   play('REST',{fade:0});
-  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,syncSkin:()=>{if(!char.visible)return;char.updateMatrixWorld(true);if(hana&&hana.skin)hana.skin()},hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
+  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,face:()=>hana&&hana.expr?hana:null,look:(x,y)=>{gaze.tgt.set(clamp(x,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(y,-CFG.eyeBoxY,CFG.eyeBoxY),0);gaze.fast=true;gaze.next=.6},syncSkin:()=>{if(!char.visible)return;char.updateMatrixWorld(true);if(hana&&hana.skin)hana.skin()},hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
     get plan(){return plan},get cur(){return cur},get busy(){return busy}};
   }
   const DEFS={vy:DEF_VY,bin:DEF_BIN};
@@ -2285,6 +2286,7 @@ ${HANA_COLOR}
     clockG+=dt;renderer.shadowMap.needsUpdate=((tickN&1)===0)||doRender===false;
     if(pendPR!=null){setPR(pendPR);pendPR=null}
     try{
+    if(api.ridePre)api.ridePre(dt);
     const inp=readInput();
     local.logic(dt,inp);if(remote){if(rinp.mag&&clockG-rinpT>1.6)rinp.mag=0;remote.logic(dt,rinp);rinp.interact=false;rinp.air=null}
     separate();
@@ -2298,19 +2300,19 @@ ${HANA_COLOR}
     {const lp=local.char.position;FU.uOcc.value.set(camera.position.x,camera.position.y,camera.position.z,api.rideCam?0:1);FU.uOccPl.value.set(lp.x,lp.y+0.9,lp.z)}   // mờ vật chắn nhân vật: mọi map
     {const t=controls.target,cb=OUTD?MC.camBox:RB?[RB.x0+0.5,RB.x1-0.5,RB.z0+0.4,RB.z1+0.3]:[0.5,9.5,-7.6,0.3],cx=clamp(t.x,cb[0],cb[1]),cy=clamp(t.y,OUTD?A.L0:0.3,OUTD?A.L0+4:5.5),cz=clamp(t.z,cb[2],cb[3]);
       if(!window.__free&&!CINE.active&&!api.rideCam&&(cx!==t.x||cy!==t.y||cz!==t.z)){tmp.set(cx-t.x,cy-t.y,cz-t.z);t.add(tmp);camera.position.add(tmp);}}
-    sky.position.copy(camera.position);envStep(dt);glassStep();if(TVS)TVS.step(dt);
-    if((tickN++&15)===0)updCull();
+    sky.position.copy(camera.position);envStep(dt);if(api.rideEnv)api.rideEnv(dt,{TU,GU,bloom:bloomP});glassStep();if(TVS)TVS.step(dt);
+    if((tickN++&15)===0&&!api.rideScene)updCull();
     updXG(dt);
     if(markT>0){markT-=dt;marker.scale.setScalar(1+Math.sin(clockG*8)*0.1);if(markT<=0)marker.visible=false;}
     const sx=c=>c.P.mode+(c.busy?' ('+c.busy.kind+')':'')+' L'+c.P.level+' | '+(c.cur?c.cur.getClip().name.trim().replace(/^ACT_(BIN_)?/,''):'-')+' | plan '+c.plan.length;
     if((tickN&7)===0){$('st').textContent=local.id.toUpperCase()+': '+sx(local)+(remote?'  ||  '+remote.id.toUpperCase()+': '+sx(remote):'');$('st').style.color=''}
     }catch(err){$('st').textContent='ERR: '+err.message;$('st').style.color='#ff7070';if(!window.__e){window.__e=1;console.error(err)}}
     if(doRender){
-      syncHanaLight({sun,TU});if(TP.post&&composer){composer.render();
+      syncHanaLight({sun,TU});if(api.rideLight)api.rideLight();if(TP.post&&composer){composer.render();
         if(chkN<2&&TP.time>7&&TP.time<17.5&&(++rf===8||rf===40)){chkN++;if(blackFrac()>0.5){
-          if(postLevel===0){postLevel=1;try{localStorage.setItem('vyPostLvl','1')}catch(e){}buildComposer();rf=0;chkN=0;toast('Post-fx lỗi trên GPU này: chuyển sang chế độ 8-bit')}
+          if(postLevel===0&&!api.rideScene){postLevel=1;try{localStorage.setItem('vyPostLvl','1')}catch(e){}buildComposer();rf=0;chkN=0;toast('Post-fx lỗi trên GPU này: chuyển sang chế độ 8-bit')}
           else{TP.post=false;try{localStorage.setItem('vyPostLvl','2')}catch(e){}toast('Post-fx lỗi: đã tắt tự động (giữ nguyên toon + ánh sáng)');}}}}
-      else renderer.render(scene,camera);
+      else renderer.render(api.rideScene||scene,camera);
       if(window.__shot){const f=window.__shot;window.__shot=null;f()}
       adaptRes(rawDt);if(pinsUpd)pinsUpd();}
   }

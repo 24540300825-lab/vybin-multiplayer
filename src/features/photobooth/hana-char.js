@@ -135,7 +135,7 @@ uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
 #ifdef HANA_OUT
 // ngoài map: Shader-to-RGB của Diffuse trắng dưới mặt trời + trời / đất + đèn đêm của game (cùng thang giá trị với đèn studio)
-uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
+uniform vec3 uOExpo; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
 vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   vec3 s = uOSunC * max( dot( Nw, uOSunDir ), 0.0 ) + mix( uOGndC, uOSkyC, 0.5 + 0.5 * Nw.y );
   for ( int i = 0; i < 6; i++ ) { if ( float( i ) >= uOLN ) break; vec3 d = uOLP[ i ].xyz - Pw; float r2 = max( dot( d, d ), 1e-3 );
@@ -687,6 +687,9 @@ void main() {
   }
   #endif
   gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
+  #ifdef HANA_OUT
+  if ( uOExpo.x < 0.999 ) gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 1.0 ) ) * uOExpo;   // phơi sáng theo cảnh quay (chuyến xe Noel); mặc định 1 = y như cũ
+  #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

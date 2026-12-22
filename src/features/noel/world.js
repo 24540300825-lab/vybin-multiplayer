@@ -14,10 +14,11 @@ export const U = {
   uWarmC: {value: new THREE.Vector3(1.0, 0.50, 0.20)}, uWarmK: {value: 0.30}, uEmK: {value: 0.62}, uFogC: {value: new THREE.Vector3(0.036, 0.050, 0.104)}, uFogD: {value: 0.000135}, uMoonD: {value: MOON}, uLM: {value: null},
   uMat: {value: []}, uEm: {value: []}, uAtlas: {value: null}, uAtlasE: {value: null},
   uPulse: {value: new THREE.Vector4(0, 0, 1, 0)}, uPulseC: {value: new THREE.Vector3(1, 0.72, 0.36)},      // E4: vòng sáng lan trên phố (tâm x,y · bán kính · độ mạnh)
+  uTreeL: {value: 0},                                                                                   // E5: cây Royal hắt sáng ấm xuống quảng trường, 0..1
   uFar: {value: 14000},
 };
 const COMMON = `
-uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD;uniform sampler2D uLM;uniform vec4 uPulse;
+uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD,uTreeL;uniform sampler2D uLM;uniform vec4 uPulse;
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
 vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.078,.070,.128),m=vec3(.024,.034,.084),z=vec3(.006,.011,.034);vec3 c=mix(h,m,smoothstep(0.,.20,t));c=mix(c,z,smoothstep(.16,.85,t));
@@ -28,7 +29,7 @@ vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
   float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);vec3 L=uMoonC*nl*sh+mix(uGndC,uSkyC,n.z*.5+.5)*(.35+.65*ao);
   float w=m.r*m.r*9.*m.a;L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
-  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;return L;}
+  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.25/(1.+t2/900.);}return L;}
 `;
 const VS = `
 attribute vec4 pm;attribute vec4 nm;
@@ -98,7 +99,7 @@ void main(){
 #else
   vec3 alb=vAlb.rgb;float ro=vAlb.w;vec3 em=vEm.rgb;float glow=em.r+em.g+em.b;
 #ifdef ROYAL
-  float lz=vP.z,on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,lz)*uRoy.y;float tw=.80+.20*sin(uTime*2.3+vP.x*3.1+vP.y*2.7+lz*1.9);em*=mix(.05,.62*tw,on);vec3 tint=.5+.5*cos(6.283*(vec3(.02,.36,.68)+floor(lz*.7+vP.x*.35)*.23));em=mix(em,em*mix(vec3(1.),tint*1.7,.55),uRoy.z*on);
+  float lz=vP.z,on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,lz)*uRoy.y;float tw=.80+.20*sin(uTime*2.3+vP.x*3.1+vP.y*2.7+lz*1.9);em*=mix(.05,1.9*tw,on);vec3 tint=.5+.5*cos(6.283*(vec3(.02,.36,.68)+floor(lz*.7+vP.x*.35)*.23));em=mix(em,em*mix(vec3(1.),tint*1.7,.55),uRoy.z*on);
 #endif
   vec3 L=cityLight(vP,n,vMt>5.5&&vMt<6.5?.45:.08);
   c=alb*L;
@@ -106,8 +107,8 @@ void main(){
     c+=alb*uMoonC*.05*pow(1.-max(dot(n,V),0.),2.);if(D<60.){vec2 g=floor(vP.xy*26.+vP.z*9.);float s=step(.9965,h12(g))*pow(max(0.,sin(uTime*1.7+h12(g+7.)*40.+dot(V,vec3(31.,17.,23.)))),6.);c+=vec3(.9,.95,1.1)*s*.5*(1.-D/60.);}
   }else if(vMt>1.5&&vMt<2.5||vMt>2.5&&vMt<3.5){       // nước / băng: phản chiếu trời + vệt đèn hai bên bờ
     float ice=step(2.5,vMt),fa=1./(1.+D*.012);vec2 w=vP.xy*vec2(.55,.16);float r1=vn(w+vec2(uTime*.10,uTime*.16))-.5,r2=vn(w*3.1+vec2(-uTime*.21,uTime*.27))-.5,r3=vn(w*9.-vec2(uTime*.5,uTime*.2))-.5;vec2 rp=vec2(r1*.06+r2*.05+r3*.035,r2*.05-r1*.05+r3*.03)*(1.-ice*.9)*fa;vec3 nn=normalize(vec3(rp,1.));vec3 R=reflect(-V,nn);
-    float fr=mix(.04,1.,pow(1.-max(dot(V,nn),0.),4.5));vec3 sk=skyCol(normalize(vec3(R.xy,abs(R.z)+.02)));vec2 rd=normalize(R.xy+1e-4);float ws=0.,sl=max(R.z,.04)/max(length(R.xy),.05);for(int i=1;i<8;i++){float t=float(i)*4.2+r2*3.;vec4 m=lmAt(vP.xy+rd*t);float hh=t*sl;ws+=m.r*m.r*m.a*exp(-hh*.16)*.9;}
-    c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.10+.75*fr)*(.35+1.3*smoothstep(-.12,.22,r2+r3*.8))*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
+    float fr=mix(.04,1.,pow(1.-max(dot(V,nn),0.),4.5));vec3 sk=skyCol(normalize(vec3(R.xy,abs(R.z)+.02)));float rip=smoothstep(.30,.80,vn(vec2(vP.x*1.1,vP.y*3.4)+vec2(uTime*.35,uTime*.8))*.6+vn(vec2(vP.x*2.7,vP.y*8.1)-vec2(uTime*.6,uTime*1.1))*.4);vec2 rd=normalize(R.xy+1e-4);float ws=0.,sl=max(R.z,.04)/max(length(R.xy),.05);for(int i=1;i<8;i++){float t=float(i)*4.2;vec4 m=lmAt(vP.xy+rd*t);float hh=t*sl;ws+=m.r*m.r*m.a*exp(-hh*.16)*.9;}
+    c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.07+.62*fr)*mix(.62,.18+1.15*rip,fa)*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
   }else if(vMt>.5&&vMt<1.5){vec3 R=reflect(-V,n);c=alb*(L*.55+skyCol(vec3(R.xy,abs(R.z)))*1.6+L*pow(max(dot(R,uMoonD),0.),24.)*1.5);}   // kim loại
   else{vec3 H=normalize(V+uMoonD);c+=uMoonC*pow(max(dot(n,H),0.),mix(60.,8.,ro))*(1.-ro)*.10;}
   if(glow>.05){float win=vMt>4.5&&vMt<5.5?1.:0.;float k=1.;if(win>.5){float pane=h12(floor(vL.xy*.55+vR*91.)+floor(vL.z*.42)*7.);k=mix(.42,1.15,pane)*step(.10,pane)*(1.+.05*sin(uTime*(.7+pane)+pane*30.));k*=mix(1.,.72+.28*smoothstep(-.4,.5,fract(vL.z*.42)-.35),.6);}
@@ -176,10 +177,13 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
   { const P = new Float32Array(dec(jb.points).buffer), n = jb.points[2]; for (const rf of [0, 1]) { const q = []; for (let i = 0; i < n; i++) if ((P[i * 4 + 3] > .5 ? 1 : 0) === rf) q.push(P[i * 4], P[i * 4 + 1], P[i * 4 + 2]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3));
     const m = new THREE.ShaderMaterial({uniforms: {...U, uRoy: rf ? roy : {value: new THREE.Vector4(1e4, .85, 0, 1)}, uPx: hero.px || (hero.px = {value: 900})}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      vertexShader: `uniform vec4 uRoy;uniform float uTime,uPx;uniform vec3 uCam;varying vec3 vC;void main(){vec3 p=position;float on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,p.z)*uRoy.y,h=fract(sin(dot(p.xy,vec2(12.99,78.23)))*4375.5);float tw=.72+.28*sin(uTime*(1.6+h*2.)+h*40.);vec3 d=uCam-p;float l=length(d);p+=d/l*.35;vec4 mv=modelViewMatrix*vec4(p,1.);float s=mix(.10,.21,on)*uPx/max(-mv.z,1.);float k=min(1.,s/1.6);gl_PointSize=clamp(s,1.6,22.);
-        vec3 w=mix(vec3(1.,.62,.24),.45+.55*cos(6.283*(vec3(.02,.36,.70)+h)),uRoy.z*.55);vC=w*mix(.10,1.25*tw,on)*k*k*exp(-l*.00016);gl_Position=projectionMatrix*mv;}`,
+      vertexShader: `uniform vec4 uRoy;uniform float uTime,uPx;uniform vec3 uCam;varying vec3 vC;void main(){vec3 p=position;float on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,p.z)*uRoy.y,h=fract(sin(dot(p.xy,vec2(12.99,78.23)))*4375.5);float tw=.72+.28*sin(uTime*(1.6+h*2.)+h*40.);vec3 d=uCam-p;float l=length(d);p+=d/l*.35;vec4 mv=modelViewMatrix*vec4(p,1.);float s=mix(.10,uRoy.w>1.5?.46:.21,on)*uPx/max(-mv.z,1.);float k=min(1.,s/1.6);if(uRoy.w>1.5)k=max(k,.8*on);gl_PointSize=clamp(s,1.6,22.);
+        vec3 w=mix(vec3(1.,.62,.24),.45+.55*cos(6.283*(vec3(.02,.36,.70)+h)),uRoy.z*.55);vC=w*mix(.10,(uRoy.w>1.5?2.3:1.25)*tw,on)*k*k*exp(-l*.00016);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: 'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,2.2)+.55*smoothstep(.42,.0,r);gl_FragColor=vec4(vC*a,1.);}'});
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.name = rf ? 'ROYAL lights' : 'TREE lights'; o.renderOrder = 5; root.add(o); if (rf) hero.parts.push(o); } }
+  // ---- quầng ấm quanh cây Royal khi lên đèn (một tấm quay về máy, không phải đèn)
+  { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,196,110,.85)'); g.addColorStop(.35, 'rgba(255,160,72,.34)'); g.addColorStop(.7, 'rgba(255,130,60,.08)'); g.addColorStop(1, 'rgba(255,120,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, opacity: 0})); m.position.set(-35.6, 3815, 25); m.scale.set(64, 78, 1); m.renderOrder = 4; m.name = 'ROYAL_HALO'; root.add(m); hero.halo = m; }
   // ---- bầu trời: gradient của World "December • blue hour" + sao
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true, toneMapped: false, vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
     fragmentShader: `precision highp float;\n#include <common>\n${COMMON}\nvarying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);vec2 q=vec2(atan(d.y,d.x)*160.,asin(clamp(d.z,-1.,1.))*160.);vec2 i=floor(q);float s=0.;for(int a=0;a<2;a++){vec2 j=i+float(a)*vec2(37.,11.);float h=h12(j);if(h>.955){vec2 o=vec2(h12(j+3.),h12(j+9.))*.7+.15;float r=length((fract(q)-o)*vec2(cos(asin(clamp(d.z,-1.,1.))),1.));float m=(h-.955)/.045;s+=smoothstep(.16+.10*m,.0,r)*(.25+1.3*m*m)*(.75+.25*sin(uTime*(1.+m*2.)+h*90.));}}c+=vec3(.75,.85,1.)*s*smoothstep(.03,.25,d.z);
@@ -189,7 +193,7 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
   const O = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), camB = new THREE.Vector3(), inv = new THREE.Matrix4(); let acc = 9, stats = {tris: 0, calls: 0, inst: 0}; const q = {k: 1, far: 9000};
   const W = {root, hero, sets, U, stats, q, origin: O, sky,
     /** đặt điểm Blender (x,y,z) làm gốc cảnh three + bù `at` (toạ độ cảnh) */
-    setOrigin(v, at) { O.copy(v); root.position.set(-v.x + (at ? at.x : 0), -v.z + (at ? at.y : 0), v.y + (at ? at.z : 0)); root.updateMatrixWorld(true); acc = 9; },
+    setOrigin(v, at, keep) { O.copy(v); root.position.set(-v.x + (at ? at.x : 0), -v.z + (at ? at.y : 0), v.y + (at ? at.z : 0)); root.updateMatrixWorld(true); if (!keep) acc = 9; },
     toScene(v, o = new THREE.Vector3()) { return o.set(v.x + root.position.x, v.z + root.position.y, -v.y + root.position.z); },
     toCity(v, o = new THREE.Vector3()) { return o.set(v.x - root.position.x, -(v.z - root.position.z), v.y - root.position.y); },
     update(cam, dt, cut) {

@@ -25,7 +25,7 @@ export const OU = Object.fromEntries(Object.entries(SU).map(([k, v]) => {
 Object.assign(OU, {
   uOSunDir: {value: new THREE.Vector3(0.4, 0.7, 0.6).normalize()}, uOSunC: {value: new THREE.Vector3(3, 3, 3)},
   uOSkyC: {value: new THREE.Vector3(0.6, 0.6, 0.6)}, uOGndC: {value: new THREE.Vector3(0.3, 0.3, 0.3)},
-  uOLP: {value: Array.from({length: 6}, () => new THREE.Vector4(0, -99, 0, 0))}, uOLC: {value: new THREE.Vector3(1, 0.8, 0.6)}, uOLN: {value: 0},
+  uOLP: {value: Array.from({length: 6}, () => new THREE.Vector4(0, -99, 0, 0))}, uOLC: {value: new THREE.Vector3(1, 0.8, 0.6)}, uOLN: {value: 0}, uOExpo: {value: new THREE.Vector3(1, 1, 1)},
 });
 // thang giá trị: đèn KEY của studio cho capture ≈ 3.4 (độ sáng) ở mặt nhân vật, đèn phụ ≈ 1.6 → nắng trưa / trời quy về cùng thang
 export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};

@@ -609,6 +609,13 @@ html.lm-qte #vlDlg{opacity:0}
 #xr .pop b{display:block;font:600 22px/29px var(--font-title);margin-bottom:16px} #xr .pop div{display:flex;gap:8px} #xr .pop .pl{height:var(--cta)}
 html[data-fx=high] #xr .pop:not([hidden]){animation:xrPop 180ms var(--e-out) both} @keyframes xrPop{from{opacity:0;transform:translate(-50%,calc(-50% + 8px))}to{opacity:1;transform:translate(-50%,-50%)}}
 
+/* --- Noel Expanse (23.12): canvas QTE toàn màn, màn đen có dòng tải, tổng kết nhỏ. DOM: src/features/noel/ui.js */
+#xr.nx .fade{background:#02060a}
+#xr .nxq{position:absolute;inset:0;width:100%;height:100%}
+#xr .nxa{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#xr .nxl{position:absolute;left:var(--hud-inset);bottom:44px;display:grid;gap:10px;font:500 13px/20px var(--font-body);color:var(--text-2)} #xr .nxl i{display:block;width:180px;height:1px;background:rgba(244,247,243,.25)} #xr .nxl u{display:block;height:2px;margin-top:-1px;background:var(--champ);transform-origin:0 50%;transform:scaleX(0);transition:transform 240ms var(--e-std)}
+#xr .nxr{position:absolute;left:var(--hud-inset);bottom:44px;display:grid;gap:4px;opacity:0;transition:opacity 420ms var(--e-std);text-shadow:var(--shadow-text)} #xr .nxr::before{content:"";position:absolute;z-index:-1;inset:-34px -90px -34px -60px;background:radial-gradient(closest-side,rgba(4,12,18,.62),rgba(4,12,18,.38) 55%,rgba(4,12,18,0))} #xr .nxr.on{opacity:1} #xr .nxr b{font:600 20px/27px var(--font-title)} #xr .nxr.on b{animation:lmMask 420ms var(--e-out) both} #xr .nxr span{display:flex;gap:16px} #xr .nxr i{font:500 13px/20px var(--font-data);font-style:normal;font-variant-numeric:tabular-nums} #xr .nxr [data-s=bin]{color:var(--champ)} #xr .nxr [data-s=vy]{color:var(--mint)} #xr .nxr [data-s=helper]{color:var(--text-2)}
+
 /* =====================================================================
    13. ĐỒ HOẠ DỮ LIỆU + BẢNG (Director's Bible §03, §16) — không thẻ, không một kiểu thanh cho mọi thứ. src/ui/data-marks.js
    ===================================================================== */
