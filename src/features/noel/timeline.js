@@ -37,7 +37,7 @@ export const GRACE = 0.35, PREVIEW = 0.6;
 export const KEYMAP = {A: {main: 'Space', left: 'KeyA', right: 'KeyD'}, B: {main: 'KeyE', bell: 'Space'}};
 export const KEYNAME = {Space: 'SPACE', KeyA: 'A', KeyD: 'D', KeyE: 'E'};
 export function buildEvents(turns = ['right', 'left']) {
-  const ev = (id, shot, pre, dur, roles) => { const q0 = T(shot) + pre; return {id, shot, pre: q0 - Math.min(PREVIEW, pre), q0, q1: q0 + dur, end: q0 + dur + GRACE, roles}; };
+  const ev = (id, shot, pre, dur, roles) => { const q0 = T(shot) + pre; return {id, shot, pre: q0 - PREVIEW, q0, q1: q0 + dur, end: q0 + dur + GRACE, roles}; };
   return {
     wind: ev('wind', 'S17', 0.6, 2.6, {A: {type: 'hold', key: KEYMAP.A.main, need: 1.1, slack: 0.7, act: 'Ghì cương'}, B: {type: 'tap', key: KEYMAP.B.main, win: [0.9, 1.9], act: 'Bám chắc'}}),
     canal: ev('canal', 'S23', 0.15, 3.0, {A: {type: 'seq', act: 'Lái theo dòng', steps: turns.map((d, i) => ({key: KEYMAP.A[d], dir: d, win: [0.15 + i * 1.5, 1.25 + i * 1.5]}))}, B: {type: 'seq', act: 'Lắc chuông', steps: [0.4, 1.9].map(t => ({key: KEYMAP.B.bell, win: [t, t + 1.0]}))}}),

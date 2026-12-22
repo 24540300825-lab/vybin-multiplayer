@@ -145,8 +145,11 @@ export function mountReview({api, sess, slot, mapId, SH}) {
       }, 1400 / S.speed);
     }
     if (ghost.on && m && m.k === 'f' && m.f === 'xmas-ride' && m.t === 'go' && S.reply2 !== 'no') {   // người chơi 2 giả lập bấm QTE giữa cửa sổ (gói tin thật, đi qua đúng bộ kiểm của game)
+      // đứng vai B thật sự về giao thức: báo sẵn sàng, bấm đúng luật từng sự kiện bằng gói 'mark' (đi qua bộ kiểm của game)
       let seq = 0; const sid = m.d.sid, sent = {}, iv = setInterval(() => { const x = XR(), R = x && x.R; if (!R || R.sid !== sid) { if (Object.keys(sent).length || !x) clearInterval(iv); return; }
-        for (const ev in x.WIN) if (!sent[ev] && R.t > x.WIN[ev][0] + 0.55 && R.t < x.WIN[ev][1]) { sent[ev] = 1; feat('xmas-ride', 'tap', {sid, ev, r: 'B', at: R.t, seq: ++seq}); } }, 60); setTimeout(() => clearInterval(iv), 120000);
+        if (R.wait && !sent.rdy) { sent.rdy = 1; feat('xmas-ride', 'rdy', {sid, seg: 'city'}); } if (R.seg !== 'city' || R.wait) return;
+        for (const ev in x.EV) { const e = x.EV[ev], c = e.roles.B, t = R.t - e.q0; if (t < 0 || R.t >= e.q1) continue; const put = (i, at) => { const k = ev + i; if (sent[k] || t < at) return; sent[k] = 1; feat('xmas-ride', 'mark', {sid, ev, r: 'B', i, at: +(e.q0 + at).toFixed(3), dn: null, seq: ++seq}); };
+          if (c.type === 'tap') put(0, c.beat ?? (c.win[0] + c.win[1]) / 2); if (c.type === 'seq') c.steps.forEach((q, i) => put(i, (q.win[0] + q.win[1]) / 2)); if (c.type === 'mash') for (let i = 0; i < c.n; i++) put(i, .5 + i * .45); if (c.type === 'beats') c.at.forEach((q, i) => put(i, q + .02)); } }, 40); setTimeout(() => clearInterval(iv), 260000);
     }
     if (ghost.on && m && m.k === 'ping') setTimeout(() => deliver({k: 'pong', t: m.t}), 40);   // như máy thật: có trả lời ping → phiên không tưởng là mất kết nối
     if (ghost.on && m && m.k === 'hello') setTimeout(ghostSnap, 50);
@@ -166,20 +169,13 @@ export function mountReview({api, sess, slot, mapId, SH}) {
   // --- QTE / cưỡi tuần lộc ---
   const XR = () => window.__xmasRide;
   async function ride(step) {
-    const x = XR(); if (!x) { toast('Cưỡi tuần lộc chỉ có ở Sân thượng Giáng sinh (Giáng sinh · nhà L2+)'); return; }
+    const x = XR(); if (!x) { toast('Chuyến xe tuần lộc chỉ có ở Sân thượng Giáng sinh (Giáng sinh · nhà L2+)'); return; }
     if (step === 'start') { x.start(); return; }
-    if (!x.R) { x.start(); for (let i = 0; i < 60 && !x.R; i++) await sleep(100); await sleep(2800); }
-    if (!x.R) return toast('Chưa lên xe được');
-    if (step === 'finale') { x.setT(x.FIN.t - 2.3); return; }
-    x.setT(x.qteAt('wind') - 1.25);
-    if (step === 'ok') setTimeout(() => x.tap(), 1900);
+    if (step === 'finale') return x.jump('S42', -1.2);
+    await x.jump('S16'); if (step !== 'ok') return; setTimeout(() => x.down('Space'), 1650); setTimeout(() => x.up('Space'), 3050);
   }
-  // nhảy tới đúng cue của bảng cảnh (S00–S15) trên chuyến xe thật
-  async function shot(id) {
-    const x = XR(); if (!x) { toast('Cưỡi tuần lộc chỉ có ở Sân thượng Giáng sinh (nhà L2)'); return; }
-    if (!x.R) { x.start(); for (let i = 0; i < 60 && !(x.R && x.R.live); i++) await sleep(100); await sleep(300); } if (!x.R) return;
-    const c = x.cues.list.find(c => c.id === id); x.setT(id === 'S02' ? 5.5 : c.t0 + 0.02);
-  }
+  // nhảy tới đúng cảnh S00…S53 trên chuyến xe thật (đang đi một mình hay đôi đều được)
+  async function shot(id) { const x = XR(); if (!x) { toast('Chuyến xe tuần lộc chỉ có ở Sân thượng Giáng sinh (nhà L2)'); return; } await x.jump(id); }
   const quitRide = () => dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape', key: 'Escape', bubbles: true}));
 
   // --- dịch chuyển tới chỗ có tính năng (các ghim tương tác của map) ---
@@ -265,8 +261,8 @@ export function mountReview({api, sess, slot, mapId, SH}) {
       ['Hai người thật', [B('Mở tab ' + NAME[other] + ' (cùng trình duyệt)', () => { const u = new URL(top().location.href); u.searchParams.set('as', other); u.searchParams.delete('g'); u.searchParams.delete('m'); open(u.toString(), '_blank'); })]],
     ];
     if (S.tab === 'play') return [
-      ['Cưỡi tuần lộc · QTE', [B('Lên xe (một mình)', () => ride('start')), B('QTE thành công', () => ride('ok')), B('QTE trượt', () => ride('fail')), B('Tới màn kết', () => ride('finale')), B('Xuống xe', quitRide, 'warn')]],
-      ['Bảng cảnh S00–S15 (nhảy tới)', XR() ? [B('S02 · CRUISE', () => shot('S02')), ...XR().cues.list.map(c => B(c.id + ' · ' + c.name, () => shot(c.id)))] : [B('(mở ở Sân thượng Giáng sinh)', () => {})]],
+      ['Chuyến xe Noel Expanse', [B('Lên xe (một mình)', () => ride('start')), B('QTE thành công', () => ride('ok')), B('QTE trượt', () => ride('fail')), B('Tới màn kết', () => ride('finale')), B('Xuống xe', quitRide, 'warn')]],
+      ['Noel Expanse · cảnh S00–S53 (nhảy tới)', XR() ? [...XR().cues.list.map(c => B(c.id + ' · ' + c.name, () => shot(c.id)))] : [B('(mở ở Sân thượng Giáng sinh)', () => {})]],
       ['Cảnh / cutscene', [B('Bật chế độ điện ảnh (ẩn HUD)', () => document.documentElement.classList.toggle('lm-cine'), document.documentElement.classList.contains('lm-cine') ? 'on' : ''), B('Pháo hoa ngay', () => window.__fireworks && window.__fireworks.start(20))]],
       ['Minigame (mình mời)', [B('Khoai nóng', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /Khoai/.test(x.title)); b ? b.click() : toast('Khoai nóng chơi ngoài vườn'); }), B('Tắt đèn đi trốn', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /trốn|đèn/i.test(x.title)); b ? b.click() : toast('Tắt đèn đi trốn chơi trong nhà'); })]],
       ['Photobooth', [B('Mở booth', () => window.__vyPhotobooth ? window.__vyPhotobooth.open() : toast('Photobooth ở Sân thượng Giáng sinh')), B('Đóng booth', () => window.__vyPhotobooth && window.__vyPhotobooth.close())]],
