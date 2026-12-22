@@ -68,11 +68,11 @@ export function createStage({api, scene, camera, renderer, rig}) {
     scene: cs, sun, K, sparks: sp, snow, wind, get W() { return W; }, get inCity() { return inCity; }, loadProbe,
     setWorld(w) { W = w; cs.add(w.root); },
     /** bắt đầu / kết thúc cả chuyến (sân thượng + thành phố) */
-    begin() { saved = {near: camera.near, far: camera.far, fov: camera.fov, up: camera.up.clone(), out: {...OUT_LIGHT}}; hookComposer(); },
-    end() { unhookComposer(); if (inCity) this.leaveCity([]); if (saved) { camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.up.copy(saved.up); camera.updateProjectionMatrix(); } K.ap = 0; saved = null; OU.uOExpo.value.set(1, 1, 1); sp.clear(); window.__envApply && window.__envApply(0); },
+    begin() { saved = {near: camera.near, far: camera.far, fov: camera.fov, up: camera.up.clone(), out: {...OUT_LIGHT}}; hookComposer(); scene.add(sp.o); },
+    end() { unhookComposer(); if (inCity) this.leaveCity([]); if (saved) { camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.up.copy(saved.up); camera.updateProjectionMatrix(); } K.ap = 0; saved = null; OU.uOExpo.value.set(1, 1, 1); sp.clear(); scene.remove(sp.o); window.__envApply && window.__envApply(0); },
     /** đổi thế giới (dưới màn đen): chuyển rig + nhân vật sang cảnh thành phố; cảnh sân thượng đứng yên trong bộ nhớ */
-    enterCity(objs) { inCity = true; for (const o of objs) if (o) cs.add(o); setScene(cs); renderer.shadowMap.needsUpdate = true; prevCam.set(NaN, 0, 0); },
-    leaveCity(objs) { inCity = false; for (const o of objs) if (o) scene.add(o); setScene(scene); camera.far = saved ? saved.far : 900; camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; window.__envApply && window.__envApply(0); },
+    enterCity(objs) { inCity = true; sp.clear(); cs.add(sp.o); for (const o of objs) if (o) cs.add(o); setScene(cs); renderer.shadowMap.needsUpdate = true; prevCam.set(NaN, 0, 0); },
+    leaveCity(objs) { inCity = false; sp.clear(); scene.add(sp.o); for (const o of objs) if (o) scene.add(o); setScene(scene); camera.far = saved ? saved.far : 900; camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; window.__envApply && window.__envApply(0); },
     /** biên dịch sẵn shader THÀNH PHỐ (không có nhân vật trong cảnh lúc này) rồi vẽ thử 1 khung nhỏ để đẩy dữ liệu lên GPU */
     async warm() { const vis = [snow, wind, sp.o].map(o => [o, o.visible]); vis.forEach(([o]) => { o.visible = true; }); try { if (renderer.compileAsync) await renderer.compileAsync(cs, camera); else renderer.compile(cs, camera); } catch (e) { console.warn('[noel] warm', e); } vis.forEach(([o, v]) => { o.visible = v; }); },
     setComposerScene() { if (inCity) setScene(cs); hookComposer(); },
@@ -98,7 +98,7 @@ export function createStage({api, scene, camera, renderer, rig}) {
     },
     /** tuyết / gió / hạt — sau khi đặt máy. rootShift = độ dời của gốc cảnh trong khung này (gốc bám theo xe) */
     fx(dt, camCity, shift, cut, px) {
-      if (!inCity) return; if (cut || !Number.isFinite(prevCam.x)) prevCam.copy(camCity); b.subVectors(camCity, prevCam); if (dt > 0) velC.lerp(b.divideScalar(dt), cut ? 1 : 1 - Math.exp(-dt * 10)); prevCam.copy(camCity);
+      if (!inCity) { sp.m.uniforms.uPx.value = px; sp.step(dt, shift.set(0, 0, 0)); return; } if (cut || !Number.isFinite(prevCam.x)) prevCam.copy(camCity); b.subVectors(camCity, prevCam); if (dt > 0) velC.lerp(b.divideScalar(dt), cut ? 1 : 1 - Math.exp(-dt * 10)); prevCam.copy(camCity);
       drift.set(-1.1 - 7.5 * K.windK, -.5 - 2.0 * K.windK, -1.35); acc.addScaledVector(drift, dt);          // vận tốc tuyết trong thành phố (B)
       const rel = a.subVectors(drift, velC), box = 34, put = (o, bx) => { const u = o.material.uniforms; u.uCam.value.copy(camera.position); const r = at.subVectors(camCity, acc); u.uAt.value.set(((r.x % bx) + bx) % bx, ((r.z % bx) + bx) % bx, ((-r.y % bx) + bx) % bx); u.uVel.value.set(rel.x, rel.z, -rel.y); u.uPx.value = px; u.uT.value += dt; };
       put(snow, box); snow.material.uniforms.uAmt.value = K.snowK; put(wind, 26); wind.material.uniforms.uAmt.value = K.windK * .9; wind.visible = K.windK > .02; sp.m.uniforms.uPx.value = px; sp.step(dt, shift);

@@ -28,8 +28,8 @@ vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
   float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);vec3 L=uMoonC*nl*sh+mix(uGndC,uSkyC,n.z*.5+.5)*(.35+.65*ao);
-  float w=m.r*m.r*9.*m.a;L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
-  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.25/(1.+t2/900.);}return L;}
+  float w=m.r*m.r*9.*m.a;w=w/(1.+w*.16);L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
+  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.05/(1.3+t2/900.);}return L;}
 `;
 const VS = `
 attribute vec4 pm;attribute vec4 nm;
@@ -108,7 +108,7 @@ void main(){
   }else if(vMt>1.5&&vMt<2.5||vMt>2.5&&vMt<3.5){       // nước / băng: phản chiếu trời + vệt đèn hai bên bờ
     float ice=step(2.5,vMt),fa=1./(1.+D*.012);vec2 w=vP.xy*vec2(.55,.16);float r1=vn(w+vec2(uTime*.10,uTime*.16))-.5,r2=vn(w*3.1+vec2(-uTime*.21,uTime*.27))-.5,r3=vn(w*9.-vec2(uTime*.5,uTime*.2))-.5;vec2 rp=vec2(r1*.06+r2*.05+r3*.035,r2*.05-r1*.05+r3*.03)*(1.-ice*.9)*fa;vec3 nn=normalize(vec3(rp,1.));vec3 R=reflect(-V,nn);
     float fr=mix(.04,1.,pow(1.-max(dot(V,nn),0.),4.5));vec3 sk=skyCol(normalize(vec3(R.xy,abs(R.z)+.02)));float rip=smoothstep(.30,.80,vn(vec2(vP.x*1.1,vP.y*3.4)+vec2(uTime*.35,uTime*.8))*.6+vn(vec2(vP.x*2.7,vP.y*8.1)-vec2(uTime*.6,uTime*1.1))*.4);vec2 rd=normalize(R.xy+1e-4);float ws=0.,sl=max(R.z,.04)/max(length(R.xy),.05);for(int i=1;i<8;i++){float t=float(i)*4.2;vec4 m=lmAt(vP.xy+rd*t);float hh=t*sl;ws+=m.r*m.r*m.a*exp(-hh*.16)*.9;}
-    c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.07+.62*fr)*mix(.62,.18+1.15*rip,fa)*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
+    c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.12+.80*fr)*mix(.62,.18+1.15*rip,fa)*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
   }else if(vMt>.5&&vMt<1.5){vec3 R=reflect(-V,n);c=alb*(L*.55+skyCol(vec3(R.xy,abs(R.z)))*1.6+L*pow(max(dot(R,uMoonD),0.),24.)*1.5);}   // kim loại
   else{vec3 H=normalize(V+uMoonD);c+=uMoonC*pow(max(dot(n,H),0.),mix(60.,8.,ro))*(1.-ro)*.10;}
   if(glow>.05){float win=vMt>4.5&&vMt<5.5?1.:0.;float k=1.;if(win>.5){float pane=h12(floor(vL.xy*.55+vR*91.)+floor(vL.z*.42)*7.);k=mix(.42,1.15,pane)*step(.10,pane)*(1.+.05*sin(uTime*(.7+pane)+pane*30.));k*=mix(1.,.72+.28*smoothstep(-.4,.5,fract(vL.z*.42)-.35),.6);}

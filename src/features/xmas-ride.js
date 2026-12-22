@@ -145,6 +145,7 @@ export default {
       camera.up.set(0, 1, 0); camera.position.copy(cp); camera.lookAt(lp); if (D.roll) camera.rotateZ(D.roll); controls.target.copy(lp); camera.updateMatrixWorld(true);
       const hi = V.TP.quality !== 'low'; K.ap = hi ? D.ap : 0; K.foc = D.focus; R.shot = c.id;
       if (R.seg === 'city') { W.toCity(camera.position, ap); W.update(camera, dt, R.cut); stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); }
+      else stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)));
     }
 
     // ================================================================ XE
@@ -194,7 +195,7 @@ export default {
       // ---- túi quà
       if (seg === 'city') { const t0 = T0('S26') + .55, e0 = T0('S30') - .15, slip = sm((t - t0) / 1.6), got = R.S.marks.B.gift.filter(Boolean).length, back = Math.max(sm((t - e0) / .75), Math.min(1, got / 3) * .62 * sm((t - EV.gift.q0) / .3)), k = slip * (1 - back); const wob = k * Math.sin(t * 5.3) * .07; G.bagAt(-.03 * k, -.13 * k, -.20 * k, -.62 * k + wob * .5, .16 * k + wob); G.st.hold = t > T0('S26') + .9 && t < T0('S31') + .4 ? .35 + .65 * back : 0; f.grip = t > T0('S26') + 1.0 && t < T0('S31') + .2; if (k > .25 && Math.random() < dt * 10) { rig.localToWorld(_v.copy(P.bag)); stage.sparks.emit(_v, VR.set((Math.random() - .5), .4, (Math.random() - .5)), ICE, .035, .9); } }
       // ---- bụi vàng rơi sau hai càng trượt: đọc được đường bay ở cảnh rộng
-      if ((seg === 'city' || (seg === 'roof' && t > T0('S08'))) && R.v > 4 && seg === 'city') { const n = dt * 34; for (let i = 0; i < 2; i++) if (Math.random() < n / 2) { rig.localToWorld(_v.set(i ? -.62 : .33, .12, -1.75)); _w.set((Math.random() - .5) * .8, .1 - Math.random() * .4, -(4 + Math.random() * 6)).applyQuaternion(rig.quaternion); _w.addScaledVector(shift, 0); stage.sparks.emit(_v, _w, WARM, .045 + Math.random() * .05, 1.1 + Math.random()); } }
+      if ((seg === 'city' || (seg === 'roof' && t > T0('S08'))) && R.v > 4) { const n = dt * 34; for (let i = 0; i < 2; i++) if (Math.random() < n / 2) { rig.localToWorld(_v.set(i ? -.62 : .33, .12, -1.75)); _w.set((Math.random() - .5) * .8, .1 - Math.random() * .4, -(4 + Math.random() * 6)).applyQuaternion(rig.quaternion); _w.addScaledVector(shift, 0); stage.sparks.emit(_v, _w, WARM, .045 + Math.random() * .05, 1.1 + Math.random()); } }
       // ---- quà + sao cầm tay từ S41
       const inHand = seg === 'city' && t > T0('S41') + .10 && t < TG0; const pop = sm((t - T0('S41') - .10) / .35);
       if (inHand) { if (A && A.hl) { G.gifts[0].visible = true; _v.copy(A.hl).add(A.hr).multiplyScalar(.5); _w.set(0, .055, .075).applyQuaternion(rig.quaternion); G.gifts[0].position.copy(_v).add(_w); G.gifts[0].quaternion.copy(rig.quaternion); G.gifts[0].scale.setScalar(.78 * pop); }
