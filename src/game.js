@@ -2415,11 +2415,11 @@ ${HANA_COLOR}
    let bb;if(OUTD){bb=new THREE.Box3();const t=new THREE.Box3(),sz=new THREE.Vector3();for(const o of envMeshes){if(!o.isMesh||o===ground||o.visible===false||(o.material&&o.material.userData&&o.material.userData.ground))continue;t.setFromObject(o);if(t.isEmpty())continue;t.getSize(sz);if(sz.x>90||sz.z>90)continue;bb.union(t)}bb.expandByScalar(1);bb.min.y=A.L0-0.5;bb.max.y=Math.min(bb.max.y,A.L0+10)}
    else bb=RB?new THREE.Box3(new THREE.Vector3(RB.x0-0.3,-0.5,RB.z0-0.3),new THREE.Vector3(RB.x1+0.3,RB.y+0.5,RB.z1+1.6)):new THREE.Box3(new THREE.Vector3(-0.3,-0.5,-8.3),new THREE.Vector3(10.3,6.7,1.6));
    const cell=aoGrid(bb,0.15);{const cf={bounds:bb,cell,R:0.9,rays:OUTD?24:36};if((TP.ao==null?0.7:TP.ao)>0)setTimeout(()=>ao.bake(cf),400);else ao.bake(Object.assign({},cf,{sync:false,defer:true}));window.__aoEnsure=()=>ao.ensure();}window.__aoDirty=()=>ao.dirty();}
-  let XG=null;const XGF=new THREE.Vector3();
+  var XG=null;const XGF=new THREE.Vector3();   // var + function: loop() ở trên chạy khung đầu TRƯỚC dòng này (bản thử ?test không gọi loop nên không lộ)
   api.mountXIndoor=(M,gltf)=>{const P=api.xPots;api.xPots=null;if(!P||!P.length)return;if(!gltf){P.forEach(p=>p.place());return}const r=M.mountIndoor({gltf,list:P,toonMat});scene.add(r);api.xIn=r};
   api.mountXGarden=(M,gltf)=>{const o=extG?{dx:extG.position.x,dy:extG.position.y,dz:extG.position.z}:{dx:0,dy:0,dz:0},hs=(MC.ext&&MC.ext.hideSeason)||null;
     XG=M.mountXGarden({scene,gltf,TU,toonMat,off:o,terrace:MAPID==='xmasdeck'||!(hs&&hs.test('XM_Ride_Terrace')),indoor:!OUTD&&MAPID!=='xmasdeck',front:!OUTD&&MAPID!=='xmasdeck'&&MC.glass&&MC.glass.front||null});api.xg=XG;updXG(1);return XG};
-  const updXG=dt=>{if(!XG)return;const l=lvlOf();XG.update(camera,controls.target,renderer.domElement.height,dt,l);
+  function updXG(dt){if(!XG)return;const l=lvlOf();XG.update(camera,controls.target,renderer.domElement.height,dt,l);
     // đèn ngoài trời chỉ sáng theo giờ (uLK trong nhà luôn ≥ 0.7): map vườn + sân thượng dùng riêng nhóm vũng sáng này
     if(OUTD||MAPID==='xmasdeck'){const on=XGON;XGF.copy(controls.target).lerp(camera.position,0.12);XG.lights(TU,XGF,l,on);TU.uLK.value=on*0.95;TU.uLPC.value.set(1,0.66,0.33)}};
   api.toonMat=toonMat;   // để nội thất đặt thêm (src/build/furniture.js) cùng kiểu đổ bóng toon với nhà
