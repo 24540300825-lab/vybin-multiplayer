@@ -8,6 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {vurl} from '../manifest.js';
+import {fetchBuf} from '../assets.js';
 import {GARDEN, TERRACE, COL_R, CLEAR} from './xmas-garden-data.js';
 import {HOUSE, WASH} from './xmas-house-data.js';
 
@@ -23,7 +24,7 @@ const DECK = [[14.55, 2.5, -3.0, 4.6, 2], [4.05, 2.9, -6.2, 4.4, 2], [14.6, 1.2,
 
 export async function loadXGarden(renderer, kit = 'kit') {
   const ktx = new KTX2Loader().setTranscoderPath(BASIS).detectSupport(renderer); ktx.setWorkerLimit(2);
-  try { const g = await new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder).loadAsync(vurl('assets/xmas-garden/' + kit + '.glb')); return g; } finally { ktx.dispose(); }
+  try { const g = await new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchBuf(vurl('assets/xmas-garden/' + kit + '.glb')), ''); return g; } finally { ktx.dispose(); }
 }
 
 // đồ Noel nhỏ trong phòng: đứng đúng chỗ (mặt bàn / kệ / sàn) của chậu cây cũ → không lơ lửng, không chắn lối đi

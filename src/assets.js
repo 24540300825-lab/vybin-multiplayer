@@ -46,19 +46,33 @@ export const assetInfo = id => REG.get(id);
 export const listAssets = () => [...REG.values()].map(({id, state, refs, size, owner}) => ({id, state, refs, size, owner}));
 
 // parse GLB từ ArrayBuffer. createImageBitmap tạm tắt để texture không bị premultiply/flip lệch (giữ hành vi demo gốc).
-const parse = b => new Promise((res, rej) => {
+// giữ lại thẻ ảnh đang tải để huỷ được khi treo (tab nền chỉ được vài kết nối cùng lúc: ảnh treo không huỷ sẽ chiếm chỗ của lượt tải lại)
+{ const L = THREE.ImageLoader.prototype, load = L.load; L.load = function (...a) { const im = load.apply(this, a); if (im && this.manager.vlImgs) this.manager.vlImgs.add(im); return im; }; }
+// onImg(k 0..1): tiến độ ảnh vật liệu (phòng L1/L2 có hơn 60 ảnh rời — trước đây không tính vào thanh % nên trông như đứng máy).
+// 30 giây đang chạy mà không ảnh nào xong → kết nối ảnh bị treo: dựng lại với địa chỉ khác (&r=) (chỉ những ảnh chưa xong) để không xếp hàng sau kết nối treo.
+const parseOnce = (b, onImg, round, got) => new Promise((res, rej) => {
+  let quiet = 0, tot = 0, n = 0; const mgr = new THREE.LoadingManager(); mgr.vlImgs = new Set();
+  mgr.itemStart = () => { tot++; }; mgr.itemEnd = u => { n++; quiet = 0; got.add(String(u).split(/[?&]r=\d/)[0]); onImg && tot && onImg(n / tot); };
+  if (round) mgr.setURLModifier(u => (/^(blob|data):/.test(u) || got.has(u) ? u : u + (u.includes('?') ? '&' : '?') + 'r=' + round));
+  const iv = setInterval(() => { if (round < 2 && ++quiet >= 30) { clearInterval(iv); mgr.vlImgs.forEach(im => { if (im.removeAttribute && !im.complete) im.removeAttribute('src'); }); rej(Object.assign(new Error('ảnh vật liệu tải bị treo'), {stalled: true})); } }, 1000);
+  const ok = g => { clearInterval(iv); mgr.vlImgs.clear(); res(g); }, no = e => { clearInterval(iv); rej(e); };
   const c = window.createImageBitmap; window.createImageBitmap = undefined;
-  try { new GLTFLoader().parse(b, '', res, rej); } catch (e) { rej(e); } finally { window.createImageBitmap = c; }
+  try { new GLTFLoader(mgr).parse(b, '', ok, no); } catch (e) { no(e); } finally { window.createImageBitmap = c; }
 });
+async function parse(b, onImg) {
+  const got = new Set();
+  for (let r = 0; ; r++) try { return await parseOnce(b, onImg, r, got); } catch (e) { if (!e.stalled) throw e; console.warn('[assets] tải lại ảnh vật liệu (kết nối bị treo)'); }
+}
 
 // Tải byte, tự nối lại khi luồng tải bị treo (đổi mạng, máy ngủ rồi thức, trình duyệt treo kết nối của tab nền): không nhận thêm byte nào
-// trong ~25 / 45 / 90 giây ĐANG CHẠY (đếm nhịp, không đếm giờ → máy ngủ không bị tính oan) → huỷ, tải lại. Lần cuối chờ không giới hạn.
-const STALL = [25, 45, 90, 0];
-async function fetchBuf(url, onBytes) {
+// trong ~20 / 45 / 90 giây ĐANG CHẠY (đếm nhịp, không đếm giờ → máy ngủ không bị tính oan) → huỷ, tải lại. Lần cuối chờ không giới hạn.
+// Lần tải lại đi thẳng ra mạng (no-store): bộ nhớ đệm chỉ cho 1 kết nối ghi mỗi file, bản tải sẵn bị treo sẽ chặn mọi lượt xếp hàng sau nó.
+const STALL = [20, 45, 90, 0];
+export async function fetchBuf(url, onBytes) {
   for (let i = 0; ; i++) {
     const lim = STALL[i], ac = new AbortController(); let quiet = 0, stalled = false;
     const iv = lim ? setInterval(() => { if (++quiet >= lim) { stalled = true; ac.abort(); } }, 1000) : 0;
-    try { return await fetchOnce(url, onBytes, ac.signal, () => { quiet = 0; }); }
+    try { return await fetchOnce(url, onBytes, ac.signal, () => { quiet = 0; }, i ? 'no-store' : 'default'); }
     catch (e) {
       const net = e instanceof TypeError;   // rớt mạng giữa chừng
       if (!(stalled || net) || i >= STALL.length - 1) throw e;
@@ -67,8 +81,8 @@ async function fetchBuf(url, onBytes) {
     } finally { clearInterval(iv); }
   }
 }
-async function fetchOnce(url, onBytes, signal, alive) {
-  const r = await fetch(url, {cache: 'default', signal}); alive();
+async function fetchOnce(url, onBytes, signal, alive, cache) {
+  const r = await fetch(url, {cache, signal}); alive();
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   const total = +r.headers.get('content-length') || 0;
   if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); onBytes && onBytes(b.byteLength, b.byteLength); return b; }
@@ -122,10 +136,11 @@ export function load(id, onProgress) {
   if (a.value) { onProgress && onProgress(1); return Promise.resolve(a.value); }
   if (a.promise) return a.promise;
   a.state = 'loading';
+  const B = /^map-/.test(id) ? 0.5 : 0.85;   // phần của file GLB; còn lại là ảnh vật liệu (map L1/L2: ảnh rời nặng hơn cả GLB)
   a.promise = (async () => {
-    const buf = await fetchBuf(a.url, (g, t) => onProgress && onProgress(Math.min(0.99, g / (t || a.size)) * 0.85));
-    onProgress && onProgress(0.9);
-    const g = await parse(buf);
+    const buf = await fetchBuf(a.url, (g, t) => onProgress && onProgress(Math.min(0.99, g / (t || a.size)) * B));
+    let top = B; onProgress && onProgress(top);
+    const g = await parse(buf, k => { top = Math.max(top, B + (0.99 - B) * k); onProgress && onProgress(top); });
     toFloatNormals(g); shareTextures(g);
     a.value = g; a.state = 'loaded'; onProgress && onProgress(1);
     return g;
