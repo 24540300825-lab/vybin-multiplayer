@@ -6,6 +6,6 @@ export function reviewAllowed() {
   if (verdict) return verdict;
   const h = location.hostname;
   if (h === 'localhost' || h === '127.0.0.1') return (verdict = Promise.resolve(true));
-  verdict = fetch('/api/review-env', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => !!j && j.env === 'preview').catch(() => false);
+  verdict = fetch('/api/review-env', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => !!j && (j.env === 'preview' || j.env === 'review')).catch(() => false);
   return verdict;
 }
