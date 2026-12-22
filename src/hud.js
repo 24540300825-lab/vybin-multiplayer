@@ -18,7 +18,7 @@ import {mountHudFx} from './ui/hud-fx.js';
 // ===== HUD / UI mới (kiểu game) =====
 (function buildHUD(){
   const $=id=>document.getElementById(id),V=()=>window.VY;
-  const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,1800)};
+  const toast=m=>window.__vlOverlay.toast(m,1800);
   // icon thời tiết (SVG, tên trong ui/icons.js) — dùng cho đồng hồ; emoji chỉ còn dùng ở chip chọn thời tiết trong Cài đặt
   const WI={clear:'☀️',cloudy:'🌤️',overcast:'☁️',drizzle:'🌦️','light rain':'🌦️',rain:'🌧️','heavy rain':'🌧️',storm:'⛈️',snow:'🌨️',blizzard:'❄️',fog:'🌫️',windy:'🍃'};
   const WSVG={clear:'w_clear',cloudy:'w_cloudy',overcast:'w_overcast',drizzle:'w_drizzle','light rain':'w_drizzle',rain:'w_rain','heavy rain':'w_heavy',storm:'w_storm',snow:'w_snow',blizzard:'w_blizzard',fog:'w_fog',windy:'w_wind'};
@@ -46,7 +46,9 @@ import {mountHudFx} from './ui/hud-fx.js';
    const HL=houseLevel(),NEED={game:2,workshop:2,memory:2,greenhouse:2,karaoke:3,spa:3,library:3,cinema:3,master:4,pets:4,cafe:4,bowling:4,xmasin:2,xmasdeck:2};
    // mùa lễ: map theo mùa chỉ hiện khi mùa bật (và đúng cấp nhà); map bị thay (Vườn kính → Nhà Giáng sinh) ẩn khỏi danh sách
    const vis=k=>{const M=MAP_LIST[k];if(!M)return true;if(M.season&&activeSeason()!==M.season)return false;if(M.maxHouse&&HL>M.maxHouse)return false;return !mapReplacedBy(k)};
-   $('mpList').innerHTML=Object.keys(MI).filter(vis).map(k=>{const lk=(NEED[k]||1)>HL;return `<button type="button" class="mapc${k===MAPID?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' aria-disabled="true"':''}><span class="ic">${ic(MI[k][0])}</span><div><b>${MI[k][1]}${k===MAPID?' · đang ở':''}${lk?' <span class="lk">'+ic('lock')+' cần nhà L'+NEED[k]+'</span>':''}</b><small>${MI[k][2]}</small></div></button>`}).join('');
+   const FLOOR=[['Tầng trệt',['living','vy','bin']],['Tầng 2',['game','workshop','memory']],['Sân thượng',['greenhouse','xmasin','xmasdeck']],['Tháp',['library','master']],['Tầng hầm',['cinema','bowling']],['Ngoài trời',['exterior','karaoke','spa','pets','cafe']]];
+   const row=k=>{const lk=(NEED[k]||1)>HL,cur=k===MAPID,ds=MI[k][2].replace(/^(Tầng 2|Sân thượng|Tháp|Tầng hầm) · /,'');return `<button type="button" class="mapc${cur?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' aria-disabled="true"':''}${cur?' aria-current="true"':''}><img src="assets/ui/maps/${k}.v1.webp" alt="" width="64" height="36" loading="lazy" decoding="async"><div><b>${MI[k][1]}</b><small>${ds.charAt(0).toUpperCase()+ds.slice(1)}</small></div>${cur?'<em class="here">'+ic('mappin')+'Đang ở đây</em>':lk?'<span class="lk">'+ic('lock')+'Cần nhà L'+NEED[k]+'</span>':''}</button>`};
+   $('mpList').innerHTML=FLOOR.map(([f,ks])=>{const v=ks.filter(k=>MI[k]&&vis(k));return v.length?`<h4>${f}</h4>`+v.map(row).join(''):''}).join('');
    $('iMap').onclick=()=>$('hMap').classList.add('on');$('mX').onclick=()=>$('hMap').classList.remove('on');$('hMap').onclick=e=>{if(e.target.id==='hMap')$('hMap').classList.remove('on')};
    $('mpList').onclick=e=>{const c=e.target.closest('.mapc');if(!c||c.classList.contains('cur'))return;const m=c.dataset.m;$('hMap').classList.remove('on');window.__switchMap&&window.__switchMap(m)}
    $('mpList').onmouseover=e=>{const c=e.target.closest('.mapc');if(c&&window.__prefetchMap)window.__prefetchMap(c.dataset.m)}}

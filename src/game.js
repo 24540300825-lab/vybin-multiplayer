@@ -597,7 +597,7 @@ ${HANA_COLOR}
 
   // ===== dùng chung cho 2 nhân vật =====
   const occ={bedL:null,bedR:null,chair:null,sofa0:null,sofa1:null};
-  const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,1800)};
+  const toast=m=>window.__vlOverlay.toast(m,1800);
   // ===== env: chair clips (phát đồng thời với clip nhân vật) =====
   const envMixer=new THREE.AnimationMixer(env),chairActs={};
   envG.animations.forEach(c=>{if(/^ACT_CHAIR_/.test(c.name.trim()))chairActs[c.name.trim()]=envMixer.clipAction(c)});
@@ -1336,7 +1336,7 @@ ${HANA_COLOR}
       hana.update(dt,ctx)}
   }
   play('REST',{fade:0});
-  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
+  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,syncSkin:()=>{if(!char.visible)return;char.updateMatrixWorld(true);if(hana&&hana.skin)hana.skin()},hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
     get plan(){return plan},get cur(){return cur},get busy(){return busy}};
   }
   const DEFS={vy:DEF_VY,bin:DEF_BIN};
@@ -2131,26 +2131,26 @@ ${HANA_COLOR}
   const ripples=new THREE.Mesh(ripG,ripM);ripples.frustumCulled=false;ripples.raycast=()=>{};ripples.visible=false;ripples.renderOrder=3;scene.add(ripples);
   const SN=2200;const sseed=new Float32Array(SN*3);for(let i=0;i<SN*3;i++)sseed[i]=Math.random();
   const snowG=new THREE.BufferGeometry();snowG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(SN*3),3));snowG.setAttribute('seed',new THREE.BufferAttribute(sseed,3));
-  const snowU={uT:beamU.uT,uWind:rainU.uWind,uC:rainU.uC,uAmt:{value:0},uPx:{value:1}};
+  const snowU={uG:{value:api.snowGust=new THREE.Vector2()},uT:beamU.uT,uWind:rainU.uWind,uC:rainU.uC,uAmt:{value:0},uPx:{value:1}};
   const snowM=new THREE.ShaderMaterial({uniforms:snowU,transparent:true,depthWrite:false,fog:false,
     vertexShader:PRE+HOUSE+`uniform float uPx;attribute vec3 seed;void main(){
       float H=20.0;float y=mod(seed.y*H*5.1-uT*(1.2+seed.x*1.2),H);
-      vec3 p=vec3(uC.x-18.0+mod(seed.x*36.0-(uC.x-18.0),36.0),y-1.5,uC.z-18.0+mod(seed.z*36.0-(uC.z-18.0),36.0));
+      vec3 p=vec3(uC.x-18.0+mod(seed.x*36.0+uG.x-(uC.x-18.0),36.0),y-1.5,uC.z-18.0+mod(seed.z*36.0+uG.y-(uC.z-18.0),36.0));
       p.x+=sin(uT*0.7+seed.y*40.0)*0.7+uWind*sin(uT*0.4+seed.y*9.0)*2.0;p.z+=cos(uT*0.5+seed.x*40.0)*0.7;
       if(fract(seed.x*91.7+seed.z*13.3)>uAmt)p=vec3(0.0,-999.0,0.0);if(inHouse(p))p=vec3(0.0,-999.0,0.0);
       vec4 mv=viewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;float ps=uPx*0.9/-mv.z*40.0*(0.7+seed.z*0.6);gl_PointSize=clamp(ps,1.5,7.0);
       vA=smoothstep(60.0,26.0,-mv.z)*(0.62+0.38*seed.y);vS=step(0.9,seed.z)*(0.5+0.5*sin(uT*(3.0+seed.x*4.0)+seed.y*60.0));}`,
     fragmentShader:'uniform vec3 uSC;varying float vA,vS;void main(){float d=length(gl_PointCoord-0.5);float a=(1.0-smoothstep(0.12,0.5,d))*0.85*vA;gl_FragColor=vec4(uSC*(1.0+vS*0.9),a);}'});
   snowU.uSC={value:new THREE.Color(1,1,1)};
-  snowM.vertexShader=snowM.vertexShader.replace('uniform float uPx;','uniform float uPx;varying float vA,vS;');
+  snowM.vertexShader=snowM.vertexShader.replace('uniform float uPx;','uniform float uPx;uniform vec2 uG;varying float vA,vS;');
   const snow=new THREE.Points(snowG,snowM);snow.frustumCulled=false;snow.raycast=()=>{};snow.visible=false;snow.renderOrder=7;scene.add(snow);
   // bông tuyết LỚN sát ống kính (bokeh mềm, chiều sâu điện ảnh): 260 điểm quanh camera, chỉ 1 draw call
   const BN=260;const bseed=new Float32Array(BN*3);for(let i=0;i<BN*3;i++)bseed[i]=Math.random();
   const bokG=new THREE.BufferGeometry();bokG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(BN*3),3));bokG.setAttribute('seed',new THREE.BufferAttribute(bseed,3));
-  const bokM=new THREE.ShaderMaterial({uniforms:{uT:beamU.uT,uWind:rainU.uWind,uAmt:snowU.uAmt,uPx:snowU.uPx,uSC:snowU.uSC,uC:rainU.uC},transparent:true,depthWrite:false,fog:false,
-    vertexShader:PRE+HOUSE+`uniform float uPx;attribute vec3 seed;varying float vA;void main(){
+  const bokM=new THREE.ShaderMaterial({uniforms:{uG:snowU.uG,uT:beamU.uT,uWind:rainU.uWind,uAmt:snowU.uAmt,uPx:snowU.uPx,uSC:snowU.uSC,uC:rainU.uC},transparent:true,depthWrite:false,fog:false,
+    vertexShader:PRE+HOUSE+`uniform float uPx;uniform vec2 uG;attribute vec3 seed;varying float vA;void main(){
       float B=9.0;vec3 c=cameraPosition;float y=mod(seed.y*B*7.3-uT*(0.55+seed.x*0.5),B);
-      vec3 p=vec3(c.x-B*0.5+mod(seed.x*B-(c.x-B*0.5),B),c.y-B*0.5+mod(y-(c.y-B*0.5),B),c.z-B*0.5+mod(seed.z*B-(c.z-B*0.5),B));
+      vec3 p=vec3(c.x-B*0.5+mod(seed.x*B+uG.x-(c.x-B*0.5),B),c.y-B*0.5+mod(y-(c.y-B*0.5),B),c.z-B*0.5+mod(seed.z*B+uG.y-(c.z-B*0.5),B));
       p.x+=sin(uT*0.5+seed.y*30.0)*0.35+uWind*sin(uT*0.3+seed.z*9.0)*0.8;p.z+=cos(uT*0.4+seed.x*30.0)*0.35;
       if(fract(seed.x*71.3+seed.z*23.9)>uAmt*0.85||inHouse(p))p=vec3(0.0,-999.0,0.0);
       vec4 mv=viewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;float z=-mv.z;

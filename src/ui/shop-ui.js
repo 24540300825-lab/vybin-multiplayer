@@ -3,12 +3,12 @@
 // Danh mục chưa có hệ thống dùng (hạt giống, trang phục…) hiện "Sắp có", không bày hàng.
 import {ic} from './icons.js';
 import {ITEMS, setItems} from '../net/progress.js';
+import {itemArt} from './data-marks.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n || 0).toLocaleString('vi-VN');
 const nm = id => (ITEMS[id] || {}).name || id;
-const icon = id => (ITEMS[id] || {}).icon || '📦';
 
 export function createShop({prog, toast, rerender, errText, onClose}) {
   let shop = null, rec = null, cat = null, query = '', sel = null, confirm = false, busy = false, rSel = null;
@@ -36,7 +36,7 @@ export function createShop({prog, toast, rerender, errText, onClose}) {
       let dstH = ($('shDst') && $('shDst').dataset.h) || '0'; if (dstH === '2' && !canPlace) dstH = '0';
       const cost = L.price * nIn, after = shop.xu - cost, toHouse = dstH === '1';
       const why = L.locked ? `Mở khi đạt cấp ${L.lv}` : L.week_limit && maxW <= 0 ? 'Đã mua đủ giới hạn tuần này' : after < 0 ? `Còn thiếu ${nf(-after)} Xu` : '';
-      det = `<div class="bg-big r-${esc(it.rarity || 'common')}">${esc(icon(L.item))}</div><b>${esc(nm(L.item))}</b>
+      det = `<div class="bg-big r-${esc(it.rarity || 'common')}">${itemArt(L.item)}</div><b>${esc(nm(L.item))}</b>
         <small>${esc(C.name || '')} · đang có ${nf(L.mine)} trong túi${L.house ? ', ' + nf(L.house) + ' trong kho nhà' : ''}</small><p>${esc(it.desc || '')}</p>
         ${it.group === 'furniture' ? '<small class="sh-soon">Mua xong: tab Túi của tôi → chọn món → Đặt vào phòng.</small>' : it.group === 'garden' ? `<small class="sh-soon">Mua 1 loại, rải ra vườn thành ${it.variants || 'nhiều'} dáng khác nhau${it.scatter && it.scatter.n > 1 ? ' · mỗi lần bấm rải ' + it.scatter.n + ' khóm (mỗi khóm tốn 1)' : ''}.</small>` : ''}
         ${L.week_limit ? `<small>Giới hạn ${L.week_limit} / tuần · đã mua ${nf(L.bought_week || 0)}</small>` : ''}
@@ -53,7 +53,7 @@ export function createShop({prog, toast, rerender, errText, onClose}) {
         <label class="bg-search"><span class="ic">${ic('search')}</span><input id="shQ" placeholder="Tìm món…" value="${esc(query)}" autocomplete="off"></label></div>
       ${C.live === false ? `<div class="sh-empty"><span class="ic">${ic('bag')}</span><b>${esc(C.name)} — Sắp có</b><p>${esc(C.soon || 'Danh mục này sẽ mở ở bản sau.')}</p></div>` :
       `<div class="bg-wrap"><div class="sh-list" id="shList">${list.map(l => `<button class="sh-item${l.item === sel ? ' on' : ''}${l.locked ? ' lock' : ''}" data-i="${esc(l.item)}">
-          <span class="sh-ic r-${esc((ITEMS[l.item] || {}).rarity || 'common')}">${esc(icon(l.item))}</span><span class="sh-nm">${esc(nm(l.item))}<small>${l.locked ? '🔒 Mở ở cấp ' + l.lv : l.week_limit ? 'Còn ' + Math.max(0, l.week_limit - (l.bought_week || 0)) + '/tuần' : l.mine ? 'Đang có ' + nf(l.mine) : ''}</small></span>
+          <span class="sh-ic r-${esc((ITEMS[l.item] || {}).rarity || 'common')}">${itemArt(l.item)}</span><span class="sh-nm">${esc(nm(l.item))}<small>${l.locked ? 'Mở ở cấp ' + l.lv : l.week_limit ? 'Còn ' + Math.max(0, l.week_limit - (l.bought_week || 0)) + '/tuần' : l.mine ? 'Đang có ' + nf(l.mine) : ''}</small></span>
           <em class="${shop.xu < l.price ? 'no' : ''}">${nf(l.price)} Xu</em></button>`).join('') || '<p class="pg-empty">Không có món phù hợp.</p>'}</div>
         <div class="bg-det">${det}</div></div>`}`;
     $('shCat').onclick = e => { const c = e.target.closest('.chip'); if (c) { cat = c.dataset.c; sel = null; confirm = false; rerender(); } };
@@ -99,9 +99,9 @@ export function createShop({prog, toast, rerender, errText, onClose}) {
       <div class="cr-list">${rec.recipes.map(r => {
         const lock = (r.lv || 1) > rec.level, max = lock ? 0 : can(r), on = r.id === rSel;
         return `<div class="cr-r${lock ? ' lock' : ''}${max ? ' ok' : ''}${on ? ' on' : ''}" data-r="${esc(r.id)}">
-          <span class="sh-ic">${esc(icon(r.out.item))}</span>
+          <span class="sh-ic">${itemArt(r.out.item)}</span>
           <div><b>${esc(nm(r.out.item))}${r.out.n > 1 ? ' ×' + r.out.n : ''}</b>
-            <div class="cr-in">${r.in.map(i => `<span class="${have(i.item) >= i.n ? 'ok' : 'no'}">${esc(icon(i.item))} ${esc(nm(i.item))} ${nf(have(i.item))}/${i.n}</span>`).join('')}</div>
+            <div class="cr-in">${r.in.map(i => `<span class="${have(i.item) >= i.n ? 'ok' : 'no'}">${itemArt(i.item)} ${esc(nm(i.item))} ${nf(have(i.item))}/${i.n}</span>`).join('')}</div>
             ${lock ? `<small>Mở khi đạt cấp ${r.lv}</small>` : !max ? `<small>Thiếu: ${r.in.filter(i => have(i.item) < i.n).map(i => (i.n - have(i.item)) + ' ' + nm(i.item)).join(', ')}</small>` : ''}
             ${on && max ? `<div class="bg-mv cr-go"><input type="number" id="crN" min="1" max="${Math.min(20, max)}" value="1" aria-label="Số lượng"><div class="chips sh-dst" id="crDst" data-h="0"><div class="chip on" data-h="0">Vào túi</div><div class="chip" data-h="1">Kho nhà</div></div><button class="pb" id="crGo">Chế tạo</button></div>` : ''}
           </div><em>${lock ? 'Khoá' : max ? 'Làm được ' + max : 'Thiếu đồ'}</em></div>`;

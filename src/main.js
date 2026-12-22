@@ -5,6 +5,7 @@ import * as Assets from './assets.js';
 import {MAP_LIST, DEFAULT_MAP, isMap, mapOpen, mapAssets, extAsset, goToMap, prefetchMap, mapReplacedBy} from './maps.js';
 import {FILES, vurl} from './manifest.js';
 import {SFX} from './sfx.js';
+import './ui/overlay.js';
 import {MAP_CONFIGS} from './map-configs.js';
 import {APP_NAME} from './version.js';
 window.SFX = SFX; SFX.init();
@@ -18,7 +19,7 @@ addEventListener('unhandledrejection', e => console.error('[unhandled]', e.reaso
 const SH = (() => { try { return window.parent !== window && window.parent.VYSHELL || null; } catch (e) { return null; } })();
 if (SH) {
   window.__vyShell = SH;
-  window.__vyToast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.style.opacity = 1; clearTimeout(window.__vyToast._t); window.__vyToast._t = setTimeout(() => t.style.opacity = 0, 2200); };
+  window.__vyToast = m => window.__vlOverlay.toast(m);
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { SH.gesture(ev); } catch (e) {} }, true));
   addEventListener('pagehide', () => { try { SH.purge(window); } catch (e) {} });
 }

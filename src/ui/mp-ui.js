@@ -1,4 +1,5 @@
 // UI multiplayer: cổng trạng thái, thẻ người chơi còn lại, chat, voice. Chỉ thao tác DOM — không đụng vào vòng render 3D.
+import './overlay.js';
 import {NAME} from '../net/session.js';
 import {MAX_LEN} from '../net/chat.js';
 import {ic, paintIcons} from './icons.js';
@@ -7,7 +8,7 @@ const AV = (s, off) => 'assets/ui/avatars/' + s + (off && s === 'vy' ? '-off' : 
 
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 2200); };
+const toast = m => window.__vlOverlay.toast(m);
 export {toast};
 
 export function mountGate() {

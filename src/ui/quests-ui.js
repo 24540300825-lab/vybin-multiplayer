@@ -5,6 +5,7 @@ import {ic} from './icons.js';
 import {ITEMS, curName, fmtItems} from '../net/progress.js';
 import {Notify} from './notify.js';
 import {createShop} from './shop-ui.js';
+import {steps, itemArt} from './data-marks.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -24,7 +25,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getM
 const userKeys = () => { try { return Object.values(JSON.parse(localStorage.getItem('vyKeys') || '{}')); } catch (e) { return []; } };
 const rewardChips = list => (list || []).filter(i => !String(i.c).startsWith('soon:')).map(i => {
   const it = String(i.c).startsWith('item:') && ITEMS[i.c.slice(5)];
-  return `<span class="pg-item">${it ? esc(it.icon || '') + ' ' : ''}+${nf(i.n)} ${esc(curName(i.c))}</span>`;
+  return `<span class="pg-item">${it ? itemArt(i.c.slice(5)) : ''}+${nf(i.n)} ${esc(curName(i.c))}</span>`;
 }).join('');
 
 function modal(id, title, w) {
@@ -45,8 +46,8 @@ export function mountQuestsUi({prog, toast, api, mapId}) {
     `<button class="ib" id="iQuest" title="Nhiệm vụ (J)" aria-label="Nhiệm vụ"><i class="ic">${ic('flag')}</i><em class="dot" id="qDot" hidden></em></button>` +
     `<button class="ib" id="iBag" title="Túi đồ (B)" aria-label="Túi đồ"><i class="ic">${ic('bag')}</i></button>`);
 
-  let Q = null, skew = 0, qTab = 'daily';
-  const QM = modal('hQuest', 'Nhiệm vụ', '40rem'), BM = modal('hBag', 'Túi đồ', '44rem');
+  let Q = null, skew = 0, qTab = 'daily', qSel = {};
+  const QM = modal('hQuest', 'Nhiệm vụ', '56rem'), BM = modal('hBag', 'Túi đồ', '44rem');
 
   // ======================= NHIỆM VỤ =======================
   async function loadQuests() {
@@ -55,17 +56,15 @@ export function mountQuestsUi({prog, toast, api, mapId}) {
     return Q;
   }
   const openQuests = async t => { if (t) qTab = t; QM.m.classList.add('on'); renderQuests(); rep('open_quests', 'oq:' + day()); await loadQuests(); };
-  function questCard(q) {
-    const cnt = q.count || 1, pct = Math.min(100, q.progress / cnt * 100);
-    let barHtml = `<div class="pgbar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
-    if (q.kind === 'coop') {
-      const b = Math.min(cnt, q.by_bin), v = Math.min(cnt - b, q.by_vy);
-      barHtml = `<div class="pgbar qx-co"><i class="b" style="width:${(b / cnt * 100).toFixed(1)}%"></i><i class="v" style="width:${(v / cnt * 100).toFixed(1)}%"></i></div>
-        <small class="qx-who"><span class="b">Bin góp ${q.by_bin}</span><span class="v">Vy góp ${q.by_vy}</span></small>`;
-    }
-    const st = q.claimed ? '<em class="qx-ok">Đã nhận</em>' : q.done ? `<button class="pb" data-q="${esc(q.id)}" data-p="${esc(q.period)}">Nhận</button>` : `<em>${Math.min(q.progress, cnt)}/${cnt}</em>`;
-    return `<div class="qx-q${q.done ? ' done' : ''}${q.claimed ? ' claimed' : ''}"><div><b>${esc(q.name)}</b><small>${esc(q.desc)}${q.where ? ' · <i>' + esc(q.where) + '</i>' : ''}</small>${barHtml}
-      <div class="pg-items">${rewardChips(q.reward)}${q.kt ? `<span class="pg-item kt">+${nf(q.kt)} Kiến Tạo cho nhà</span>` : ''}</div></div>${st}</div>`;
+  const qParts = q => { if (q.kind !== 'coop') return null; const n = q.count || 1, bin = Math.min(n, q.by_bin || 0); return {bin, vy: Math.min(n - bin, q.by_vy || 0)}; };
+  const questRow = (q, on) => `<button type="button" class="qx-r${on ? ' on' : ''}${q.done ? ' done' : ''}" data-s="${esc(q.id)}" aria-pressed="${on}"><span class="qx-m">${(q.count || 1) === 1 ? steps(q.done ? 1 : 0, 1) : `<em>${Math.min(q.progress, q.count)}/${q.count}</em>`}</span><b>${esc(q.name)}</b>${q.claimed ? '<small>Đã nhận</small>' : q.done ? '<small class="rdy">Nhận thưởng</small>' : ''}</button>`;
+  function questDetail(q) {
+    const n = q.count || 1, P = qParts(q);
+    return `<h3>${esc(q.name)}</h3><p>${esc(q.desc)}</p>${q.where ? `<small class="qx-w">${esc(q.where)}</small>` : ''}
+      <div class="qx-pr">${steps(q.done ? n : q.progress, n, {parts: P})}<span>${Math.min(q.progress, n)}/${n}</span></div>
+      ${P ? `<div class="qx-who"><span class="b">Bin góp ${nf(q.by_bin)}</span><span class="v">Vy góp ${nf(q.by_vy)}</span></div>` : ''}
+      <div class="pg-items">${rewardChips(q.reward)}${q.kt ? `<span class="pg-item kt">+${nf(q.kt)} Kiến Tạo cho nhà</span>` : ''}</div>
+      ${q.claimed ? `<em class="dn">${ic('check')}Đã nhận thưởng</em>` : q.done ? `<button class="pb" data-q="${esc(q.id)}" data-p="${esc(q.period)}">Nhận thưởng</button>` : ''}`;
   }
   function renderQuests() {
     const TABS = [['daily', 'Hôm nay'], ['weekly', 'Tuần này'], ['coop', 'Cùng nhau'], ['tutorial', 'Hướng dẫn']];
@@ -80,8 +79,10 @@ export function mountQuestsUi({prog, toast, api, mapId}) {
       weekly: 'Mục tiêu dài hơi trong tuần (tuần mới bắt đầu thứ Hai).',
       coop: 'Bin và Vy cùng góp tiến độ. Xong thì cả nhà được Điểm Kiến Tạo, và mỗi người tự nhận phần thưởng của mình.',
       tutorial: Q.tutorial_skip ? 'Bạn đã tắt hướng dẫn.' : 'Các bước làm quen. Làm xong mỗi bước sẽ tự nhận thưởng.'}[qTab];
-    B.innerHTML = `<p class="pg-help">${help}</p>` + (list.length ? list.map(questCard).join('') : '<p class="pg-empty">Chưa có nhiệm vụ.</p>') +
+    const cur = list.find(q => q.id === qSel[qTab]) || list.find(q => q.done && !q.claimed) || list.find(q => !q.done) || list[0];
+    B.innerHTML = `<p class="pg-help">${help}</p>` + (list.length ? `<div class="qx-wrap"><div class="qx-list">${list.map(q => questRow(q, q === cur)).join('')}</div><div class="qx-det">${questDetail(cur)}</div></div>` : '<p class="pg-empty">Chưa có nhiệm vụ.</p>') +
       (qTab === 'tutorial' ? `<div class="pg-acts"><button class="pl" id="qxTut">${Q.tutorial_skip ? 'Bật lại hướng dẫn' : 'Tắt hướng dẫn'}</button></div>` : '');
+    B.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { qSel[qTab] = b.dataset.s; renderQuests(); const n = QM.body.querySelector('.qx-r.on'); n && n.focus({preventScroll: true}); });
     B.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try { await prog.claimQuest(b.dataset.q, b.dataset.p); window.SFX && window.SFX.play && window.SFX.play('success'); } catch (e) { toast(errText(e)); }
@@ -148,8 +149,8 @@ export function mountQuestsUi({prog, toast, api, mapId}) {
     const grp = id => ((bag.groups || []).find(g => g.id === id) || {}).name || '';
     B.innerHTML = `<div class="bg-tools"><div class="chips" id="bgGrp"><div class="chip${bGroup === 'all' ? ' on' : ''}" data-g="all">Tất cả</div>${(bag.groups || []).filter(g => groupsHere.has(g.id)).map(g => `<div class="chip${bGroup === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.name)}</div>`).join('')}</div>
         <label class="bg-search"><span class="ic">${ic('search')}</span><input id="bgQ" placeholder="Tìm đồ…" value="${esc(bQuery)}" autocomplete="off"></label></div>
-      <div class="bg-wrap"><div class="bg-grid" id="bgGrid">${shown.map(o => { const d = ITEMS[o.id] || {}; return `<button class="bg-cell r-${esc(d.rarity || 'common')}${o.id === bSel ? ' on' : ''}" data-i="${esc(o.id)}" title="${esc(d.name || o.id)}"><span>${esc(d.icon || '📦')}</span><em>${nf(o.n)}</em></button>`; }).join('')}${(bGroup === 'all' && !q) ? '<i class="bg-cell empty"></i>'.repeat(Math.max(0, Math.min(cap, 40) - shown.length)) : ''}</div>
-      <div class="bg-det">${sel ? `<div class="bg-big r-${esc(it.rarity || 'common')}">${esc(it.icon || '📦')}</div><b>${esc(it.name)}</b><small>${esc(grp(it.group))} · ${esc(RAR[it.rarity] || 'Thường')} · có ${nf(sel.n)}${it.stack ? ' / tối đa ' + it.stack : ''}</small><p>${esc(it.desc || '')}</p>
+      <div class="bg-wrap"><div class="bg-grid" id="bgGrid">${shown.map(o => { const d = ITEMS[o.id] || {}; return `<button class="bg-cell r-${esc(d.rarity || 'common')}${o.id === bSel ? ' on' : ''}" data-i="${esc(o.id)}" title="${esc(d.name || o.id)}"><span>${itemArt(o.id)}</span><em>${nf(o.n)}</em></button>`; }).join('')}${(bGroup === 'all' && !q) ? '<i class="bg-cell empty"></i>'.repeat(Math.max(0, Math.min(cap, 40) - shown.length)) : ''}</div>
+      <div class="bg-det">${sel ? `<div class="bg-big r-${esc(it.rarity || 'common')}">${itemArt(sel.id)}</div><b>${esc(it.name)}</b><small>${esc(grp(it.group))} · ${esc(RAR[it.rarity] || 'Thường')} · có ${nf(sel.n)}${it.stack ? ' / tối đa ' + it.stack : ''}</small><p>${esc(it.desc || '')}</p>
           ${(() => { const F = window.__vyFurn; if (!F || !F.placeable(sel.id)) return ''; if (F.isGarden && F.isGarden(sel.id)) return F.isOutdoor() ? `<button class="pb bg-place" id="bgPlace">${(ITEMS[sel.id] && ITEMS[sel.id].scatter && ITEMS[sel.id].scatter.n > 1) ? 'Rải ra vườn' : 'Trồng ra vườn'}</button>` : `<small class="sh-why">Cây cối trồng ngoài Vườn — ra vườn (cửa chính) rồi mở túi để rải.</small>`;
             return F.canHere() ? `<button class="pb bg-place" id="bgPlace">Đặt vào ${esc(F.mapName)}</button>` : `<small class="sh-why">${esc(F.mapName)} là phòng riêng của người kia — sang phòng khách, vườn hoặc phòng mình để đặt.</small>`; })()}
           <div class="bg-mv"><input type="number" id="bgN" min="1" max="${sel.n}" value="${sel.n}" aria-label="Số lượng"><button class="pl" id="bgMv">${bTab === 'mine' ? 'Cất vào kho nhà' : 'Lấy về túi'}</button></div>

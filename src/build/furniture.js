@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MAP_CONFIGS} from '../map-configs.js';
+import {MAP_LIST} from '../maps.js';
 import {ic} from '../ui/icons.js';
 
 const $ = id => document.getElementById(id);
@@ -22,7 +23,7 @@ const ERR = {outdoor_only: 'Cây cối chỉ trồng được ngoài Vườn.', 
 const errText = e => { const m = String(e && e.message || e); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'Có lỗi, thử lại sau. (' + m + ')'; };
 const ROT = Math.PI / 4;
 const body = o => (o && o.userData.inner) || o;   // phần thân món đồ (không tính quầng sáng đèn) — dùng cho va chạm, chọn, khung viền
-const ROOM_NAME = {living: 'Phòng khách', vy: 'Phòng Vy', bin: 'Phòng Bin', exterior: 'Vườn'};
+const ROOM_NAME = {...Object.fromEntries(Object.entries(MAP_LIST).map(([k, m]) => [k, m.name])), exterior: 'Vườn'};
 
 export async function mountFurniture({prog, sess, api, mapId, slot, toast}) {
   const VY = window.VY, GG = window.__G;

@@ -24,12 +24,13 @@ const CSS = `
   font:400 12px/18px Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
 #rvP[hidden],#rvBadge[hidden],#rvFps[hidden]{display:none!important}
 #rvP .h{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;border-bottom:1px solid rgba(244,247,243,.08)}
-#rvP .h b{font:600 16px/20px 'Barlow Condensed',Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#rvP .h b{font:600 16px/20px 'Bricolage Grotesque',Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
 #rvP .h small{color:rgba(244,247,243,.6)}#rvP .h .sp{flex:1}
 #rvP .x{background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:2px 6px;border-radius:6px}#rvP .x:hover{background:rgba(244,247,243,.08)}
 #rvP .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-bottom:1px solid rgba(244,247,243,.08)}
 #rvP .tabs button{all:unset;cursor:pointer;padding:3px 9px;border-radius:999px;font:500 11px/18px Inter,sans-serif;color:rgba(244,247,243,.72);background:rgba(244,247,243,.06)}
 #rvP .tabs button.on{background:#B9E7D8;color:#123236}
+#rvP .q{padding:8px 10px 0}#rvP .q input{width:100%;box-sizing:border-box;height:30px;padding:0 10px;border-radius:4px;border:1px solid rgba(244,247,243,.16);background:rgba(6,22,24,.5);color:#F4F7F3;font:400 12px/18px Inter,sans-serif}#rvP .q input:focus{outline:2px solid #B9E7D8;outline-offset:1px}
 #rvP .b{flex:1;overflow:auto;padding:6px 10px 14px}
 #rvP h4{margin:12px 0 6px;font:600 11px/16px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#E7C889}
 #rvP .g{display:grid;grid-template-columns:1fr 1fr;gap:5px}
@@ -143,6 +144,10 @@ export function mountReview({api, sess, slot, mapId, SH}) {
         else if (f === 'photobooth') feat(f, yes ? 'acc' : 'dec', {id: d.id});
       }, 1400 / S.speed);
     }
+    if (ghost.on && m && m.k === 'f' && m.f === 'xmas-ride' && m.t === 'go' && S.reply2 !== 'no') {   // người chơi 2 giả lập bấm QTE giữa cửa sổ (gói tin thật, đi qua đúng bộ kiểm của game)
+      let seq = 0; const sid = m.d.sid, sent = {}, iv = setInterval(() => { const x = XR(), R = x && x.R; if (!R || R.sid !== sid) { if (Object.keys(sent).length || !x) clearInterval(iv); return; }
+        for (const ev in x.WIN) if (!sent[ev] && R.t > x.WIN[ev][0] + 0.55 && R.t < x.WIN[ev][1]) { sent[ev] = 1; feat('xmas-ride', 'tap', {sid, ev, r: 'B', at: R.t, seq: ++seq}); } }, 60); setTimeout(() => clearInterval(iv), 120000);
+    }
     if (ghost.on && m && m.k === 'hello') setTimeout(ghostSnap, 50);
     return r;
   };
@@ -163,9 +168,15 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     if (step === 'start') { x.start(); return; }
     if (!x.R) { x.start(); for (let i = 0; i < 60 && !x.R; i++) await sleep(100); await sleep(2800); }
     if (!x.R) return toast('Chưa lên xe được');
-    if (step === 'finale') { x.setT(x.qteAt('fin') - 0.3); return; }
-    x.setT(x.qteAt('wind') - 0.25);
-    if (step === 'ok') setTimeout(() => x.tap(), 650);
+    if (step === 'finale') { x.setT(x.FIN.t - 2.3); return; }
+    x.setT(x.qteAt('wind') - 1.25);
+    if (step === 'ok') setTimeout(() => x.tap(), 1900);
+  }
+  // nhảy tới đúng cue của bảng cảnh (S00–S15) trên chuyến xe thật
+  async function shot(id) {
+    const x = XR(); if (!x) { toast('Cưỡi tuần lộc chỉ có ở Sân thượng Giáng sinh (nhà L2)'); return; }
+    if (!x.R) { x.start(); for (let i = 0; i < 60 && !(x.R && x.R.live); i++) await sleep(100); await sleep(300); } if (!x.R) return;
+    const c = x.cues.list.find(c => c.id === id); x.setT(id === 'S02' ? 5.5 : c.t0 + 0.02);
   }
   const quitRide = () => dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape', key: 'Escape', bubbles: true}));
 
@@ -248,10 +259,12 @@ export function mountReview({api, sess, slot, mapId, SH}) {
         B(NAME[other] + ' nói (phụ đề)', () => window.__vlDialogue && window.__vlDialogue.say(other, NAME[other], 'Chờ mình chút, mình qua liền!'))]],
       [NAME[other] + ' mời bạn', [B('Khoai nóng', () => invite('potato')), B('Tắt đèn đi trốn', () => invite('hideseek')), B('Cưỡi tuần lộc', () => invite('ride')), B('Chụp ảnh đôi (booth)', () => invite('booth')), B('Photobooth: người kia sẵn sàng', () => invite('boothReady'))]],
       ['Khi bạn mời, ' + NAME[other] + ' sẽ', [B('Nhận lời', () => { S.reply = 'yes'; saveS(); render(); }, S.reply === 'yes' ? 'on' : ''), B('Từ chối', () => { S.reply = 'no'; saveS(); render(); }, S.reply === 'no' ? 'on' : ''), B('Im lặng (chờ hết giờ)', () => { S.reply = 'none'; saveS(); render(); }, S.reply === 'none' ? 'on' : '')]],
+      ['Trong QTE, ' + NAME[other] + ' sẽ', [B('Bấm đúng nhịp', () => { S.reply2 = 'yes'; saveS(); render(); }, S.reply2 !== 'no' ? 'on' : ''), B('Không bấm', () => { S.reply2 = 'no'; saveS(); render(); }, S.reply2 === 'no' ? 'on' : '')]],
       ['Hai người thật', [B('Mở tab ' + NAME[other] + ' (cùng trình duyệt)', () => { const u = new URL(top().location.href); u.searchParams.set('as', other); u.searchParams.delete('g'); u.searchParams.delete('m'); open(u.toString(), '_blank'); })]],
     ];
     if (S.tab === 'play') return [
       ['Cưỡi tuần lộc · QTE', [B('Lên xe (một mình)', () => ride('start')), B('QTE thành công', () => ride('ok')), B('QTE trượt', () => ride('fail')), B('Tới màn kết', () => ride('finale')), B('Xuống xe', quitRide, 'warn')]],
+      ['Bảng cảnh S00–S15 (nhảy tới)', XR() ? [B('S02 · CRUISE', () => shot('S02')), ...XR().cues.list.map(c => B(c.id + ' · ' + c.name, () => shot(c.id)))] : [B('(mở ở Sân thượng Giáng sinh)', () => {})]],
       ['Cảnh / cutscene', [B('Bật chế độ điện ảnh (ẩn HUD)', () => document.documentElement.classList.toggle('lm-cine'), document.documentElement.classList.contains('lm-cine') ? 'on' : ''), B('Pháo hoa ngay', () => window.__fireworks && window.__fireworks.start(20))]],
       ['Minigame (mình mời)', [B('Khoai nóng', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /Khoai/.test(x.title)); b ? b.click() : toast('Khoai nóng chơi ngoài vườn'); }), B('Tắt đèn đi trốn', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /trốn|đèn/i.test(x.title)); b ? b.click() : toast('Tắt đèn đi trốn chơi trong nhà'); })]],
       ['Photobooth', [B('Mở booth', () => window.__vyPhotobooth ? window.__vyPhotobooth.open() : toast('Photobooth ở Sân thượng Giáng sinh')), B('Đóng booth', () => window.__vyPhotobooth && window.__vyPhotobooth.close())]],
@@ -273,7 +286,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
       ['Tốc độ chuyển động', [0.25, 0.5, 1, 2].map(r => B(r + '×', () => { S.speed = r; saveS(); applyRate(); render(); }, S.speed === r ? 'on' : ''))],
       ['Phát lại', [B('Phát lại animation đang có', replayAll), B('Mở lại hộp thoại / transition', restartTransition), B('Tên địa điểm', () => window.__vlLocReplay && window.__vlLocReplay()), B('Loading', replayLoading)]],
       ['Giảm chuyển động', [B(S.rm ? 'Đang xem: giảm chuyển động' : 'Xem trước giảm chuyển động', () => { setRm(!S.rm); render(); }, S.rm ? 'on' : '')]],
-      ['Chữ display (so sánh)', [['barlow', 'Barlow Condensed'], ['oswald', 'Oswald'], ['fraunces', 'Fraunces']].map(([k, l]) => B(l, () => { setDisp(k); render(); }, (S.disp || 'barlow') === k ? 'on' : ''))],
+      ['Chữ display (so sánh)', [['barlow', 'Bricolage (chuẩn)'], ['oswald', 'Oswald'], ['fraunces', 'Fraunces']].map(([k, l]) => B(l, () => { setDisp(k); render(); }, (S.disp || 'barlow') === k ? 'on' : ''))],
       ['Hiệu năng', [B(S.fps ? 'Ẩn FPS' : 'Hiện FPS', () => { fps(!S.fps); render(); }, S.fps ? 'on' : '')]],
       ['Chụp màn hình sạch', [B('Ẩn hoàn toàn (F8 để hiện lại)', () => { hiddenAll = true; S.hiddenAll = true; saveS(); paintVis(); })]],
     ];
@@ -290,8 +303,11 @@ export function mountReview({api, sess, slot, mapId, SH}) {
   };
   function render() {
     if (P.hidden) return;
-    const secs = sections();
+    const q = (S.q || '').trim(), norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); let secs;
+    if (q) { const t0 = S.tab, nq = norm(q); secs = []; for (const [k, l] of TABS) { S.tab = k; for (const [h, list] of sections()) { const hit = list.filter(x => norm(l + ' ' + h + ' ' + x.label).includes(nq)); if (hit.length) secs.push([l + ' · ' + h, hit]); } } S.tab = t0; if (!secs.length) secs = [['Không thấy lệnh nào khớp', []]]; }
+    else secs = sections();
     P.innerHTML = `<div class="h"><b>UI Review</b><small>${NAME[slot]} · ${esc((MAP_LIST[mapId] || {}).name || mapId)}</small><span class="sp"></span><button class="x" data-a="hide" title="Ẩn bảng (F8)" aria-label="Ẩn bảng">✕</button></div>
+      <label class="q"><input type="search" placeholder="Tìm lệnh (vd. qte, lên cấp, S11)" value="${esc(S.q || '')}" aria-label="Tìm lệnh"></label>
       <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="b">${secs.map(([h, list], i) => `<h4>${esc(h)}</h4><div class="g${list.length === 1 ? ' c1' : list.length === 4 && i === 0 && S.tab === 'motion' ? ' c4' : ''}">${list.map((x, j) => `<button data-s="${i}" data-i="${j}" class="${x.cls}" title="${esc(x.label)}">${esc(x.label)}</button>`).join('')}</div>`).join('')}
       <p class="n">${esc(NOTE[S.tab] || '')}</p><div class="st">Dữ liệu: ${esc({normal: 'bình thường', empty: 'rỗng', slow: 'đang tải chậm', error: 'lỗi giả lập'}[RV.mode()])} · ${ghost.on ? NAME[other] + ' online' : NAME[other] + ' offline'} · motion ×${S.speed}${S.rm ? ' · giảm chuyển động' : ''}</div></div>
@@ -299,12 +315,13 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     P._secs = secs;
   }
   P.addEventListener('click', e => {
-    const t = e.target.closest('[data-t]'); if (t) { S.tab = t.dataset.t; saveS(); render(); return; }
+    const t = e.target.closest('[data-t]'); if (t) { S.tab = t.dataset.t; S.q = ''; saveS(); render(); return; }
     if (e.target.closest('[data-a="hide"]')) { setOpen(false); return; }
     const b = e.target.closest('[data-s]'); if (!b || !P._secs) return;
     const x = P._secs[+b.dataset.s][1][+b.dataset.i]; if (!x) return;
     Promise.resolve().then(() => x.fn()).catch(er => { console.warn('[review]', er); toast('Lỗi: ' + (er && er.message || er)); }).finally(() => { if (S.tab !== 'screens') setTimeout(render, 60); });
   });
+  P.addEventListener('input', e => { if (e.target.type !== 'search') return; S.q = e.target.value; const c = e.target.selectionStart; render(); const n = P.querySelector('.q input'); n.focus(); n.setSelectionRange(c, c); });
   // giữ phím trong bảng không lọt xuống game (WASD…)
   P.addEventListener('keydown', e => e.stopPropagation());
 

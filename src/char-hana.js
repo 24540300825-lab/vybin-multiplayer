@@ -108,6 +108,8 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
   const expr = part ? new FaceExpr(face, who) : null, auto = expr ? new FaceExprAuto(expr) : null;
   return {
     face, mouth, eyes, dqSk, who, expr,
+    // tính lại dữ liệu skin theo ma trận xương HIỆN TẠI (khi có thứ dời cả nhân vật SAU update — vd. xe tuần lộc). Không đổi xương / weight.
+    skin() { for (const sk of dqSk) { sk.update(); dqTexture(sk); } },
     // gọi SAU mixer.update (clip ACT có key thanh FaceBoard) và TRƯỚC khi vẽ · ctx: 'free' | 'run' | 'work' | 'off'
     update(dt, ctx = 'free') {
       if (part) {

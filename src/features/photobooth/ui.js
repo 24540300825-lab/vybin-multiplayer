@@ -260,9 +260,9 @@ export const CSS = `
 #pbUI .toast{bottom:auto;top:84px}
 @media (max-width:900px){#pbUI .tbar .title{display:none}#pbUI .chip span{display:none}}
 
-/* ===== LUMINA (21.12): cùng token với toàn game — petrol / pearl / mint (Vy) / champagne (Bin), Inter + Barlow Condensed, bo 4–8, không glow, không blur ===== */
+/* ===== LUMINA (21.12): cùng token với toàn game — petrol / pearl / mint (Vy) / champagne (Bin), Inter + Bricolage Grotesque, bo 4–8, không glow, không blur ===== */
 #pbUI{font-family:'Inter',system-ui,sans-serif;color:#F4F7F3;--g:#B9E7D8;--g2:rgba(244,247,243,.12);--bin:#E7C889;--vy:#B9E7D8;font-size:13px;line-height:18px}
-#pbUI .serif,#pbUI h1{font-family:'Barlow Condensed','Inter',sans-serif;font-weight:600;letter-spacing:.005em}
+#pbUI .serif,#pbUI h1{font-family:'Bricolage Grotesque','Inter',sans-serif;font-weight:600;letter-spacing:.005em}
 #pbUI .glass{background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);border-radius:8px;box-shadow:0 12px 32px rgba(4,16,18,.35);text-shadow:none;color:#F4F7F3}
 #pbUI .glass::before,#pbUI .glass::after{display:none}
 #pbUI .panel,#pbUI .inv{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -309,7 +309,7 @@ export const CSS = `
 #pbUI .pose.me{box-shadow:inset 0 0 0 2px var(--mc);animation:none}
 #pbUI .pose.them{box-shadow:inset 0 0 0 2px var(--tc);animation:none}
 #pbUI .pose.me.them{box-shadow:inset 0 0 0 2px var(--mc),0 0 0 2px var(--tc)}
-#pbUI .cd div{font:600 min(16vw,140px)/1 'Barlow Condensed','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35);animation:pbTick 1s ease-out both}
+#pbUI .cd div{font:600 min(16vw,140px)/1 'Bricolage Grotesque','Inter',sans-serif;font-variant-numeric:tabular-nums;color:#F4F7F3;text-shadow:0 2px 16px rgba(0,0,0,.35);animation:pbTick 1s ease-out both}
 @keyframes pbTick{from{opacity:0;transform:scale(1.08)}18%{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
 #pbUI .tray img{border-radius:4px;border:1px solid rgba(244,247,243,.4)}
 #pbUI .side .btn{height:32px;padding:0 12px;font-size:12px}
@@ -363,6 +363,6 @@ export const CSS = `
 #pbUI .toast .ck{width:16px;height:16px;flex:none;fill:none;stroke:#B9E7D8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;animation:pbCk .28s cubic-bezier(.16,1,.3,1) .08s forwards}
 @keyframes pbCk{to{stroke-dashoffset:0}}
 #pbUI .flash.go{animation-duration:.13s!important}
-#pbUI .lbl{font-family:'Barlow Condensed','Inter',sans-serif;font-weight:600;font-size:13px;letter-spacing:.05em}
+#pbUI .lbl{font-family:'Bricolage Grotesque','Inter',sans-serif;font-weight:600;font-size:13px;letter-spacing:.05em}
 @media (prefers-reduced-motion:reduce){#pbUI .toast .ck{animation:none;stroke-dashoffset:0}}
 `;

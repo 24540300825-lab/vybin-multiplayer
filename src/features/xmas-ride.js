@@ -1,4 +1,3 @@
-import {ic} from '../ui/icons.js';
 // 🦌 CƯỠI TUẦN LỘC — mùa Giáng sinh, sân thượng nhà L2 (map xmasdeck), bãi bên phải.
 // Ghim "Cưỡi tuần lộc" → (có người kia cùng map: mời) → lên xe → cất cánh qua cổng (+x) → bay một vòng quanh nhà + vườn VIBE LAB
 // → WIND (A kéo dây, B ghì người: xe chao rồi ổn) → GIFT (túi trượt, tự chạy) → FINALE ở cây Royal festival tree sau vườn
@@ -10,6 +9,12 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {vurl} from '../manifest.js';
 import {MAP_CONFIGS} from '../map-configs.js';
+import {SFX} from '../sfx.js';
+import {hold, toast} from '../ui/overlay.js';
+import {QTE_WIN, PRE_ARC, SETTLE, ACTIONS, buildCues, windowsOf, clockOffset, createSession} from './xmas-ride/timeline.js';
+import {createDirector, SHOTS} from './xmas-ride/shots.js';
+import {mountRideUi} from './xmas-ride/ride-ui.js';
+import {CLIPS, checkClips} from './xmas-ride/clips.js';
 
 // ---------------------------------------------------------------- CẤU HÌNH
 const S = 1.5;                                   // tỉ lệ xe + tuần lộc (file gốc: xe dài 2.4 m → 3.6 m)
@@ -25,7 +30,6 @@ const TS = 0.3;                                  // cây gốc cao 48.3 m → 14
 const TREE_TOP = 48.3, STAR_BASE = 44.67;        // (royal-tree.json, chưa nhân tỉ lệ)
 const VC = 9;                                   // tốc độ bay hành trình (m/s)
 const BEAT = 0.6;                                // 100 BPM: chạm cùng nhịp, giữ nửa nhịp
-const QTE_WIN = 1.3;                             // cửa sổ bấm (giây)
 const HOVER = new THREE.Vector3(TREE.x - 11.2, GROUND + 0.5 * 14.5 - 0.6, TREE.z + 3.6);   // xe đứng trước cây, ghế ngang ~55% chiều cao cây
 // lộ trình (map xmasdeck): cất cánh thẳng qua cổng (+x), vòng ra trước nhà → tây → sau → đông, vòng trước lần 2, bay ngang mái, tới cây;
 // về: vòng rộng phía đông, dừng NGOÀI cổng (mũi vẫn quay ra), rồi lùi vào sân đúng theo đường cất cánh (BACK) → không quẹt tường / lan can.
@@ -50,35 +54,6 @@ const NAME = {bin: 'Bin', vy: 'Vy'};
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-
-const CSS = `
-#xr{position:fixed;inset:0;z-index:8500;pointer-events:none;font:500 13px/18px 'Inter',system-ui,sans-serif;color:#F4F7F3}
-#xr .fade{position:absolute;inset:0;background:#06121a;opacity:0;transition:opacity .35s}
-#xr .top{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:0 4px 0 12px;height:32px;border-radius:6px;background:rgba(18,50,54,.78);pointer-events:auto}
-#xr .top .tt{font:600 13px/18px 'Inter',sans-serif}
-#xr .top button{height:28px;border:0;border-radius:4px;padding:0 10px;background:none;color:rgba(244,247,243,.78);font:inherit;cursor:pointer}
-#xr .top button:hover{background:rgba(255,255,255,.07);color:#F4F7F3}
-/* QTE: 1 phím + vòng thời gian + phản hồi 2 người (chữ + icon, không chỉ màu) */
-#xr .qte{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
-#xr .qte .lab{font:600 24px/28px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.35)}
-#xr .qte .ring{position:relative;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:#123236;
-  background:conic-gradient(#F4F7F3 var(--qte-time,360deg),rgba(244,247,243,.2) 0) ;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
-#xr .qte .ringw{position:relative;width:64px;height:64px;display:grid;place-items:center}
-#xr .qte .key{position:absolute;inset:6px;border-radius:50%;display:grid;place-items:center;background:rgba(18,50,54,.86);font:600 12px/1 'Inter',sans-serif;letter-spacing:.04em;color:#F4F7F3;pointer-events:none}
-#xr .qte .ringw.done .key{background:#B9E7D8;color:#123236}
-#xr .qte .key svg{width:18px;height:18px}
-#xr .qte .who{display:flex;gap:16px;font:500 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78);text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#xr .qte .who span{display:inline-flex;align-items:center;gap:4px;padding:0;border-radius:0;background:none}
-#xr .qte .who svg{width:14px;height:14px}
-#xr .qte .who .ok{color:#B9E7D8} #xr .qte .who .no{color:#F1A8A4}
-#xr .msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 32px/36px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.03em;text-shadow:0 2px 12px rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
-#xr .pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px 20px;border-radius:8px;background:rgba(18,50,54,.92);border:1px solid rgba(244,247,243,.12);box-shadow:0 12px 32px rgba(4,16,18,.35);
-  pointer-events:auto;text-align:center;display:none;min-width:300px}
-#xr .pop b{display:block;font:600 18px/24px 'Barlow Condensed','Inter',sans-serif;letter-spacing:.02em;margin-bottom:12px}
-#xr .pop button{height:34px;border:1px solid rgba(244,247,243,.12);border-radius:4px;padding:0 16px;margin:0 4px;background:none;color:#F4F7F3;font:500 13px/18px 'Inter',sans-serif;cursor:pointer}
-#xr .pop button:hover{background:rgba(255,255,255,.07)}
-#xr .pop button.go{background:#F4F7F3;color:#123236;border-color:#F4F7F3}
-`;
 
 export default {
   id: 'xmas-ride',
@@ -235,6 +210,24 @@ export default {
     const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
     let prevYaw = null;
     const _bt = new THREE.Vector3();
+    // hướng + độ dốc mũi xe tại t (hàm thuần: máy quay dùng chung)
+    const _hp = new THREE.Vector3(), _ht = new THREE.Vector3(), F_END = () => FIN.t + FIN.contact + FIN.hold + FIN.pull + FIN.wide;
+    function placeAt(t, out) {   // gốc xe tại t, KHÔNG nhún
+      if (t >= FLY_T) { const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1); return back.getPointAt(1 - u0 * u0 * (3 - 2 * u0), out); }
+      return curve.getPointAt(clamp(sAt(t) / L, 0, 1), out);
+    }
+    function headingAt(t) {
+      if (t >= FLY_T) { const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1); back.getTangentAt(clamp(1 - u0 * u0 * (3 - 2 * u0), 0.0005, 0.9995), _ht); return {yaw: Math.atan2(_ht.x, _ht.z), pitch: 0}; }
+      const u = clamp(sAt(t) / L, 0, 1); curve.getPointAt(u, _hp); curve.getTangentAt(Math.min(u, 0.9995), _ht);
+      let yaw = Math.atan2(_ht.x, _ht.z), pitch = Math.asin(clamp(_ht.y, -1, 1));
+      const to = (y, k) => { let d = y - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * k; pitch *= 1 - k; };
+      // trước khi dừng ở cây + lúc dừng: quay mặt về cây
+      const tf = FIN.t, wIn = smooth((t - (tf - 2.2)) / 2.2), wOut = t > tf ? 1 - smooth((t - F_END()) / 1.6) : 1, w = t < F_END() ? wIn : wOut;   // rời cây: xoay dần 1,6 s (trước đây mũi xe giật về hướng bay trong 1 khung)
+      if (w > 0) to(Math.atan2(TREE.x - _hp.x, TREE.z - _hp.z), w);
+      // sắp dừng ngoài cổng: nắn mũi về đúng hướng lùi
+      const k = smooth((t - (FLY_T - 1.8)) / 1.8); if (k > 0) { back.getTangentAt(0.9995, _ht); to(Math.atan2(_ht.x, _ht.z), k); }
+      return {yaw, pitch};
+    }
     function backPose(t, dt) {   // lùi vào sân: vị trí đi ngược đường cất cánh, mũi luôn quay ra ngoài
       const u0 = clamp((t - FLY_T - T_TURN) / T_BACK, 0, 1), u = 1 - (u0 * u0 * (3 - 2 * u0));
       back.getPointAt(u, _p); back.getTangentAt(clamp(u, 0.0005, 0.9995), _bt);
@@ -249,14 +242,7 @@ export default {
       const s = sAt(t), u = clamp(s / L, 0, 1); curve.getPointAt(u, _p);
       const v = dt > 0 ? Math.abs(s - (st.s ?? s)) / dt : 0; st.s = s; st.v = lerp(st.v || 0, v, 0.2);
       curve.getTangentAt(Math.min(u, 0.9995), _t);
-      let yaw = Math.atan2(_t.x, _t.z), pitch = Math.asin(clamp(_t.y, -1, 1));
-      // trước khi dừng ở cây + lúc dừng: quay mặt về cây
-      const tf = FIN.t, wIn = smooth((t - (tf - 2.2)) / 2.2) * (t < tf + FIN.contact + FIN.hold + FIN.pull + FIN.wide ? 1 : 0);
-      const wOut = t > tf ? 1 - smooth((t - (tf + FIN.contact + FIN.hold + FIN.pull + FIN.wide)) / 1.6) : 1;
-      const w = Math.min(wIn || 0, wOut);
-      if (w > 0) { const ty = Math.atan2(TREE.x - _p.x, TREE.z - _p.z); let d = ty - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * w; pitch *= 1 - w; }
-      // sắp dừng ngoài cổng: nắn mũi về đúng hướng lùi
-      { const k = smooth((t - (FLY_T - 1.8)) / 1.8); if (k > 0) { back.getTangentAt(0.9995, _bt); let d = Math.atan2(_bt.x, _bt.z) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * k; pitch *= 1 - k; } }
+      const H = headingAt(t); let yaw = H.yaw, pitch = H.pitch;
       // nghiêng khi lượn (theo tốc độ quay)
       let roll = 0; if (prevYaw != null && dt > 0) { let dy = yaw - prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); roll = clamp(-dy / dt * st.v * 0.045, -0.38, 0.38); }
       prevYaw = yaw;
@@ -289,7 +275,7 @@ export default {
       _v.set(seat[0], seat[1] + 0.05, seat[2]).multiplyScalar(S); _v.applyQuaternion(rig.quaternion).add(rig.position);   // điểm hông trên đệm (thế giới)
       _h.copy(an).applyQuaternion(rig.quaternion);
       c.char.position.copy(_v).sub(_h); c.char.quaternion.copy(rig.quaternion);
-      c.P.pos.copy(c.char.position); _e.setFromQuaternion(rig.quaternion, 'YXZ'); c.P.yaw = _e.y;
+      c.P.pos.copy(c.char.position); _e.setFromQuaternion(rig.quaternion, 'YXZ'); c.P.yaw = _e.y; if (c.syncSkin) c.syncSkin();
     }
     function board(c) { if (!c) return; c.P.mode = 'ride'; try { c.play && c.play('WATCH_IDLE', {fade: 0.2}); } catch (e) {} }
     function unboard(c, spot) {
@@ -297,101 +283,95 @@ export default {
       try { c.play && c.play('REST', {fade: 0.25}); } catch (e) {}
     }
 
-    // ================================================================ UI
-    const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
-    const ui = document.createElement('div'); ui.id = 'xr'; ui.innerHTML = '<div class="fade"></div><div class="msg"></div>' +
-      '<div class="top" style="display:none"><span class="tt">Cưỡi tuần lộc</span><button data-x>Thoát</button></div>' +
-      '<div class="qte"><div class="lab"></div><div class="ringw"><button type="button" class="ring" aria-label="Bấm phím Space để thực hiện"></button><span class="key">SPACE</span></div><div class="who"></div></div><div class="pop"></div>';
-    document.body.appendChild(ui);
-    const $ = s => ui.querySelector(s);
-    const fade = (on) => new Promise(r => { $('.fade').style.opacity = on ? 1 : 0; setTimeout(r, 380); });
-    let msgT = 0; const say = (txt, ms = 1100) => { const m = $('.msg'); m.textContent = txt; m.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => { m.style.opacity = 0; }, ms); };
-    function popup(html, btns) {
-      return new Promise(res => { const p = $('.pop'); p.innerHTML = '<b>' + html + '</b>'; btns.forEach(([lab, v, cls]) => { const b = document.createElement('button'); b.textContent = lab; if (cls) b.className = cls; b.onclick = () => { p.style.display = 'none'; res(v); }; p.appendChild(b); });
-        p.style.display = 'block'; p._close = v => { p.style.display = 'none'; res(v); }; });
+    // ================================================================ GIAO DIỆN + CUE + CAMERA
+    const U = mountRideUi({me, onTap: () => tap(), onExit: () => quit()});
+    const MARKS = {WIND: T_WIND, GIFT: T_GIFT, FIN: FIN.t, CONTACT: FIN.t + FIN.contact, FLY: FLY_T, END: RIDE_T}, WIN = windowsOf(MARKS), cues = buildCues(MARKS);
+    const DEADLINE = {wind: WIN.wind[1] + 1.2, fin: FIN.t + FIN.contact - 0.1};   // B tự chốt nếu không nghe thấy A
+    const _rp0 = new THREE.Vector3();
+    const director = createDirector({cues, TREE, HOVER, GROUND, place: placeAt, heading: t => headingAt(t).yaw, bag: (t, o) => o.copy(BAG0).multiplyScalar(S),
+      lane: t => { if (t > 12) return 1; placeAt(t, _rp0); return smooth((_rp0.x - 7.2 - 33.5) / 5); }});
+    const clips = checkClips(cues); clips.issues.forEach(x => console.warn('[xmas-ride] clip', x));
+    const cam0 = {fov: camera.fov, near: camera.near, off: new THREE.Vector3()};
+    const cam = {p: new THREE.Vector3(), l: new THREE.Vector3(), rp: new THREE.Vector3(), id: null, t: NaN}, D = {p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 50}, _rp = new THREE.Vector3();
+    api.rideCam = null;
+    function camStep(dt) {
+      if (!R) return; const t = R.t; director.pose(t, D); placeAt(Math.max(0, t), _rp);
+      const jump = !(Math.abs(t - cam.t) < 0.5), first = cam.id !== D.cue.id && D.cut;
+      if (jump || first) { cam.p.copy(D.p); cam.l.copy(D.l); }
+      else {   // giảm chấn mũ, không phụ thuộc FPS; bám theo xe trước rồi mới giảm chấn phần lệch → không bị tụt lại sau khi bay nhanh
+        if (D.frame === 'rig') { _rp.sub(cam.rp); cam.p.add(_rp); cam.l.add(_rp); placeAt(Math.max(0, t), _rp); }
+        const free = D.cue.shot === 'S02' || D.cue.shot === 'S03', a = free ? 1 - Math.exp(-dt * 4.5) : D.frame === 'tree' ? 1 - Math.exp(-dt * 12) : 1;
+        cam.p.lerp(D.p, a); cam.l.lerp(D.l, a);
+      }
+      cam.rp.copy(_rp); cam.id = D.cue.id; cam.t = t; R.shot = D.cue.shot; R.cue = D.cue.name; R.phase = D.cue.state;
+      if (Math.abs(camera.fov - D.fov) > 0.005) { camera.fov = D.fov; camera.updateProjectionMatrix(); }
+      camera.position.copy(cam.p); controls.target.copy(cam.l); camera.lookAt(cam.l);
     }
 
     // ================================================================ PHIÊN CHƠI
-    let R = null;   // {sid, role:'A'|'B', duo, t, taps:{A:{},B:{}}, ...}
+    // R = lượt đang chạy {sid, role, duo, startAt (đồng hồ máy này, ms), S: phiên (timeline.js), t}. Mọi việc bất đồng bộ giữ tham chiếu R lúc gọi → lượt cũ không chạm vào lượt mới.
+    let R = null;
+    const clk = {manual: null, now: () => clk.manual != null ? clk.manual : performance.timeOrigin + performance.now()};
+    const tNow = () => (clk.now() - R.startAt) / 1000;
     const peerHere = () => !!(V.remote && V.remote.char && V.remote.char.visible);
-    const QTE = {wind: {t: () => T_WIND - 0.4, A: 'Kéo dây!', B: 'Ghì người!'}, fin: {t: () => FIN.t + FIN.qte0, A: 'Thả quà!', B: 'Đưa sao!'}};
-    let qOpen = null;
-    function qteUI() {
-      const q = qOpen ? QTE[qOpen] : null, el = $('.qte');
-      if (!q || !R) { el.style.display = 'none'; return; }
-      el.style.display = 'flex'; $('.lab').textContent = q[R.role]; const done = R.taps[R.role][qOpen] === true; $('.ringw').classList.toggle('done', done); $('.key').innerHTML = done ? ic('check') : 'SPACE'; $('.ring').setAttribute('aria-label',done ? 'Đã thực hiện' : q[R.role] + ' — Space');
-      const w = ['A', 'B'].map(r => { const v = R.taps[r][qOpen]; const nm = r === R.role ? 'Bạn' : (R.duo ? NAME[them] : 'Trợ lý'); return '<span class="' + (v === true ? 'ok' : v === false ? 'no' : '') + '">' + (v === true ? ic('check') : v === false ? ic('x') : '') + nm + (v === true ? ' — xong' : v === false ? ' — trượt' : ' — chờ') + '</span>'; });
-      $('.who').innerHTML = w.join('');
-    }
+    const sfx = (n, o) => { try { SFX.play(n, o); } catch (e) {} };
     function tap() {
-      if (!R || !qOpen || R.taps[R.role][qOpen] != null) return;
-      R.taps[R.role][qOpen] = true; if (R.duo) ctx.send('tap', {sid: R.sid, ev: qOpen, r: R.role, ok: true}); qteUI();
+      if (!R || R.ending) return; const p = R.S.tapLocal(tNow()); if (!p) return;
+      if (R.duo) ctx.send('tap', p); sfx('pop'); paint();
     }
-    $('.ring').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
-    $('.ring').addEventListener('click', tap);
-    const onKey = e => { if (!R) return; if (e.code === 'Space' && qOpen) { e.preventDefault(); e.stopPropagation(); tap(); } else if (e.code === 'Escape') { e.stopPropagation(); quit(true); } };
-    addEventListener('keydown', onKey, true);
-    $('[data-x]').onclick = () => quit(true);
-
-    // ---- camera
-    const cam0 = {fov: camera.fov, near: camera.near, off: new THREE.Vector3()};
-    const cam = {p: new THREE.Vector3(), l: new THREE.Vector3(), mode: 'chase', blend: 0};
-    const _cp = new THREE.Vector3(), _cl = new THREE.Vector3(), _cs = new THREE.Vector3(), _ck = new THREE.Vector3();
-    function camTarget(t, out, look) {
-      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(rig.quaternion), up = new THREE.Vector3(0, 1, 0);
-      const side = new THREE.Vector3().crossVectors(up, f).normalize();
-      const fin0 = FIN.t - 1.2, fin1 = FIN.t + FIN.contact + FIN.hold, fin2 = fin1 + FIN.pull, fin3 = fin2 + FIN.wide + 0.6;
-      // chase: sau lưng, cao, lệch nhẹ
-      out.copy(rig.position).addScaledVector(f, -7.2).addScaledVector(side, 1.7); out.y += 2.7;
-      look.copy(rig.position).addScaledVector(f, 4); look.y += 0.8;
-      if (t < 12 && rig.position.x < 46) {
-        // INTRO: máy đứng trên sân, giữa xe và vách nhà, nhìn qua vai người ngồi ra cổng; xe chạy → máy bám theo CHÍNH GIỮA lòng cổng rồi mới lệch về góc chase
-        const cx = Math.max(21.2, rig.position.x - 7.2), k = smooth((cx - 33.5) / 5), z = lerp(-6.6, PARK.z, smooth((cx - 21.2) / 5));
-        const sp = _cs.set(cx, lerp(2.7, 1.95, smooth((cx - 21.6) / 6)), z), lk = _ck.set(Math.max(28.4, rig.position.x + 3), 1.35, lerp(-8.75, rig.position.z, smooth((cx - 22) / 6)));
-        out.lerpVectors(sp, out, k); look.lerpVectors(lk, look, k);
-      }
-      if (t >= FLY_T + 0.35) {
-        // VỀ: cắt máy vào sân — thấy cổng mở, xe lùi vào chỗ đậu
-        const k = smooth((t - FLY_T - 0.35) / (T_TURN + T_BACK - 1)); out.set(21.25, lerp(2.9, 2.6, k), lerp(-6.95, -6.4, k)); look.set(lerp(32, 26.2, k), lerp(1.5, 0.9, k), lerp(-7.8, -8.5, k));
-      }
-      if (t > fin0 && t < fin3) {
-        // FINALE: khung thấy cả xe + cây; sau khi chạm + nửa nhịp → kéo ra toàn cảnh
-        const dir = new THREE.Vector3(HOVER.x - TREE.x, 0, HOVER.z - TREE.z).normalize(), perp = new THREE.Vector3(-dir.z, 0, dir.x);
-        const p1 = TREE.clone().addScaledVector(dir, 21).addScaledVector(perp, 9.5); p1.y = GROUND + 8.5;
-        const l1 = TREE.clone(); l1.y = GROUND + 7.0;
-        const p2 = TREE.clone().addScaledVector(dir, 36).addScaledVector(perp, 15); p2.y = GROUND + 15;
-        const l2 = TREE.clone(); l2.y = GROUND + 6.5;
-        let pp, ll;
-        if (t < fin1) { pp = p1; ll = l1; } else { const k = ease(clamp((t - fin1) / FIN.pull, 0, 1)); pp = p1.clone().lerp(p2, k); ll = l1.clone().lerp(l2, k); }
-        const k = t < FIN.t ? smooth((t - fin0) / 1.2) : t > fin2 + FIN.wide ? 1 - smooth((t - fin2 - FIN.wide) / 0.6) : 1;
-        out.lerp(pp, k); look.lerp(ll, k);
-      }
-    }
-    api.rideCam = null;
-    function camStep(dt) {
+    const onKey = e => {
+      if (e.code === 'Escape' && U.asking) { e.preventDefault(); e.stopPropagation(); U.closeAsk(false); return; }
       if (!R) return;
-      const t = R.t; camTarget(Math.max(0, t), _cp, _cl);
-      const kk = cam.blend < 1 ? (cam.blend = Math.min(1, cam.blend + dt / 1.4)) : 1;
-      const sm = 1 - Math.exp(-dt * (R.t > FIN.t - 1.2 && R.t < FIN.t + 12 ? 3.2 : 4.5));
-      if (t >= FLY_T + 0.35 && !R.cut) { R.cut = true; cam.p.copy(_cp); cam.l.copy(_cl); }   // cắt máy, không lia xuyên cổng
-      cam.p.lerp(_cp, sm); cam.l.lerp(_cl, sm);
-      camera.position.lerpVectors(cam.from || cam.p, cam.p, ease(kk)); controls.target.lerpVectors(cam.lfrom || cam.l, cam.l, ease(kk));
-      camera.lookAt(controls.target);
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); quit(); }
+      else if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '') && !(e.target.closest && e.target.closest('#xr .exit'))) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); }
+    };
+    addEventListener('keydown', onKey, true);
+    function paint() {
+      const t = R.t, S1 = R.S, cue = cues.at(t); let q = null;
+      for (const ev in WIN) {
+        const [q0, q1] = WIN[ev], out = S1.out[ev], since = out ? t - Math.max(q1, R.outAt[ev] ?? q1) : 0;
+        if (t < q0 - PRE_ARC || (out && since > SETTLE) || (t >= q1 && cue.ui !== 'qte') || (!out && t > DEADLINE[ev] + 1)) continue;
+        const pr = S1.peer, slotP = S1.helper(ev) ? null : them, shot = SHOTS[ev === 'wind' ? 'S05' : 'S11'];
+        q = {action: ACTIONS[ev][S1.role], mode: t < q0 ? 'pre' : t < q1 ? 'open' : 'done', left: clamp(1 - (t - q0) / QTE_WIN, 0, 1), taps: {me: S1.taps[S1.role][ev], peer: S1.taps[pr][ev]},
+          names: {me: NAME[me], peer: slotP ? NAME[them] : 'Trợ lý'}, slots: {me, peer: slotP}, out: out || null, at: shot.q || [0.5, 0.73]}; break;
+      }
+      U.paintOrbit(q); hold('qte', 'ride', !!q);
+      const T3 = [WIN.wind[1], T_GIFT + 2.4, FIN.t + FIN.contact], done = {wind: t >= T3[0], gift: t >= T3[1], fin: t >= T3[2]};
+      const pts = [2.5, ...T3], i = Math.max(0, pts.findIndex((p, n) => t < (pts[n + 1] ?? Infinity)));
+      U.paintRail(cue.ui === 'rail' && t < T3[2] ? {k: i === 0 ? 0 : clamp((i - 1 + (t - pts[i]) / (pts[i + 1] - pts[i])) / 2, 0, 1), done} : null);
+      const c = Math.ceil(-t); if (c !== R.cd) { R.cd = c; if (c > 0 && c < 4) { U.count(String(c)); sfx('tick', {f: 1 - c / 4}); } else if (c === 0) { U.count('Bay nào!'); sfx('sleighBells'); } }
+      if (t > 1.1) U.count('');
+      U.result(cue.ui === 'result' && S1.out.fin ? S1.out.fin.count : null);
+    }
+    function peerLeft(why) {   // người kia rời / rớt mạng: chuyến vẫn chạy tới đích, trợ lý lo phần QTE còn lại
+      if (!R || !R.duo) return; R.duo = false; R.S.peerLost(tNow()); const o = R.role === 'A' ? 'B' : 'A';
+      if (riders[o]) unboard(riders[o], OUT[o]); riders[o] = null; U.note(NAME[them] + why, 3200);
     }
 
     // ================================================================ BƯỚC MỖI KHUNG
-    const bagLocal = new THREE.Vector3();
+    const bagLocal = new THREE.Vector3(); let gustV = 0;
+    function gust(dt) { if (!api.snowGust) return; const y = headingAt(R.t).yaw; api.snowGust.x += Math.cos(y) * -gustV * dt; api.snowGust.y += Math.sin(y) * gustV * dt; }   // tuyết tạt ngang xe, từ phía máy quay sang
+    function resolved(ev) { const o = R.S.out[ev]; sfx(o.count === 2 ? 'success' : o.count === 1 ? 'toast' : 'soft'); if (o.by === 'local') console.warn('[xmas-ride] không nhận được kết quả ' + ev + ' từ máy A, dùng dấu bấm đã biết'); }
     function step(dt) {
       lit.t.value += dt;
       deer.forEach(d => d.mx.update(dt));
       stepSpark(dt);
       if (!R) { updRopes(0.06); return; }
-      R.t += dt; const t = R.t;
-      if (t < 0) { gateStep(t, dt); seatAll(); updRopes(0.06); return; }   // đếm ngược trên bãi, cổng mở dần
-      // ---- WIND: chao rồi ổn (biên độ theo số người bấm trúng)
-      const tw = t - T_WIND;
-      if (tw > 0 && tw < 3.2) { const n = ['A', 'B'].filter(r => R.taps[r].wind === true).length, amp = [0.32, 0.2, 0.11][n];
-        st.sway = amp * Math.exp(-tw / 0.9) * Math.sin(tw * 5.4) * smooth(tw / 0.2); } else st.sway = 0;
+      if (clk.manual != null) clk.manual += dt * 1000;
+      const now = clk.now(); if (!R.duo && now - R.last > 1000) R.startAt += now - R.last - 33;   // đi một mình mà máy khựng / tab ngủ: chuyến đứng chờ. Đi đôi: theo giờ chung, nhảy tới đúng chỗ
+      R.last = now; if (R.ending) { seatAll(); updRopes(0.06); return; }
+      const t = R.t = tNow(); if (!R.live) return;
+      if (t < 0) { gateStep(t, dt); seatAll(); updRopes(0.06); paint(); return; }   // đếm ngược trên bãi, cổng mở dần
+      // ---- QTE: mở / chốt / phát kết quả
+      for (const a of R.S.advance(t, DEADLINE)) {
+        if (a.type === 'open') sfx('tick', {f: 0.7});
+        if (a.type === 'resolve') { R.outAt[a.ev] = t; if (a.packet && R.duo) ctx.send('res', a.packet); resolved(a.ev); }
+      }
+      // ---- WIND: gió tới (chao nhẹ, chưa có kết quả) → kết quả chốt → chao theo số người bấm trúng 0/1/2 = .32/.20/.11, tắt trong 3,2 s
+      const tg0 = t - (T_WIND - 1.2), tp = t - (WIN.wind[1] + 0.65), n = R.S.out.wind ? R.S.out.wind.count : 1; let sway = 0;
+      if (tg0 > 0 && tp < 0.3) sway += 0.045 * Math.sin(tg0 * 3.4) * smooth(tg0 / 0.6) * (1 - smooth(tp / 0.3));
+      if (tp > 0 && tp < 3.2) { R.amp += ([0.32, 0.2, 0.11][n] - R.amp) * (R.amp ? 1 - Math.exp(-dt * 8) : 1); sway += R.amp * Math.exp(-tp / 0.9) * Math.sin(tp * 5.4) * smooth(tp / 0.2) * (1 - smooth((tp - 2.7) / 0.5)); } else R.amp = 0;
+      st.sway = sway; gustV = 9 * smooth((t - (T_WIND - 1.7)) / 0.7) * (1 - smooth((t - (T_WIND + 1.6)) / 1.8)); if (gustV > 0.01) gust(dt);
       const s = poseAt(Math.min(t, RIDE_T), dt);
       // tuần lộc: phi theo tốc độ (đứng yên trên bãi), dập dờn khi dừng ở cây
       const gs = s < 0.3 && t < 1 ? 0 : t > FLY_T ? -clamp(st.v * 0.22, 0, 0.6) : clamp(0.55 + st.v / VC * 0.75, 0.55, 1.35);   // lùi vào sân: bước lùi chậm
@@ -401,18 +381,10 @@ export default {
       const tg = t - T_GIFT;
       if (tg > 0 && tg < 2.4) { const k = tg < 0.9 ? smooth(tg / 0.9) : 1 - smooth((tg - 0.9) / 1.0); bagLocal.set(0.08 * k, -0.18 * k, -0.55 * k); bag.position.copy(BAG0).add(bagLocal); bag.rotation.x = -0.9 * k; }
       else if (bag.visible) { bag.position.copy(BAG0); bag.rotation.x = 0; }
-      // ---- QTE
-      for (const k in QTE) {
-        const q0 = QTE[k].t(); const open = t > q0 && t < q0 + QTE_WIN;
-        if (open && qOpen !== k) { qOpen = k; qteUI(); }
-        if (open && qOpen === k) $('.ring').style.setProperty('--qte-time', (Math.max(0, 1 - (t - q0)/QTE_WIN)*360) + 'deg');
-        if (!open && qOpen === k) { qOpen = null; ['A', 'B'].forEach(r => { if (R.taps[r][k] == null) R.taps[r][k] = (!R.duo && r !== R.role) ? true : false; }); qteUI(); }
-      }
-      if (!R.duo && qOpen && R.taps.B[qOpen] == null && t > QTE[qOpen].t() + 0.35) { R.taps.B[qOpen] = true; qteUI(); }   // B tự chạy
       // ---- FINALE
       finale(t);
       seatAll(); updRopes(0.05 + 0.12 * clamp(1 - st.v / VC, 0, 1));
-      if (t >= RIDE_T + 0.6 && !R.ending) end();
+      paint(); if (t >= RIDE_T + 0.6) end();
     }
     function seatAll() { if (riders.A) seatChar(riders.A, SEAT.A); if (riders.B) seatChar(riders.B, SEAT.B); }
     const _g = new THREE.Vector3();
@@ -453,9 +425,8 @@ export default {
       }
       // chạm cùng nhịp → giữ nửa nhịp → reveal
       if (tf >= FIN.contact && !R.hit) {
-        R.hit = true; const n = ['A', 'B'].filter(r => R.taps[r].fin === true).length; R.big = n === 2;
+        R.hit = true; R.big = !!(R.S.out.fin && R.S.out.fin.count === 2); sfx(R.big ? 'chime' : 'toast');
         burst(STAR_AT, R.big ? 90 : 25, R.big ? 4.5 : 2.2); giftLand.forEach(p => burst(p, R.big ? 12 : 3, 1.6));
-        say(R.big ? '✨ 2/2 — Thắp sáng!' : n === 1 ? '1/2 — Cây đã sáng' : '0/2 — Cây đã sáng', 1600);
       }
       if (R.hit) {
         const tr = tf - FIN.contact - FIN.hold;
@@ -465,74 +436,87 @@ export default {
     }
 
     // ================================================================ BẮT ĐẦU / KẾT THÚC
-    async function start(role, duo, sid, delay) {
-      if (R) return;
-      R = {sid, role, duo, t: -(delay || 2.4), taps: {A: {}, B: {}}};
-      cam0.fov = camera.fov; cam0.near = camera.near; cam0.off.copy(camera.position).sub(controls.target);
-      await fade(true);
-      riders[role] = V.local; riders[role === 'A' ? 'B' : 'A'] = duo && V.remote ? V.remote : null;
-      board(riders.A); board(riders.B);
-      // reset cây + quà cho lượt mới
-      gifts.forEach(g => { g.g.visible = false; }); star.visible = false; bag.visible = true; bag.position.copy(BAG0); lit.on.value = 0; lit.h.value = -1;
-      rig.position.copy(PARK); rig.quaternion.copy(parkQ); st.s = 0; st.v = 0; st.roll = 0; st.pitch = 0; st.bs = undefined; prevYaw = null; setGate(0);
-      seatAll();
-      controls.enabled = false; camera.fov = 52; camera.near = 0.3; camera.updateProjectionMatrix();
-      camTarget(0, cam.p, cam.l); cam.from = camera.position.clone(); cam.lfrom = controls.target.clone(); cam.blend = 0;
-      api.rideCam = camStep; ui.querySelector('.top').style.display = 'flex'; document.documentElement.classList.add('lm-cine');   // LUMINA: ẩn HUD trong lúc cưỡi / cutscene
-      await fade(false);
-      const cd = Math.ceil(-R.t); for (let i = cd; i > 0; i--) setTimeout(() => R && say(String(i), 700), (cd - i) * 1000 + (R.t + cd) * 1000);
-      setTimeout(() => R && say('Bay nào!', 900), -R.t * 1000);
+    function resetScene() {
+      gifts.forEach(g => { g.g.visible = false; }); star.visible = false; bag.visible = true; bag.position.copy(BAG0); bag.rotation.x = 0; lit.on.value = 0; lit.h.value = -1; spark.visible = false; spLife.fill(0);
+      if (R) { R.g0 = R.s0 = null; R.giftDone = R.starDone = R.hit = R.b2 = false; }
+    }
+    /** startAt: giờ cất cánh theo đồng hồ MÁY NÀY (ms) */
+    async function start(role, duo, sid, startAt) {
+      if (R) return; const r = R = {sid, role, duo, startAt, t: -2.4, S: createSession({sid, role, duo, win: WIN}), outAt: {}, amp: 0, last: clk.now(), live: false};
+      Object.defineProperty(r, 'taps', {get: () => r.S.taps});
+      U.waiting(null); hold('cine', 'ride', true);
+      cam0.fov = camera.fov; cam0.near = camera.near; cam0.off.copy(camera.position).sub(controls.target); cam0.ce = controls.enabled;
+      await U.fade(true); if (R !== r || r.ending) return;
+      riders[role] = V.local; riders[role === 'A' ? 'B' : 'A'] = duo && V.remote ? V.remote : null; board(riders.A); board(riders.B);
+      resetScene(); rig.position.copy(PARK); rig.quaternion.copy(parkQ); Object.assign(st, {s: 0, v: 0, roll: 0, pitch: 0, sway: 0, bs: undefined}); prevYaw = null; setGate(0); r.live = true;
+      if (!duo) r.startAt = Math.max(r.startAt, clk.now() + 2200);
+      seatAll(); controls.enabled = false; camera.near = 0.3; camera.updateProjectionMatrix(); cam.id = null; cam.t = NaN; api.rideCam = camStep; U.exit(true);
+      await U.fade(false);
     }
     async function end(aborted) {
-      if (!R || R.ending) return; R.ending = true;
-      if (R.duo && !aborted) ctx.send('end', {sid: R.sid});
-      await fade(true);
-      unboard(riders.A, OUT.A); unboard(riders.B, OUT.B);
-      if (aborted) { rig.position.copy(PARK); rig.quaternion.copy(parkQ); deer.forEach(d => { d.a.timeScale = 0; }); }
-      gifts.forEach(g => { if (!R.giftDone) g.g.visible = false; }); if (!R.starDone) star.visible = false; bag.visible = true; bag.position.copy(BAG0);
-      riders.A = riders.B = null; qOpen = null; qteUI(); setGate(0); rig.position.copy(PARK); rig.quaternion.copy(parkQ);
-      // camera về góc theo nhân vật như cũ
-      camera.fov = cam0.fov; camera.near = cam0.near; camera.updateProjectionMatrix();
-      const L0 = V.local.char.position; controls.target.set(L0.x, L0.y + 0.7, L0.z); camera.position.copy(controls.target).add(cam0.off);
-      api.rideCam = null; controls.enabled = true; controls.update();
-      ui.querySelector('.top').style.display = 'none'; document.documentElement.classList.remove('lm-cine'); R = null;
-      await fade(false);
+      const r = R; if (!r || r.ending) return; r.ending = true; hold('qte', 'ride', false); U.clear();
+      await U.fade(true); if (R !== r) return;
+      if (riders.A) unboard(riders.A, OUT.A); if (riders.B) unboard(riders.B, OUT.B); riders.A = riders.B = null;
+      if (aborted) deer.forEach(d => { d.a.timeScale = 0; });
+      if (!r.giftDone) gifts.forEach(g => { g.g.visible = false; }); if (!r.starDone) star.visible = false; bag.visible = true; bag.position.copy(BAG0); bag.rotation.x = 0;
+      st.sway = 0; gustV = 0; setGate(0); rig.position.copy(PARK); rig.quaternion.copy(parkQ);
+      if (r.live) {   // trả đúng camera, ống kính, điều khiển như trước khi lên xe
+        camera.fov = cam0.fov; camera.near = cam0.near; camera.updateProjectionMatrix();
+        const P0 = V.local.char.position; controls.target.set(P0.x, P0.y + 0.7, P0.z); camera.position.copy(controls.target).add(cam0.off);
+        controls.enabled = cam0.ce !== false; api.rideCam = null; controls.update();
+      }
+      R = null; hold('cine', 'ride', false); await U.fade(false);
     }
-    function quit(ask) {
-      if (!R || R.ending) return;
-      if (R.duo) ctx.send('quit', {sid: R.sid});
-      end(true);
-    }
+    function quit() { if (!R || R.ending) return; if (R.duo) ctx.send('quit', {sid: R.sid}); end(true); }
     api.rideStep = step;
 
     // ================================================================ GHIM + MỜI
-    let pend = null;
+    // inv(t0) → ans(t0,t1,t2): đo luôn độ lệch đồng hồ hai máy → 'go' mang GIỜ CẤT CÁNH chung, không phải "bao lâu nữa".
+    let pend = null, promised = null, invSid = null;
+    const solo = () => start('A', false, 'solo-' + Math.random().toString(36).slice(2, 8), clk.now() + 2400);
     async function fromPin() {
       if (R || pend) return;
-      if (peerHere()) {
-        const sid = Math.random().toString(36).slice(2, 9);
-        pend = {sid}; say('Đang mời ' + NAME[them] + '…', 1500); ctx.send('inv', {sid});
-        const v = await Promise.race([new Promise(r => { pend.res = r; }), new Promise(r => setTimeout(() => r('timeout'), 20000))]);
-        const ok = v === true; pend = null;
-        if (ok) { ctx.send('go', {sid, d: 2.4}); start('A', true, sid, 2.6); }
-        else { say(v === false ? NAME[them] + ' bận rồi — đi một mình nhé' : 'Không thấy trả lời — đi một mình nhé', 1600); setTimeout(() => start('A', false, sid, 2.4), 900); }
-      } else start('A', false, 'solo', 2.4);
+      if (!peerHere()) { solo(); return; }
+      const p = pend = {sid: Math.random().toString(36).slice(2, 9), t0: clk.now()};
+      U.waiting('Đang mời ' + NAME[them], () => { ctx.send('cancel', {sid: p.sid}); p.res('cancel'); });
+      ctx.send('inv', {sid: p.sid, t0: p.t0});
+      const v = await new Promise(r => { p.res = r; p.tm = setTimeout(() => r('timeout'), 20000); });
+      clearTimeout(p.tm); pend = null; U.waiting(null); if (v === 'cancel' || R) return;
+      if (v === true) { const at = clk.now() + 2600; ctx.send('go', {sid: p.sid, at, off: p.ck ? p.ck.off : null, rtt: p.ck ? p.ck.rtt : null}); start('A', true, p.sid, at); }
+      else { if (v === 'timeout') ctx.send('cancel', {sid: p.sid}); toast(v === false ? NAME[them] + ' bận rồi, đi một mình nhé' : NAME[them] + ' chưa trả lời, đi một mình nhé'); setTimeout(() => { if (!R && !pend) solo(); }, 900); }
     }
     ctx.on('inv', async d => {
-      if (R) { ctx.send('ans', {sid: d.sid, ok: false}); return; }
-      const v = await Promise.race([popup(NAME[them] + ' rủ bạn cưỡi tuần lộc!', [['Đi luôn', true, 'go'], ['Để sau', false]]), new Promise(r => setTimeout(() => r(false), 18000))]);
-      $('.pop').style.display = 'none'; ctx.send('ans', {sid: d.sid, ok: v === true}); if (v === true) say('Chờ ' + NAME[them] + '…', 1500);
+      const t1 = clk.now(); if (!d || !d.sid) return;
+      if (R || pend || U.asking) { ctx.send('ans', {sid: d.sid, ok: false}); return; }
+      invSid = d.sid; const tm = setTimeout(() => U.closeAsk(false), 18000), v = await U.ask(NAME[them] + ' rủ bạn cưỡi tuần lộc', 'Đi luôn', 'Để sau'); clearTimeout(tm); invSid = null;
+      if (v === null) return;
+      if (v) { promised = d.sid; U.waiting('Chờ ' + NAME[them], () => { promised = null; ctx.send('quit', {sid: d.sid}); U.waiting(null); }); setTimeout(() => { if (promised === d.sid) { promised = null; U.waiting(null); } }, 8000); }
+      ctx.send('ans', {sid: d.sid, ok: v, t0: d.t0, t1, t2: clk.now()});
     });
-    ctx.on('ans', d => { if (pend && pend.sid === d.sid && pend.res) pend.res(!!d.ok); });
-    ctx.on('go', d => { start('B', true, d.sid, (d.d || 2.4) - 0.1); });
-    ctx.on('tap', d => { if (R && R.sid === d.sid && d.r !== R.role) { R.taps[d.r][d.ev] = !!d.ok; qteUI(); } });
-    ctx.on('quit', d => { if (R && R.sid === d.sid) { say(NAME[them] + ' đã rời xe', 1400); R.duo = false; riders[R.role === 'A' ? 'B' : 'A'] && unboard(riders[R.role === 'A' ? 'B' : 'A'], OUT[R.role === 'A' ? 'B' : 'A']); riders[R.role === 'A' ? 'B' : 'A'] = null; } });
-    ctx.on('end', d => {});
+    ctx.on('cancel', d => { if (!d) return; if (invSid === d.sid) U.closeAsk(null); if (promised === d.sid) { promised = null; U.waiting(null); } });
+    ctx.on('ans', d => { if (!d || !pend || pend.sid !== d.sid) return; pend.ck = clockOffset({t0: pend.t0, t1: d.t1, t2: d.t2, t3: clk.now()}); pend.res(!!d.ok); });
+    ctx.on('go', d => {
+      if (!d || promised !== d.sid || R) return; promised = null;
+      const at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN, n = clk.now(), ok = at > n - 3000 && at < n + 6000;
+      if (!ok) console.warn('[xmas-ride] không đồng bộ được đồng hồ, dùng giờ nhận gói');
+      start('B', true, d.sid, ok ? at : n + 2300);
+    });
+    ctx.on('tap', d => { if (!R || !R.duo) return; if (R.S.recvTap(d, tNow()).ok) paint(); });
+    ctx.on('res', d => { if (!R || !R.duo) return; if (R.S.recvRes(d).ok) { R.outAt[d.ev] = tNow(); resolved(d.ev); paint(); } });
+    ctx.on('quit', d => { if (d && pend && pend.sid === d.sid) pend.res(false); if (d && R && R.sid === d.sid) peerLeft(' đã rời xe'); });
+    ctx.onPeer(p => {
+      if (!R || !R.duo) return; const r = R;
+      if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } return; }
+      if (r.lost) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { if (R === r) peerLeft(' mất kết nối, trợ lý đi cùng bạn'); }, 4000);
+    });
     const prev = window.__vySpot;
     window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 650); return true; } return prev ? prev(id, d) : false; };
+    addEventListener('pagehide', () => { if (R && R.duo) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
     // thử nhanh: ?ride=1 tự lên xe sau khi vào map
-    if (/[?&]ride=1/.test(location.search)) setTimeout(() => start('A', false, 'solo', 2.4), 1500);
-    window.__xmasRide = {start: () => start('A', false, 'solo', 2.4), get R() { return R; }, rig, tree, RIDE_T, FLY_T, FIN, gates, get gateK() { return gateK; }, camTarget, setT: t => { if (R) R.t = t; }, qteAt: k => QTE[k] && QTE[k].t(), tap};
+    if (/[?&]ride=1/.test(location.search)) setTimeout(solo, 1500);
+    // Review (F8) + kiểm thử: nhảy thời gian. Lùi lại trước một QTE → xoá kết quả QTE đó để xem lại.
+    const setT = t => { if (!R) return; if (t < R.t) { R.S.rewind(t); for (const ev in WIN) if (WIN[ev][0] >= t) delete R.outAt[ev]; if (t < FIN.t + 2) resetScene(); } R.startAt = clk.now() - t * 1000; R.t = t; R.last = clk.now(); st.s = undefined; prevYaw = null; };
+    window.__xmasRide = {start: solo, get R() { return R; }, rig, tree, RIDE_T, FLY_T, T_WIND, T_GIFT, FIN, WIN, cues, director, placeAt, headingAt, gates, clk, cam, U, get gateK() { return gateK; }, setT, qteAt: k => WIN[k] && WIN[k][0], tap, quit, clips: CLIPS,
+      /** đồng hồ chạy theo khung hình (test không có vòng lặp thật) */ stepClock: on => { clk.manual = on ? clk.now() : null; }};
   },
 };
-
