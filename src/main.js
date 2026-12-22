@@ -252,6 +252,7 @@ setInterval(()=>{if(hid)return;const age=Date.now()-last;if(age>5000&&!hung){hun
     addEventListener('pagehide', () => { try { const o = snap(); o.run = 0; localStorage.setItem(BK, JSON.stringify(o)); } catch (e) {} });
   } catch (e) { console.warn('[blackbox]', e); }
   LB(100, 'Xong!');
+  try { window.__vlBg && window.__vlBg.release(); SH && window.parent.__vlBg && window.parent.__vlBg.release(); } catch (e) {}   // tải xong: nhả khoá chống đóng băng tab
   // UI Review Mode (preview + ?review=1): bảng F8 cho designer / QA — không bao giờ nạp ở bản thường
   if (CONFIG.review) import('./review/panel.js').then(m => m.mountReview({api, sess, slot, mapId, SH})).catch(e => console.warn('[review]', e));
   if (SH && SH.first) { $('load').style.display = 'none'; setTimeout(() => SH.reveal(), 60); } else setTimeout(reveal, 60);

@@ -34,6 +34,7 @@ export function createRecap(studio, aspect = 16 / 9) {
       const clip = cur; busy = true; cv.toBlob(b => { busy = false; if (b && clip.frames.length < 80) clip.frames.push(b); }, 'image/jpeg', 0.82);
     } catch (e) { busy = false; }
   }
+  grab.rec = () => !!cur;         // đang ghi clip (studio vẫn vẽ khi tab ẩn chỉ trong lúc này)
   studio.onFrame = grab;          // studio gọi ngay sau mỗi lần vẽ (canvas còn nguyên nội dung)
   return {
     clips,

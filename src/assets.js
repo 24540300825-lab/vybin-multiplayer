@@ -51,13 +51,29 @@ const parse = b => new Promise((res, rej) => {
   try { new GLTFLoader().parse(b, '', res, rej); } catch (e) { rej(e); } finally { window.createImageBitmap = c; }
 });
 
+// Tải byte, tự nối lại khi luồng tải bị treo (đổi mạng, máy ngủ rồi thức, trình duyệt treo kết nối của tab nền): không nhận thêm byte nào
+// trong ~25 / 45 / 90 giây ĐANG CHẠY (đếm nhịp, không đếm giờ → máy ngủ không bị tính oan) → huỷ, tải lại. Lần cuối chờ không giới hạn.
+const STALL = [25, 45, 90, 0];
 async function fetchBuf(url, onBytes) {
-  const r = await fetch(url, {cache: 'default'});
+  for (let i = 0; ; i++) {
+    const lim = STALL[i], ac = new AbortController(); let quiet = 0, stalled = false;
+    const iv = lim ? setInterval(() => { if (++quiet >= lim) { stalled = true; ac.abort(); } }, 1000) : 0;
+    try { return await fetchOnce(url, onBytes, ac.signal, () => { quiet = 0; }); }
+    catch (e) {
+      const net = e instanceof TypeError;   // rớt mạng giữa chừng
+      if (!(stalled || net) || i >= STALL.length - 1) throw e;
+      console.warn('[assets] tải lại (' + (stalled ? 'luồng tải bị treo' : 'mất kết nối') + ')', url);
+      if (net) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    } finally { clearInterval(iv); }
+  }
+}
+async function fetchOnce(url, onBytes, signal, alive) {
+  const r = await fetch(url, {cache: 'default', signal}); alive();
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   const total = +r.headers.get('content-length') || 0;
   if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); onBytes && onBytes(b.byteLength, b.byteLength); return b; }
   const rd = r.body.getReader(), parts = []; let got = 0;
-  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes && onBytes(got, total); }
+  for (;;) { const {done, value} = await rd.read(); alive(); if (done) break; parts.push(value); got += value.length; onBytes && onBytes(got, total); }
   const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out.buffer;
 }

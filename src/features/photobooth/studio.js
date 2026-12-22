@@ -95,7 +95,7 @@ const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Mater
 
 const src = o => (o.userData && (o.userData.sourceName || o.userData.sourceCollection)) || o.name;
 const findSrc = (root, n) => { let f = null; root.traverse(o => { if (!f && src(o) === n) f = o; }); return f; };
-function tick(fn) { let raf = 0, last = performance.now(); const loop = t => { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)); /* khung chậm (≥10 fps) vẫn đúng tốc độ thật, không slow-mo */ last = Math.max(last, t); fn(dt, t / 1000); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }
+function tick(fn) { let raf = 0, last = performance.now(); const loop = t => { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(document.hidden ? 0.25 : 0.1, (t - last) / 1000)); /* khung chậm (≥10 fps) vẫn đúng tốc độ thật, không slow-mo */ last = Math.max(last, t); fn(dt, t / 1000); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error('Cannot load ' + u); return r.json(); });
 // cùng hàm băm với bộ nướng (uObjRand cố định theo tên mesh → phần tĩnh đã nướng khớp phần động)
 const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
@@ -571,7 +571,7 @@ export class Studio {
     const s = n => this.url(BASE + 'video/' + map + '_' + n + '.mp4');
     if (l.map !== map) {
       const A = l.vid.a, B = l.vid.b; A.pause(); B.pause(); A.src = s('intro'); B.src = s('idle'); B.loop = true;
-      await Promise.all([A, B].map(v => new Promise(r => { if (v.readyState >= 2) return r(); v.onloadeddata = () => r(); v.onerror = () => r(); v.load(); })));
+      await Promise.all([A, B].map(v => new Promise(r => { if (v.readyState >= 2) return r(); v.onloadeddata = () => r(); v.onerror = () => r(); v.load(); setTimeout(r, 20000); })));
       l.map = map;
     }
   }
@@ -607,7 +607,10 @@ export class Studio {
     const A = l.vid.a, B = l.vid.b, um = l.mat.uniforms;
     l.state = 'intro'; A.currentTime = 0; try { await A.play(); } catch (e) {}
     return new Promise(res => {
+      // tab ẩn: trình duyệt tự dừng video không tiếng → 'ended' không tới → bỏ qua intro để trình tự đi tiếp
+      const hv = setInterval(() => { if (document.hidden && A.paused) end(); }, 400);
       const end = () => {
+        clearInterval(hv);
         A.onended = null; l.state = 'idle';
         try { B.currentTime = 0; B.play(); } catch (e) {}
         const t0 = performance.now(), D = 180;
@@ -1156,7 +1159,7 @@ export class Studio {
   // chỉ vẽ khi có gì đổi: nhân vật bước (24 fps), camera / khung ngắm đổi, giấy đang cuộn, video có khung mới, mờ chuyển video…
   // (trước đây vẽ lại toàn bộ HANA + bloom ở mọi khung màn hình, kể cả 120–144 Hz, dù hình không đổi)
   frame(dt, t) {
-    this._adapt(dt);
+    if (!document.hidden) this._adapt(dt);   // tab ẩn chạy 10 nhịp/giây: không phải máy yếu → đừng hạ chất lượng
     dt *= window.__pbTimeScale || 1;
     SU.uTime.value = t;
     dt = Math.max(0, dt || 0); this._acc = Math.max(0, this._acc || 0) + dt; let cdt = 0;
@@ -1185,6 +1188,8 @@ export class Studio {
     if (this._applyCam()) draw = true;
     if (this.glitter && this.mode === 'photobooth' && this.curtain && this.curtain.visible) { const n = performance.now(); if (n - (this._glitT || 0) > 1000 / 24) { this._glitT = n; draw = true; } }   // kim tuyến nhấp nháy
     if (!draw) return;
+    // tab ẩn: hoạt ảnh / trình tự vẫn chạy, KHÔNG vẽ (trừ lúc đang ghi clip) → không tốn GPU; quay lại tab vẽ ngay khung đúng thời điểm
+    if (document.hidden && !(this.onFrame && this.onFrame.rec && this.onFrame.rec())) { this._dirty = Math.max(this._dirty, 1); if (cdt > 0) this._shDirty = this._dqDirty = true; return; }
     // trần 60 lần vẽ / giây: màn 120–144 Hz không vẽ lại toàn bộ HANA + bóng + MSAA mỗi khung (GPU quá tải → tụt khung, giật khi nhân vật sát camera)
     const now = performance.now();
     if (this._lastDraw && now - this._lastDraw < 1000 / 62 && !window.__pbAlwaysDraw) { this._dirty = Math.max(this._dirty, 1); if (cdt > 0) this._shDirty = this._dqDirty = true; return; }
