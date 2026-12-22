@@ -3,7 +3,7 @@ import {APP_VERSION} from './version.js';
 import {CONFIG} from './config.js';
 import * as Assets from './assets.js';
 import {MAP_LIST, DEFAULT_MAP, isMap, mapOpen, mapAssets, extAsset, goToMap, prefetchMap, mapReplacedBy} from './maps.js';
-import {FILES} from './manifest.js';
+import {FILES, vurl} from './manifest.js';
 import {SFX} from './sfx.js';
 import {MAP_CONFIGS} from './map-configs.js';
 import {APP_NAME} from './version.js';
@@ -77,6 +77,9 @@ async function boot() {
   const seasonParts = SEASON ? Object.keys(FILES).filter(k => k.startsWith('season-' + SEASON + '-') && Assets.hasAsset(k) && (!/-house$/.test(k) || rooftopSeason(houseLevel()))) : [];
   window.__season = SEASON;
   const ids = [...mapAssets(mapId), 'char-' + slot, ...(seasonAsset ? [seasonAsset] : []), ...seasonParts, ...(Assets.hasAsset('flora-hana') && !/[?&]nohana\b/.test(location.search) ? ['flora-hana', ...(Assets.hasAsset('ground-hana') ? ['ground-hana'] : [])] : [])];
+  // đồ Giáng sinh ngoài vườn (nhà L2): tải song song với map; lỗi / thiếu file → bỏ qua, vườn vẫn chạy như cũ
+  const XG = SEASON === 'christmas' && rooftopSeason(houseLevel()) && FILES && !/[?&]noxg\b/.test(location.search) ? import('./season/xgarden.js') : null;
+  if (XG) fetch(vurl('assets/xmas-garden/kit.glb')).then(r => r.arrayBuffer()).catch(() => {});   // làm ấm cache trong lúc tải map
   const files = await Assets.loadGroup(ids, p => LB(10 + p * 60));
   const eng = await enginePromise;
   // cây cỏ HANA: dựng hình học lá + vật liệu một lần (src/hana.js) — lỗi thì giữ cây cỏ cũ
@@ -85,8 +88,10 @@ async function boot() {
   LB(75, 'Dựng cảnh...');
   await (await import('./bg-tick.js')).nextFrame();   // tab ẩn: không đứng chờ khung hình (trình duyệt dừng rAF)
   const EXT = extAsset(), mapKey = mapId === 'exterior' ? EXT : 'map-' + mapId;
-  eng.init({env: files[mapKey], ext: mapId !== 'exterior' ? files[EXT] || null : null, houseL2: EXT !== 'map-exterior', houseLv: EXT === 'map-exterior-l4' ? 4 : EXT === 'map-exterior-l3' ? 3 : EXT === 'map-exterior-l2' ? 2 : 1, localGlb: files['char-' + slot], localSlot: slot, mapId, hana: hanaKit, season: SEASON ? {id: SEASON, glb: seasonAsset ? files[seasonAsset] : null, glbs: [seasonAsset, ...seasonParts].filter(Boolean).map(k => files[k]).filter(Boolean), rooftop: rooftopSeason(houseLevel())} : null});
+  eng.init({xgIndoor: !!XG && !/^(exterior|xmas)/.test(mapId), env: files[mapKey], ext: mapId !== 'exterior' ? files[EXT] || null : null, houseL2: EXT !== 'map-exterior', houseLv: EXT === 'map-exterior-l4' ? 4 : EXT === 'map-exterior-l3' ? 3 : EXT === 'map-exterior-l2' ? 2 : 1, localGlb: files['char-' + slot], localSlot: slot, mapId, hana: hanaKit, season: SEASON ? {id: SEASON, garden: XG ? await XG.catch(() => null) : null, glb: seasonAsset ? files[seasonAsset] : null, glbs: [seasonAsset, ...seasonParts].filter(Boolean).map(k => files[k]).filter(Boolean), rooftop: rooftopSeason(houseLevel())} : null});
   const api = eng.api;
+  if (XG && api.xPots) { let M = null, g = null; try { M = await XG; g = await M.loadXGarden(window.VY.renderer, 'indoor'); } catch (e) { console.warn('[xgarden] trong phòng', e); } api.mountXIndoor(M, g); }
+  if (XG) { try { const M = await XG; const g = await M.loadXGarden(window.VY.renderer); api.mountXGarden(M, g); } catch (e) { console.warn('[xgarden]', e); } }
   LB(88, 'Biên dịch shader...');
   let warmed = false; try { warmed = localStorage.getItem('vyWarm') === mapId; } catch (e) {}   // lần sau: trình duyệt đã cache shader → chờ ngắn hơn
   try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 4000 : 12000))]); } catch (e) { console.warn('warm', e); }

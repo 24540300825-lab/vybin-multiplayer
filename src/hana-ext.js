@@ -198,7 +198,8 @@ export function rockClumps(kits, set, mats, skip) {
 
 // ---------------- chậu cây trong nhà → chậu sứ HANA (pot5) ----------------
 // nút Plant_<tên> (chậu + đất + lá gộp 1 lưới) hoặc Plant_<tên>_Pot/_Soil/_Leaf.N (phòng khách) → ẩn, đặt pot5 cùng chỗ, cùng cỡ
-export function replaceIndoorPots(root, kits, id = 'pot5') {
+// swap: mảng → mùa Giáng sinh, vài chậu nhường chỗ cho đồ Noel (src/season/xgarden.js mountIndoor); place() trả lại chậu HANA nếu không tải được
+export function replaceIndoorPots(root, kits, id = 'pot5', swap = null) {
   const kit = kits && kits[id]; if (!kit) return 0;
   const parts = kitParts(kit, 0), groups = new Map();
   root.updateMatrixWorld(true);
@@ -209,7 +210,7 @@ export function replaceIndoorPots(root, kits, id = 'pot5') {
     (groups.get(n) || groups.set(n, []).get(n)).push(o);
   });
   const sz = kit.lods[0].size, kh = sz.y, kw = Math.max(sz.x, sz.z);
-  let k = 0;
+  let k = 0, iT = 0, iF = 0;
   for (const [name, list] of groups) {
     const b = new THREE.Box3(); list.forEach(o => b.expandByObject(o));
     if (b.isEmpty()) continue;
@@ -218,11 +219,24 @@ export function replaceIndoorPots(root, kits, id = 'pot5') {
     const h = onlyPot ? s3.y / 0.42 : s3.y, w = Math.max(s3.x, s3.z);
     const s = Math.min(h / kh, (w * (onlyPot ? 1.9 : 1.15)) / kw);
     list.forEach(o => { o.visible = false; });
+    const place = () => {
     const g = new THREE.Group(); g.name = 'HANA_POT_' + name;
     g.position.set(c.x, b.min.y, c.z); g.scale.setScalar(s); g.rotation.y = hash(c.x, c.z, 1) * 6.283;
     for (const p of parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     // node cha của chậu cũ (có thể là nhóm grafted P_Plant_*) → gắn vào gốc map để giữ toạ độ thế giới
-    root.attach(g); k++;
+    root.attach(g); };
+    // xen kẽ: 1 chậu Noel – 1 chậu HANA, không thay hết cây trong phòng
+    const H = kh * s, floor = H > 0.62, on = swap && !/Bath/.test(name) && (floor ? iF++ : iT++) % 2 === 0;
+    if (on && onlyPot) {   // phòng khách: cành lá cũ là mesh rời cắm trong chậu → cất cùng chậu
+      const q = new THREE.Box3(), qc = new THREE.Vector3(), qs = new THREE.Vector3();
+      root.traverse(o => { if (!o.isMesh || !shown(o) || !/flower|plant|bush|fern|foliage|leaf/i.test(o.name + ' ' + (o.material && o.material.name))) return; q.setFromObject(o); q.getCenter(qc); q.getSize(qs);
+        if (Math.hypot(qc.x - c.x, qc.z - c.z) < 0.4 && q.min.y > b.min.y && q.min.y < b.max.y + 0.25 && qs.length() < 2.4) o.visible = false; });
+    }
+    let tight = false;                    // mặt bàn còn đồ khác sát bên (cốc, sách, chân đèn) → chỉ đặt món có đế nhỏ như chậu cũ
+    if (on && !floor) { const q = new THREE.Box3(), qs = new THREE.Vector3(); root.traverse(o => { if (tight || !o.isMesh || !shown(o) || list.includes(o)) return; q.setFromObject(o); q.getSize(qs); if (qs.x > 0.6 || qs.z > 0.6 || Math.abs(q.min.y - b.min.y) > 0.06) return;
+      if (Math.hypot(Math.max(q.min.x - c.x, 0, c.x - q.max.x), Math.max(q.min.z - c.z, 0, c.z - q.max.z)) < 0.17) tight = true; }); }
+    if (on) swap.push({tight, x: c.x, y: b.min.y, z: c.z, h: H, w: kw * s, floor, n: floor ? iF >> 1 : iT >> 1, place}); else place();
+    k++;
   }
   return k;
 }

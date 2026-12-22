@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from optimize_anim import load, save
 
 CAP = {'base': 512, 'normal': 512, 'mr': 256, 'ao': 1024, 'emi': 256}
+_c = os.environ.get('CAPS')   # vd CAPS=256,256,128,512,128 (base,normal,mr,ao,emi) cho bản vỏ ngoài nhìn từ xa
+if _c: CAP = dict(zip(('base', 'normal', 'mr', 'ao', 'emi'), map(int, _c.split(','))))
 Q = {'base': 84, 'normal': 90, 'mr': 80, 'ao': 86, 'emi': 84}
 
 
@@ -34,7 +36,7 @@ def main(src, dst):
         mark(m.get('normalTexture', {}).get('index'), 'normal')
         if 'occlusionTexture' in m:
             ti = m['occlusionTexture']['index']; nm = j['images'][j['textures'][ti]['source']].get('name', '')
-            mark(ti, 'ao' if nm.endswith('_AO') else 'mr')        # occlusion của vật liệu gốc = kênh R của ảnh ORM → coi như mr
+            mark(ti, 'ao' if nm.endswith('_AO') or m['occlusionTexture'].get('texCoord', 0) > 0 else 'mr')        # occlusion của vật liệu gốc = kênh R của ảnh ORM → coi như mr
         mark(m.get('emissiveTexture', {}).get('index'), 'emi')
     # --- bỏ thuộc tính thừa
     for me in j['meshes']:

@@ -95,6 +95,11 @@ wpos.xyz += windOffset( lp0, rootW, instScale );
   wpos.xz += push * hh * hh * 0.6;                                   // ngọn nghiêng toả ra khỏi chân người, mềm dần theo khoảng cách
   wpos.y = rootW.y + ( wpos.y - rootW.y ) * ( 1.0 - 0.5 * max( k0, k1 ) * ( 0.4 + 0.6 * hh ) ); }
 #endif
+#ifdef SQUASH
+{ // khoảng tuyết đã dọn quanh đồ Giáng sinh (src/season/xgarden.js): cỏ / hoa thấp ép sát đất, viền mềm
+  float xm = texture2D( uXgM, ( wpos.xz - uXgB.xy ) * uXgB.zw ).r * step( 0.0001, uXgB.z );
+  wpos.y = rootW.y + ( wpos.y - rootW.y ) * ( 1.0 - 0.94 * smoothstep( 0.02, 0.5, xm ) ) - 0.05 * xm - 0.4 * smoothstep( 0.3, 0.6, xm ); }   // giữa khoảng dọn: chìm hẳn (cỏ LOD xa là tam giác to, không được lòi mảng)
+#endif
 #ifdef HANA_CARD
 { // tấm cỏ xa, chỉ khi nhìn từ phòng (uHTop): ngả ra sau theo hướng nhìn của camera → từ trên cao vẫn thấy mặt tấm, không thành vệt mỏng
   float hh = max( wpos.y - rootW.y, 0.0 ); vec2 aw = rootW.xz - cameraPosition.xz; float la = length( aw );
@@ -110,7 +115,7 @@ gl_Position = projectionMatrix * mvPosition;
 // vs: vertex shader gốc của three (đã chứa các #include). Trả về shader mới. noise: NOISE_GLSL của game (vn3) để tính bóng mây theo đỉnh.
 // hana: lá HANA — giữ pháp tuyến của từng lá (mass normal của tán đi riêng qua _voln, src/hana.js), không dùng normal lai
 export function vertFol2(vs, withCloud, noise, squash, stem, hana) {
-  return (hana === 2 ? '#define HANA_LEAFW\nattribute vec3 _lc;\n' : '') + (squash ? '#define SQUASH\n' : '') + (stem ? '#define STEMR\nattribute vec3 _root;\n' : '') + 'uniform vec3 uPl[2];uniform vec3 uCenter;uniform float uHInv,uHybrid;varying float vLeafH,vHash,vCS;varying vec2 vRoot;uniform float uCloudSh;\n' + (withCloud ? noise + '\n' : '') + WIND_FN + '\n' + vs
+  return (hana === 2 ? '#define HANA_LEAFW\nattribute vec3 _lc;\n' : '') + (squash ? '#define SQUASH\n' : '') + (stem ? '#define STEMR\nattribute vec3 _root;\n' : '') + 'uniform sampler2D uXgM;uniform vec4 uXgB;uniform vec3 uPl[2];uniform vec3 uCenter;uniform float uHInv,uHybrid;varying float vLeafH,vHash,vCS;varying vec2 vRoot;uniform float uCloudSh;\n' + (withCloud ? noise + '\n' : '') + WIND_FN + '\n' + vs
     .replace('#include <beginnormal_vertex>', `
       vec3 objectNormal = vec3( normal );
       ${hana ? '' : '{ vec3 nRad = normalize( position - uCenter + vec3( 0.0, 1e-3, 0.0 ) ); objectNormal = normalize( mix( vec3( 0.0, 1.0, 0.0 ), nRad, uHybrid ) ); }'}
