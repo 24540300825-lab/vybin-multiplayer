@@ -175,6 +175,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     await x.jump('S16'); if (step !== 'ok') return; setTimeout(() => x.down('Space'), 1650); setTimeout(() => x.up('Space'), 3050);
   }
   // nhảy tới đúng cảnh S00…S53 trên chuyến xe thật (đang đi một mình hay đôi đều được)
+  const ambI = {bin: 0, vy: 0, duo: 0}; function amb(k) { const A = window.__vlAmbient; if (!A) return; const L = A.bank.entries.filter(e => k === 'duo' ? e.kind === 'duo' : e.kind === 'solo' && e.turns[0].speaker === k), e = L[ambI[k]++ % L.length], b = A.C.blocked(); if (b) return toast('Đang bận: ' + b); A.say(e.id); }   // nghe lần lượt từng mục
   async function shot(id) { const x = XR(); if (!x) { toast('Chuyến xe tuần lộc chỉ có ở Sân thượng Giáng sinh (nhà L2)'); return; } await x.jump(id); }
   const quitRide = () => dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape', key: 'Escape', bubbles: true}));
 
@@ -262,6 +263,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     ];
     if (S.tab === 'play') return [
       ['Chuyến xe Noel Expanse', [B('Lên xe (một mình)', () => ride('start')), B('QTE thành công', () => ride('ok')), B('QTE trượt', () => ride('fail')), B('Tới màn kết', () => ride('finale')), B('Xuống xe', quitRide, 'warn')]],
+      ['Thoại nhân vật (giọng Anh)', window.__vlAmbient ? [B('Bin nói một câu', () => amb('bin')), B('Vy nói một câu', () => amb('vy')), B('Hai người đối đáp', () => amb('duo')), B('Dừng', () => window.__vlAmbient.D.cancel('review'), 'warn')] : [B('(chưa nạp)', () => {})]],
       ['Noel Expanse · cảnh S00–S53 (nhảy tới)', XR() ? [...XR().cues.list.map(c => B(c.id + ' · ' + c.name, () => shot(c.id)))] : [B('(mở ở Sân thượng Giáng sinh)', () => {})]],
       ['Cảnh / cutscene', [B('Bật chế độ điện ảnh (ẩn HUD)', () => document.documentElement.classList.toggle('lm-cine'), document.documentElement.classList.contains('lm-cine') ? 'on' : ''), B('Pháo hoa ngay', () => window.__fireworks && window.__fireworks.start(20))]],
       ['Minigame (mình mời)', [B('Khoai nóng', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /Khoai/.test(x.title)); b ? b.click() : toast('Khoai nóng chơi ngoài vườn'); }), B('Tắt đèn đi trốn', () => { const b = [...document.querySelectorAll('#hTop button')].find(x => /trốn|đèn/i.test(x.title)); b ? b.click() : toast('Tắt đèn đi trốn chơi trong nhà'); })]],

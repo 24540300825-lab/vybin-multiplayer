@@ -106,8 +106,9 @@ export default {
       ensureStudio().then(s => s.warm(cfg.mode)).catch(() => {});   // chuẩn bị nền trong lúc chọn
       await wait(450); showPanel();
     }
+    let savedAny = false;   // đã lưu ảnh thật trong lần mở này (thoại nhân vật dùng sau khi rời booth)
     function closeBooth() {
-      if (!open) return; window.__vyBgm && window.__vyBgm('walk');
+      if (!open) return; if (savedAny) { const pair = !!live(); savedAny = false; setTimeout(() => dispatchEvent(new CustomEvent('vl:moment', {detail: {type: pair ? 'photo_saved_pair' : 'photo_saved'}})), 900); } window.__vyBgm && window.__vyBgm('walk');
       const cv = gameCanvas(); if (cv) { cv.style.transform = ''; cv.style.filter = ''; setTimeout(() => { cv.style.transition = ''; }, 1200); }
       if (studio && inStudio) { studio.stop(); inStudio = false; }
       window.__vyHold = false; hideGame(false);
@@ -554,7 +555,7 @@ export default {
       P.querySelector('.rs').onclick = () => { tr[cur] = place0(); render(); sendPk(); };
       P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); sendPk(); });
       const stamp = () => 'vibelab-photobooth-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-      const save = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+      const save = (blob, name) => { if (blob) savedAny = true; const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
       P.querySelector('.png').onclick = () => clean(() => out.toBlob(b => { save(b, stamp() + '.png'); toast('Đã lưu PNG', true); }, 'image/png'));
       P.querySelector('.pdf').onclick = () => clean(() => out.toBlob(async b => { const j = new Uint8Array(await b.arrayBuffer()); save(jpegToPdf(j, W, H), stamp() + '.pdf'); toast('Đã lưu PDF', true); }, 'image/jpeg', 0.93));
       P.querySelector('.again').onclick = () => { if (live()) rsend('again', {}); showShoot(); };

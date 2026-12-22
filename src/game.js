@@ -849,6 +849,10 @@ ${HANA_COLOR}
     const talk=!!(DEF.remote?(api.peerTalk&&api.peerTalk()):(api.meTalk&&api.meTalk()));
     if(talk&&MZ.talk){if(!MZ.talking){MZ.talking=true;mouth.playLoop(MZ.talk,{repeat:true,speed:1})}mouth.update(dt);return}
     if(MZ.talking){MZ.talking=false;mouth.stop(false)}
+    // thoại tự động: miệng mở / khép theo năng lượng thật của câu đang phát (không có tiếng → miệng yên)
+    const al=api.ambTalk?api.ambTalk(DEF.id):null;
+    if(al!=null&&MZ.talk){MZ.amb=(MZ.amb||0)-dt;const op=al>(MZ.ambOn?.1:.17);if(op!==!!MZ.ambOn&&MZ.amb<=0){MZ.ambOn=op;MZ.amb=.07;if(op)mouth.playLoop(MZ.talk,{repeat:true,speed:1});else{mouth.stop(false);mouth.setExpression(MZ.rest)}}if(MZ.ambOn)mouth.update(dt);MZ.ambWas=true;return}
+    if(MZ.ambWas){MZ.ambWas=MZ.ambOn=false;mouth.stop(false);mouth.setExpression(MZ.rest)}
     // phản ứng theo sự kiện (đổi tư thế)
     const bk=busy&&busy.kind;
     if(bk!==MZ.prevBusy){if(bk==='climbChair'||bk==='climbWatch')mouthSay([[2,0.9]]);else if(bk==='offBed')mouthSay([[12,1.1],[0,0.6]]);MZ.prevBusy=bk}
@@ -1333,7 +1337,7 @@ ${HANA_COLOR}
     updateEyes(dt);blinkTick();sfxTick();mouthTick(dt);
     if(hana){const bk=busy&&busy.kind,talk=!!(DEF.remote?(api.peerTalk&&api.peerTalk()):(api.meTalk&&api.meTalk()));
       // ngữ cảnh biểu cảm ngẫu nhiên: ngủ / đang leo lên xuống / đang nói → không đổi; ngồi làm việc / xem; chạy / nhảy; còn lại tự do
-      const ctx=P.mode==='ride'?'ride':talk||P.mode==='bed'||bk==='climbBed'||bk==='offBed'||bk==='climbChair'||bk==='climbWatch'||bk==='offWatch'?'off':(P.mode==='type'||P.mode==='sit'||P.mode==='watch')?'work':(cur===acts[K.RUN]||cur===acts[K.JUMP]||cur===acts[K.DJUMP])?'run':'free';
+      const ctx=P.mode==='ride'||(api.ambFace&&api.ambFace(DEF.id))?'ride':talk||P.mode==='bed'||bk==='climbBed'||bk==='offBed'||bk==='climbChair'||bk==='climbWatch'||bk==='offWatch'?'off':(P.mode==='type'||P.mode==='sit'||P.mode==='watch')?'work':(cur===acts[K.RUN]||cur===acts[K.JUMP]||cur===acts[K.DJUMP])?'run':'free';
       hana.update(dt,ctx)}
   }
   play('REST',{fade:0});

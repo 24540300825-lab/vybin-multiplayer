@@ -250,6 +250,15 @@ html[data-fx=high] .tbm.open .tbMenu{animation:lmIn var(--t-panel) var(--ease) b
 #vlDlg p.on{opacity:1;transform:none}
 #vlDlg p b{font:600 calc(1.0833rem * var(--sub,1))/calc(1.6667rem * var(--sub,1)) var(--font-body)}
 #vlDlg p b.vy{color:var(--mint)}#vlDlg p b.bin{color:var(--champ)}
+/* thoại tự động của nhân vật (src/ui/ambient-subtitle.js): cùng chỗ, cùng chữ; một dòng nói mỗi lúc, không khung */
+#vlAmb{position:fixed;z-index:9;left:50%;bottom:5rem;width:min(33.33vw,50rem);min-width:min(35rem,calc(100vw - 2.6667rem));transform:translateX(-50%);pointer-events:none;text-align:center;display:grid}
+#vlAmb p{grid-area:1/1;align-self:end;margin:0;font:500 calc(1.25rem * var(--sub,1))/calc(1.8333rem * var(--sub,1)) var(--font-body);color:#F4F7F3;text-shadow:0 1px 0.25rem rgba(0,0,0,.6),0 0 1rem rgba(0,0,0,.4);text-wrap:balance;opacity:0;transform:translateY(0.25rem);transition:opacity 120ms var(--e-std),transform 160ms var(--e-std)}
+#vlAmb p{position:relative}
+#vlAmb p::before{content:"";position:absolute;z-index:-1;inset:-14px -44px;background:radial-gradient(closest-side,rgba(6,18,20,.62),rgba(6,18,20,.42) 55%,transparent)}
+#vlAmb p.on{opacity:1;transform:none;transition-duration:160ms}
+#vlAmb b{font:600 calc(1.0833rem * var(--sub,1))/1 var(--font-body)}#vlAmb b.bin{color:#E7C889}#vlAmb b.vy{color:#B9E7D8}
+html.lm-qte #vlAmb,html.lm-cine #vlAmb{display:none}
+@media (prefers-reduced-motion:reduce){#vlAmb p{transform:none;transition:opacity 120ms linear}}
 #vlDlg.scrim p{background:rgba(10,30,33,.5);padding:0 0.5rem;border-radius:var(--radius);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
 /* ===================== 6. HỘP THOẠI (modal 420–600, dim .38 + surface .92) ===================== */

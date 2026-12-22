@@ -287,14 +287,15 @@ export default {
       for (const k of ['A', 'B']) { const x = cast[k]; if (!x) continue; x.act.restore(); const c = x.c, f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); const o = OUTP[k], q = OUTP[k === 'A' ? 'B' : 'A']; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(o[0], 0, o[1]); c.P.yaw = !aborted && cast.A && cast.B ? Math.atan2(q[0] - o[0], q[1] - o[1]) : PARK_YAW; c.char.quaternion.identity(); try { c.play('REST', {fade: .2}); } catch (e) {} }
       if (live) { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); stage.end(); } cast.A = cast.B = null; G.reset(); setGate(0); rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(_v.set(0, 1, 0), PARK_YAW); rig.updateMatrixWorld(true); gust = 0;
       if (live) { const p0 = V.local.P.pos; controls.target.set(p0.x, p0.y + .7, p0.z); camera.position.copy(controls.target).add(cam0.off); controls.enabled = cam0.ce !== false; camera.lookAt(controls.target); controls.update(); }
-      R = null; U.exit(false); U.clear(); hold('cine', 'ride', false); await fadeRun(0, .35);
+      const fin = r.S && r.S.out && r.S.out.finale, two = !!r.duo; R = null; U.exit(false); U.clear(); hold('cine', 'ride', false); await fadeRun(0, .35);
+      if (live && !aborted) dispatchEvent(new CustomEvent('vl:moment', {detail: two ? {type: 'ride_landed_pair', count: fin ? (fin.A ? 1 : 0) + (fin.B ? 1 : 0) : null} : {type: 'ride_landed'}}));   // đáp thật, không phải huỷ → thoại nhân vật (count = số người đúng nhịp ở cây Royal)
     }
     function quit() { if (!R || R.ending) return; if (R.duo) ctx.send('quit', {sid: R.sid}); end(true); }
     function peerLeft(why) { if (!R || !R.duo) return; R.duo = false; R.S.peerLost(R.seg === 'city' && !R.wait ? tNow() : -1); const o = R.role === 'A' ? 'B' : 'A', x = cast[o]; if (x) { x.act.restore(); const c = x.c; if (stage.inCity) scene.add(c.char); c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(OUTP[o][0], 0, OUTP[o][1]); c.char.quaternion.identity(); const f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); try { c.play('REST', {fade: .2}); } catch (e) {} } cast[o] = null; if (R.wait) R.wait.peer = true; U.note(NAME[them] + why, 3200); }
     rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(V3(0, 1, 0), PARK_YAW); api.ridePre = pre; api.rideStep = step;
 
     // ================================================================ GHIM + MỜI (đo lệch đồng hồ trong lúc mời → 'go' mang giờ chung)
-    let pend = null, promised = null, invSid = null; const solo = () => start('A', false, 'solo-' + Math.random().toString(36).slice(2, 8), clk.now() + 260);
+    let pend = null, promised = null, invSid = null; const solo = () => start(window.__noelRole || 'A', false, 'solo-' + Math.random().toString(36).slice(2, 8), clk.now() + 260);
     async function fromPin() {
       if (R || pend) return; prep().catch(() => {}); if (!peerHere()) { solo(); return; } const p = pend = {sid: Math.random().toString(36).slice(2, 9), t0: clk.now()};
       U.waiting('Đang mời ' + NAME[them], () => { ctx.send('cancel', {sid: p.sid}); p.res('cancel'); }); ctx.send('inv', {sid: p.sid, t0: p.t0, v: 2}); const v = await new Promise(r => { p.res = r; p.tm = setTimeout(() => r('timeout'), 20000); }); clearTimeout(p.tm); pend = null; U.waiting(null); if (v === 'cancel' || R) return;

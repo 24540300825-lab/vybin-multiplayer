@@ -34,6 +34,7 @@ window.__vyBgm = sc => { try {
   import('./bgm.js').then(m => { _bgm ||= m.createBgm({}); _bgm.scene(window.__bgmWant || w); });
 } catch (e) {} };
 window.__vyBgm('walk');
+window.__vyDuck = k => { const b = (SH && SH.bgm) || _bgm; if (!b || !b.duck) return; if (k >= 1) b.unduck(); else b.duck(k); };   // thoại nhân vật: nhạc lùi nhẹ (không gọi khi đang có cuộc gọi)
 setTimeout(() => { const B = () => (SH && SH.bgm) || _bgm, on = $('sBgmOn'), v = $('sBgm'); const b = B();
   if (on) { if (b) on.checked = b.cfg.on; on.addEventListener('change', () => { const x = B(); x && x.setOn(on.checked); }); }
   if (v) { if (b) v.value = b.cfg.vol; v.addEventListener('input', () => { const x = B(); x && x.setVol(v.value); }); } }, 0);

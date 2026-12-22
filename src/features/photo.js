@@ -74,10 +74,11 @@ export default {
       root.querySelector('.go').onclick = shoot;
       addEventListener('resize', layout);
     }
+    let saved = false;   // đã lưu ảnh thật trong lần mở này → thoại nhân vật chỉ nói sau khi thoát chế độ chụp
     function setOpen(v) {
       if (v === open) return; open = v;
       if (v) { if (!root) build(); root.style.display = ''; hideUI(true); layout(); }
-      else { if (root) root.style.display = 'none'; hideUI(false); }
+      else { if (root) root.style.display = 'none'; hideUI(false); if (saved) { saved = false; dispatchEvent(new CustomEvent('vl:moment', {detail: {type: 'photo_saved'}})); } }
     }
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     async function shoot() {
@@ -112,7 +113,7 @@ export default {
         try { await navigator.share({files: [file], title: 'Vy & Bin'}); shared = true; } catch (e) {}
       }
       if (!shared && blob) { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-      ctx.toast(blob ? 'Đã lưu ảnh' : 'Không chụp được ảnh');
+      if (blob) saved = true; ctx.toast(blob ? 'Đã lưu ảnh' : 'Không chụp được ảnh');
       busy = false;
     }
     ctx.ui.addButton({icon: '📸', label: 'Chụp ảnh', title: 'Chế độ chụp ảnh (ẩn giao diện, khung 9:16 / 1:1, viền mùa lễ)', onClick: () => setOpen(!open)});

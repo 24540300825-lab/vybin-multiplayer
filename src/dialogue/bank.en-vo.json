@@ -1,0 +1,4454 @@
+{
+  "version": 2,
+  "locale": "en-US",
+  "notes": "English voice only; spokenText/text is canonical performance script. subtitle.en-US mirrors spoken text; subtitle.vi-VN is a localized subtitle option, never synthesize the Vietnamese text. Performance notes are direction only; not spoken. Missing normalized predicates fail closed. No voice clips recorded yet.",
+  "entries": [
+    {
+      "id": "bin.idle.01",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Wait... what was I gonna do?",
+          "performance": "quiet moment of realization; brief pause after Wait; question falls gently",
+          "lineId": "bin.idle.01.01",
+          "audioKey": "bin_idle_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait... what was I gonna do?",
+          "subtitle": {
+            "en-US": "Wait... what was I gonna do?",
+            "vi-VN": "Ủa, nãy mình định làm gì ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.02",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Eh, I can hang here a minute.",
+          "performance": "thoải mái, hạ giọng ở cuối",
+          "lineId": "bin.idle.02.01",
+          "audioKey": "bin_idle_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Eh, I can hang here a minute.",
+          "subtitle": {
+            "en-US": "Eh, I can hang here a minute.",
+            "vi-VN": "Thôi, đứng đây xíu cũng được."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.03",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Why am I suddenly so lazy?",
+          "performance": "thở nhẹ, tự trêu",
+          "lineId": "bin.idle.03.01",
+          "audioKey": "bin_idle_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Why am I suddenly so lazy?",
+          "subtitle": {
+            "en-US": "Why am I suddenly so lazy?",
+            "vi-VN": "Sao tự nhiên thấy lười ngang vậy trời."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.04",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Mm... nice and quiet.",
+          "performance": "nhìn xa, nói rất nhỏ",
+          "lineId": "bin.idle.04.01",
+          "audioKey": "bin_idle_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Mm... nice and quiet.",
+          "subtitle": {
+            "en-US": "Mm... nice and quiet.",
+            "vi-VN": "Ừm… cũng yên ha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.05",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Where to now?",
+          "performance": "lẩm bẩm, không hỏi người nghe",
+          "lineId": "bin.idle.05.01",
+          "audioKey": "bin_idle_05_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Where to now?",
+          "subtitle": {
+            "en-US": "Where to now?",
+            "vi-VN": "Đi đâu nữa đây ta."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.06",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "At this rate, I'm never moving.",
+          "performance": "dry self-directed joke, understated; a little smile on never",
+          "lineId": "bin.idle.06.01",
+          "audioKey": "bin_idle_06_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "At this rate, I'm never moving.",
+          "subtitle": {
+            "en-US": "At this rate, I'm never moving.",
+            "vi-VN": "Đứng riết chắc khỏi đi luôn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.07",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Hold on... what was it?",
+          "performance": "đang suy nghĩ, nhấn từ từ",
+          "lineId": "bin.idle.07.01",
+          "audioKey": "bin_idle_07_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hold on... what was it?",
+          "subtitle": {
+            "en-US": "Hold on... what was it?",
+            "vi-VN": "Từ từ, để nhớ coi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.08",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Okay. Break over?",
+          "performance": "nói với bản thân, không thúc người chơi",
+          "lineId": "bin.idle.08.01",
+          "audioKey": "bin_idle_08_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Okay. Break over?",
+          "subtitle": {
+            "en-US": "Okay. Break over?",
+            "vi-VN": "Rồi, nghỉ đủ chưa ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.09",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "I should find something to mess with.",
+          "performance": "hơi hồ hởi rồi lắng xuống",
+          "lineId": "bin.idle.09.01",
+          "audioKey": "bin_idle_09_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I should find something to mess with.",
+          "subtitle": {
+            "en-US": "I should find something to mess with.",
+            "vi-VN": "Chắc kiếm gì nghịch quá."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.10",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Oh, wait... nah.",
+          "performance": "a half-formed thought, restart, dismiss it quietly",
+          "lineId": "bin.idle.10.01",
+          "audioKey": "bin_idle_10_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh, wait... nah.",
+          "subtitle": {
+            "en-US": "Oh, wait... nah.",
+            "vi-VN": "Ê… à thôi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.11",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Am I just gonna stand here all day?",
+          "performance": "tự cười, nhẹ",
+          "lineId": "bin.idle.11.01",
+          "audioKey": "bin_idle_11_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Am I just gonna stand here all day?",
+          "subtitle": {
+            "en-US": "Am I just gonna stand here all day?",
+            "vi-VN": "Mình cứ đứng ngó vậy thôi hả."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.idle.12",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Man, no rush today.",
+          "performance": "êm, không quá vui",
+          "lineId": "bin.idle.12.01",
+          "audioKey": "bin_idle_12_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Man, no rush today.",
+          "subtitle": {
+            "en-US": "Man, no rush today.",
+            "vi-VN": "Hôm nay thong thả dữ."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.01",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Hmm... where should I go?",
+          "performance": "thinking out loud; short hesitation on Hmm, then curious lift",
+          "lineId": "vy.idle.01.01",
+          "audioKey": "vy_idle_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hmm... where should I go?",
+          "subtitle": {
+            "en-US": "Hmm... where should I go?",
+            "vi-VN": "Ừm… đi đâu giờ ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.02",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I'll stay here a little longer.",
+          "performance": "nói với mình, dịu",
+          "lineId": "vy.idle.02.01",
+          "audioKey": "vy_idle_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I'll stay here a little longer.",
+          "subtitle": {
+            "en-US": "I'll stay here a little longer.",
+            "vi-VN": "Đứng đây thêm chút nữa đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.03",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I suddenly have no idea what to do.",
+          "performance": "hơi buồn cười, không buồn bã",
+          "lineId": "vy.idle.03.01",
+          "audioKey": "vy_idle_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I suddenly have no idea what to do.",
+          "subtitle": {
+            "en-US": "I suddenly have no idea what to do.",
+            "vi-VN": "Tự nhiên hết biết làm gì luôn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.04",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Wait, what was I about to do?",
+          "performance": "ngẫm, nhấn Ủa",
+          "lineId": "vy.idle.04.01",
+          "audioKey": "vy_idle_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, what was I about to do?",
+          "subtitle": {
+            "en-US": "Wait, what was I about to do?",
+            "vi-VN": "Ủa, nãy mình tính làm gì ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.05",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I kinda like how quiet it is.",
+          "performance": "thư thái, gần như thủ thỉ",
+          "lineId": "vy.idle.05.01",
+          "audioKey": "vy_idle_05_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I kinda like how quiet it is.",
+          "subtitle": {
+            "en-US": "I kinda like how quiet it is.",
+            "vi-VN": "Im im vậy cũng thích."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.06",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Eh, it'll come to me.",
+          "performance": "hạ giọng, thở nhẹ",
+          "lineId": "vy.idle.06.01",
+          "audioKey": "vy_idle_06_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Eh, it'll come to me.",
+          "subtitle": {
+            "en-US": "Eh, it'll come to me.",
+            "vi-VN": "Thôi kệ, từ từ."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.07",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I'll just look around for a sec.",
+          "performance": "mỉm cười nhẹ, nói với mình",
+          "lineId": "vy.idle.07.01",
+          "audioKey": "vy_idle_07_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I'll just look around for a sec.",
+          "subtitle": {
+            "en-US": "I'll just look around for a sec.",
+            "vi-VN": "Mình ngó một xíu thôi nha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.08",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Maybe one more lap?",
+          "performance": "nảy ý, giọng lên nhẹ",
+          "lineId": "vy.idle.08.01",
+          "audioKey": "vy_idle_08_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Maybe one more lap?",
+          "subtitle": {
+            "en-US": "Maybe one more lap?",
+            "vi-VN": "Hay là đi dạo thêm vòng nữa ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.09",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Let's see...",
+          "performance": "ngắt tự nhiên, không thêm lời",
+          "lineId": "vy.idle.09.01",
+          "audioKey": "vy_idle_09_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Let's see...",
+          "subtitle": {
+            "en-US": "Let's see...",
+            "vi-VN": "Để nghĩ coi…"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.10",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I think I'll take it easy today.",
+          "performance": "êm, không triết lý",
+          "lineId": "vy.idle.10.01",
+          "audioKey": "vy_idle_10_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I think I'll take it easy today.",
+          "subtitle": {
+            "en-US": "I think I'll take it easy today.",
+            "vi-VN": "Thôi, bữa nay cứ thong thả đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.11",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Ugh, I don't feel like moving.",
+          "performance": "kéo nhẹ ghê, không nhõng nhẽo",
+          "lineId": "vy.idle.11.01",
+          "audioKey": "vy_idle_11_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Ugh, I don't feel like moving.",
+          "subtitle": {
+            "en-US": "Ugh, I don't feel like moving.",
+            "vi-VN": "Lười đi ghê á."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.idle.12",
+      "kind": "solo",
+      "topic": "idle",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "idle"
+      },
+      "cooldownSec": 240,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "You know what? I'm good here.",
+          "performance": "bình thản",
+          "lineId": "vy.idle.12.01",
+          "audioKey": "vy_idle_12_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "You know what? I'm good here.",
+          "subtitle": {
+            "en-US": "You know what? I'm good here.",
+            "vi-VN": "Thôi, đứng đây cũng được."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.01",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "No need to rush.",
+          "performance": "nhịp bước, nói nhỏ",
+          "lineId": "bin.walk.01.01",
+          "audioKey": "bin_walk_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3160,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "No need to rush.",
+          "subtitle": {
+            "en-US": "No need to rush.",
+            "vi-VN": "Đi từ từ thôi, có gì đâu mà gấp."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.02",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "I think I can go this way.",
+          "performance": "vừa nghĩ vừa nói; không chỉ đường chắc chắn",
+          "lineId": "bin.walk.02.01",
+          "audioKey": "bin_walk_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I think I can go this way.",
+          "subtitle": {
+            "en-US": "I think I can go this way.",
+            "vi-VN": "Hình như đi bên này được."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.03",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Let's see where this goes.",
+          "performance": "tò mò nhẹ",
+          "lineId": "bin.walk.03.01",
+          "audioKey": "bin_walk_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Let's see where this goes.",
+          "subtitle": {
+            "en-US": "Let's see where this goes.",
+            "vi-VN": "Cứ đi thử coi sao."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.04",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Where haven't I looked yet?",
+          "performance": "lẩm bẩm, mắt tìm quanh",
+          "lineId": "bin.walk.04.01",
+          "audioKey": "bin_walk_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Where haven't I looked yet?",
+          "subtitle": {
+            "en-US": "Where haven't I looked yet?",
+            "vi-VN": "Chỗ nào chưa ngó ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.05",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Might as well stretch my legs.",
+          "performance": "gọn, dễ chịu",
+          "lineId": "bin.walk.05.01",
+          "audioKey": "bin_walk_05_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Might as well stretch my legs.",
+          "subtitle": {
+            "en-US": "Might as well stretch my legs.",
+            "vi-VN": "Đi một vòng cho đỡ đứng im."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.06",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Alright, keep going.",
+          "performance": "rất ngắn, trung tính",
+          "lineId": "bin.walk.06.01",
+          "audioKey": "bin_walk_06_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Alright, keep going.",
+          "subtitle": {
+            "en-US": "Alright, keep going.",
+            "vi-VN": "Ừ, đi tiếp."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.07",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk",
+        "walkElapsedMinSec": 25
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Wait, how long have I been walking?",
+          "performance": "chỉ nếu walk_elapsed >= 25s; dùng gate bên dưới",
+          "lineId": "bin.walk.07.01",
+          "audioKey": "bin_walk_07_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, how long have I been walking?",
+          "subtitle": {
+            "en-US": "Wait, how long have I been walking?",
+            "vi-VN": "Ủa, mình đi nãy giờ luôn rồi ta?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.walk.08",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "I can slow down a bit.",
+          "performance": "tự điều chỉnh, không dạy player",
+          "lineId": "bin.walk.08.01",
+          "audioKey": "bin_walk_08_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I can slow down a bit.",
+          "subtitle": {
+            "en-US": "I can slow down a bit.",
+            "vi-VN": "Chậm lại chút cũng được mà."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.01",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I like wandering around like this.",
+          "performance": "tươi nhỏ",
+          "lineId": "vy.walk.01.01",
+          "audioKey": "vy_walk_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I like wandering around like this.",
+          "subtitle": {
+            "en-US": "I like wandering around like this.",
+            "vi-VN": "Đi lòng vòng vậy cũng vui á."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.02",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Ooh, let's look over there.",
+          "performance": "tò mò, không chỉ waypoint cụ thể",
+          "lineId": "vy.walk.02.01",
+          "audioKey": "vy_walk_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Ooh, let's look over there.",
+          "subtitle": {
+            "en-US": "Ooh, let's look over there.",
+            "vi-VN": "Để đi ngó thử bên kia."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.03",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk",
+        "zoneRecentlyEntered": true
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Wait, there's more over here.",
+          "performance": "chỉ dùng khi thấy khu mới; gate bên dưới",
+          "lineId": "vy.walk.03.01",
+          "audioKey": "vy_walk_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, there's more over here.",
+          "subtitle": {
+            "en-US": "Wait, there's more over here.",
+            "vi-VN": "Ủa, còn bên này nữa nè."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.04",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I wanna see all the little spots.",
+          "performance": "giãn nhịp, mỉm cười",
+          "lineId": "vy.walk.04.01",
+          "audioKey": "vy_walk_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I wanna see all the little spots.",
+          "subtitle": {
+            "en-US": "I wanna see all the little spots.",
+            "vi-VN": "Từ từ ngó từng chỗ mới đã."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.05",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I've got time.",
+          "performance": "rất nhẹ, tự nói",
+          "lineId": "vy.walk.05.01",
+          "audioKey": "vy_walk_05_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I've got time.",
+          "subtitle": {
+            "en-US": "I've got time.",
+            "vi-VN": "Không vội đâu."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.06",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "A little further, then a break.",
+          "performance": "bình thường, không áp lệnh",
+          "lineId": "vy.walk.06.01",
+          "audioKey": "vy_walk_06_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "A little further, then a break.",
+          "subtitle": {
+            "en-US": "A little further, then a break.",
+            "vi-VN": "Mình đi thêm xíu rồi nghỉ."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.07",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "This is kinda fun.",
+          "performance": "thoáng cười",
+          "lineId": "vy.walk.07.01",
+          "audioKey": "vy_walk_07_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "This is kinda fun.",
+          "subtitle": {
+            "en-US": "This is kinda fun.",
+            "vi-VN": "Đi vậy cũng vui ha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.walk.08",
+      "kind": "solo",
+      "topic": "walk",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "walk"
+      },
+      "cooldownSec": 200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Hmm... let's try this way.",
+          "performance": "ngập ngừng rồi quyết",
+          "lineId": "vy.walk.08.01",
+          "audioKey": "vy_walk_08_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hmm... let's try this way.",
+          "subtitle": {
+            "en-US": "Hmm... let's try this way.",
+            "vi-VN": "Hừm… thử qua đây coi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.rooftop.01",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "It's nice and open up here.",
+          "performance": "soft breath, relaxed wonder, look outward; not a tourism ad",
+          "lineId": "bin.rooftop.01.01",
+          "audioKey": "bin_rooftop_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's nice and open up here.",
+          "subtitle": {
+            "en-US": "It's nice and open up here.",
+            "vi-VN": "Trên này thoáng thiệt."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.rooftop.02",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Yeah, this was worth coming up for.",
+          "performance": "hài lòng, không quảng cáo",
+          "lineId": "bin.rooftop.02.01",
+          "audioKey": "bin_rooftop_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, this was worth coming up for.",
+          "subtitle": {
+            "en-US": "Yeah, this was worth coming up for.",
+            "vi-VN": "Lên đây đứng một chút cũng đáng công."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.rooftop.03",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ],
+        "viewOverlook": true
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Everything looks tiny from up here.",
+          "performance": "chỉ khi view_overlook; ngạc nhiên nhẹ",
+          "lineId": "bin.rooftop.03.01",
+          "audioKey": "bin_rooftop_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Everything looks tiny from up here.",
+          "subtitle": {
+            "en-US": "Everything looks tiny from up here.",
+            "vi-VN": "Nhìn xuống thấy mọi thứ nhỏ xíu."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.rooftop.04",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Yeah... not a bad spot.",
+          "performance": "gọn, an tâm",
+          "lineId": "bin.rooftop.04.01",
+          "audioKey": "bin_rooftop_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah... not a bad spot.",
+          "subtitle": {
+            "en-US": "Yeah... not a bad spot.",
+            "vi-VN": "Ừ, chỗ này được nè."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.rooftop.01",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I could stay up here for a while.",
+          "performance": "dịu, thích thú",
+          "lineId": "vy.rooftop.01.01",
+          "audioKey": "vy_rooftop_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I could stay up here for a while.",
+          "subtitle": {
+            "en-US": "I could stay up here for a while.",
+            "vi-VN": "Ở trên này dễ chịu ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.rooftop.02",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ],
+        "viewOverlook": true
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I like looking down from up here.",
+          "performance": "chỉ khi view_overlook; ngắm",
+          "lineId": "vy.rooftop.02.01",
+          "audioKey": "vy_rooftop_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I like looking down from up here.",
+          "subtitle": {
+            "en-US": "I like looking down from up here.",
+            "vi-VN": "Mình thích đứng trên này ngó xuống."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.rooftop.03",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Hang on. Just wanna look.",
+          "performance": "nhỏ, không điều khiển camera",
+          "lineId": "vy.rooftop.03.01",
+          "audioKey": "vy_rooftop_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hang on. Just wanna look.",
+          "subtitle": {
+            "en-US": "Hang on. Just wanna look.",
+            "vi-VN": "Khoan, để ngắm chút."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.rooftop.04",
+      "kind": "solo",
+      "topic": "rooftop",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "zone": "rooftop",
+        "activityIn": [
+          "idle",
+          "walk"
+        ]
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "A little bench here would be nice.",
+          "performance": "chỉ là mong muốn; không khẳng định có ghế",
+          "lineId": "vy.rooftop.04.01",
+          "audioKey": "vy_rooftop_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "A little bench here would be nice.",
+          "subtitle": {
+            "en-US": "A little bench here would be nice.",
+            "vi-VN": "Có chỗ ngồi ở đây thì thích ha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.xmas_tree.01",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "objectVisible": "christmas_tree",
+        "season": "christmas",
+        "treeLarge": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Wow, it's bigger up close.",
+          "performance": "chỉ khi tree_large; ngạc nhiên tự nhiên",
+          "lineId": "bin.xmas_tree.01.01",
+          "audioKey": "bin_xmas_tree_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wow, it's bigger up close.",
+          "subtitle": {
+            "en-US": "Wow, it's bigger up close.",
+            "vi-VN": "Cây này nhìn ngoài mới thấy to ha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.xmas_tree.02",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "objectVisible": "christmas_tree",
+        "season": "christmas"
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Someone went all out with this.",
+          "performance": "khen nhẹ, không nhận công",
+          "lineId": "bin.xmas_tree.02.01",
+          "audioKey": "bin_xmas_tree_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Someone went all out with this.",
+          "subtitle": {
+            "en-US": "Someone went all out with this.",
+            "vi-VN": "Cũng chịu khó trang trí ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.xmas_tree.03",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "objectVisible": "christmas_tree",
+        "season": "christmas",
+        "treeLit": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Those lights look pretty good.",
+          "performance": "chỉ nếu tree_lit; mỉm cười",
+          "lineId": "bin.xmas_tree.03.01",
+          "audioKey": "bin_xmas_tree_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Those lights look pretty good.",
+          "subtitle": {
+            "en-US": "Those lights look pretty good.",
+            "vi-VN": "Mấy cái đèn này nhìn được đó."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.xmas_tree.04",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "objectVisible": "christmas_tree",
+        "season": "christmas"
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Huh. There's a lot going on in there.",
+          "performance": "ngắm, bình thản",
+          "lineId": "bin.xmas_tree.04.01",
+          "audioKey": "bin_xmas_tree_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Huh. There's a lot going on in there.",
+          "subtitle": {
+            "en-US": "Huh. There's a lot going on in there.",
+            "vi-VN": "Nhìn lâu mới thấy nhiều chi tiết."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.xmas_tree.01",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "objectVisible": "christmas_tree",
+        "season": "christmas"
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Aw, that tree's so cute!",
+          "performance": "a small warm smile, delighted surprise; avoid baby voice",
+          "lineId": "vy.xmas_tree.01.01",
+          "audioKey": "vy_xmas_tree_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Aw, that tree's so cute!",
+          "subtitle": {
+            "en-US": "Aw, that tree's so cute!",
+            "vi-VN": "Trời, cái cây dễ thương ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.xmas_tree.02",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "objectVisible": "christmas_tree",
+        "season": "christmas",
+        "treeStarVisible": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Oh, look at the star!",
+          "performance": "chỉ nếu tree_star_visible; nhấn kia",
+          "lineId": "vy.xmas_tree.02.01",
+          "audioKey": "vy_xmas_tree_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh, look at the star!",
+          "subtitle": {
+            "en-US": "Oh, look at the star!",
+            "vi-VN": "Cái ngôi sao trên kia kìa."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.xmas_tree.03",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "objectVisible": "christmas_tree",
+        "season": "christmas",
+        "treeLit": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Those little lights are so pretty.",
+          "performance": "chỉ nếu tree_lit; giọng sáng",
+          "lineId": "vy.xmas_tree.03.01",
+          "audioKey": "vy_xmas_tree_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Those little lights are so pretty.",
+          "subtitle": {
+            "en-US": "Those little lights are so pretty.",
+            "vi-VN": "Mấy cái đèn xinh quá à."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.xmas_tree.04",
+      "kind": "solo",
+      "topic": "xmas_tree",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "objectVisible": "christmas_tree",
+        "season": "christmas"
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "This'd be a cute spot for a picture.",
+          "performance": "nảy ý, không mở camera",
+          "lineId": "vy.xmas_tree.04.01",
+          "audioKey": "vy_xmas_tree_04_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "This'd be a cute spot for a picture.",
+          "subtitle": {
+            "en-US": "This'd be a cute spot for a picture.",
+            "vi-VN": "Đứng kế cây này chụp chắc đẹp."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.night.01",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "It's late, but I kinda like being out here.",
+          "performance": "ấm, trầm",
+          "lineId": "bin.night.01.01",
+          "audioKey": "bin_night_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3520,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's late, but I kinda like being out here.",
+          "subtitle": {
+            "en-US": "It's late, but I kinda like being out here.",
+            "vi-VN": "Tối rồi mà ở ngoài vẫn thích."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.night.02",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Looks different at night, doesn't it?",
+          "performance": "ngắm, giọng nhẹ",
+          "lineId": "bin.night.02.01",
+          "audioKey": "bin_night_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Looks different at night, doesn't it?",
+          "subtitle": {
+            "en-US": "Looks different at night, doesn't it?",
+            "vi-VN": "Tối nhìn ở đây khác hẳn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.night.03",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "It's pretty quiet out here tonight.",
+          "performance": "nhỏ, không dự đoán thời tiết",
+          "lineId": "bin.night.03.01",
+          "audioKey": "bin_night_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's pretty quiet out here tonight.",
+          "subtitle": {
+            "en-US": "It's pretty quiet out here tonight.",
+            "vi-VN": "Đêm nay nhìn yên ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.night.01",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Ooh, it's got such a vibe at night.",
+          "performance": "nhẹ, tự nhiên",
+          "lineId": "vy.night.01.01",
+          "audioKey": "vy_night_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Ooh, it's got such a vibe at night.",
+          "subtitle": {
+            "en-US": "Ooh, it's got such a vibe at night.",
+            "vi-VN": "Tối nhìn chỗ này có mood ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.night.02",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Night walks are nice.",
+          "performance": "êm, không quá tình cảm",
+          "lineId": "vy.night.02.01",
+          "audioKey": "vy_night_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Night walks are nice.",
+          "subtitle": {
+            "en-US": "Night walks are nice.",
+            "vi-VN": "Đêm mà đi dạo vậy thích hen."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.night.03",
+      "kind": "solo",
+      "topic": "night",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "timeBand": "night",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Just a little longer...",
+          "performance": "soft, content, trailing off naturally; almost private",
+          "lineId": "vy.night.03.01",
+          "audioKey": "vy_night_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Just a little longer...",
+          "subtitle": {
+            "en-US": "Just a little longer...",
+            "vi-VN": "Mình muốn đứng ngó thêm chút."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.snow.01",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Oh, it's snowing.",
+          "performance": "nhìn lên, không hét",
+          "lineId": "bin.snow.01.01",
+          "audioKey": "bin_snow_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh, it's snowing.",
+          "subtitle": {
+            "en-US": "Oh, it's snowing.",
+            "vi-VN": "Tuyết rơi rồi kìa."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.snow.02",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "I could watch this for a while.",
+          "performance": "lững thững",
+          "lineId": "bin.snow.02.01",
+          "audioKey": "bin_snow_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I could watch this for a while.",
+          "subtitle": {
+            "en-US": "I could watch this for a while.",
+            "vi-VN": "Nhìn tuyết rơi hoài cũng vui."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.snow.03",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "They're going all over the place.",
+          "performance": "tự cười nhẹ",
+          "lineId": "bin.snow.03.01",
+          "audioKey": "bin_snow_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "They're going all over the place.",
+          "subtitle": {
+            "en-US": "They're going all over the place.",
+            "vi-VN": "Bông nào cũng bay lung tung."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.snow.01",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Oh! Snow!",
+          "performance": "genuine tiny gasp, then bright Snow; excited but not shouted",
+          "lineId": "vy.snow.01.01",
+          "audioKey": "vy_snow_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh! Snow!",
+          "subtitle": {
+            "en-US": "Oh! Snow!",
+            "vi-VN": "Ê, tuyết kìa!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.snow.02",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Look at all the little flakes!",
+          "performance": "ngắm, nhẹ",
+          "lineId": "vy.snow.02.01",
+          "audioKey": "vy_snow_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Look at all the little flakes!",
+          "subtitle": {
+            "en-US": "Look at all the little flakes!",
+            "vi-VN": "Nhìn mấy bông tuyết bay nè."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.snow.03",
+      "kind": "solo",
+      "topic": "snow",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "weather": "snow",
+        "outdoor": true
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I love it when it snows like this.",
+          "performance": "êm, để khoảng nghỉ",
+          "lineId": "vy.snow.03.01",
+          "audioKey": "vy_snow_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I love it when it snows like this.",
+          "subtitle": {
+            "en-US": "I love it when it snows like this.",
+            "vi-VN": "Thích cái lúc tuyết rơi vậy ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.seat.01",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "sit"
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "I'll sit for a sec.",
+          "performance": "thở ra nhẹ như vừa ngồi",
+          "lineId": "bin.seat.01.01",
+          "audioKey": "bin_seat_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I'll sit for a sec.",
+          "subtitle": {
+            "en-US": "I'll sit for a sec.",
+            "vi-VN": "Ngồi cái rồi tính tiếp."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.seat.02",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "sit"
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Yeah, this works.",
+          "performance": "thỏa mãn vừa đủ",
+          "lineId": "bin.seat.02.01",
+          "audioKey": "bin_seat_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, this works.",
+          "subtitle": {
+            "en-US": "Yeah, this works.",
+            "vi-VN": "Ừ, chỗ này ổn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.seat.03",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "activity": "sit",
+        "recentWalk": true
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Ahh. Finally, a seat.",
+          "performance": "real quiet exhale, relief; soften finally, not a dramatic groan",
+          "lineId": "bin.seat.03.01",
+          "audioKey": "bin_seat_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Ahh. Finally, a seat.",
+          "subtitle": {
+            "en-US": "Ahh. Finally, a seat.",
+            "vi-VN": "Đứng nãy giờ, ngồi được rồi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.seat.01",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "sit"
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Just gonna sit here a bit...",
+          "performance": "nói với mình, dịu",
+          "lineId": "vy.seat.01.01",
+          "audioKey": "vy_seat_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Just gonna sit here a bit...",
+          "subtitle": {
+            "en-US": "Just gonna sit here a bit...",
+            "vi-VN": "Ngồi một chút nha…"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.seat.02",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "sit"
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I don't wanna get up yet.",
+          "performance": "tự cười nhẹ",
+          "lineId": "vy.seat.02.01",
+          "audioKey": "vy_seat_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I don't wanna get up yet.",
+          "subtitle": {
+            "en-US": "I don't wanna get up yet.",
+            "vi-VN": "Không muốn đứng dậy liền luôn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.seat.03",
+      "kind": "solo",
+      "topic": "seat",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "activity": "sit"
+      },
+      "cooldownSec": 360,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "This is a nice spot to sit.",
+          "performance": "thoải mái",
+          "lineId": "vy.seat.03.01",
+          "audioKey": "vy_seat_03_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "This is a nice spot to sit.",
+          "subtitle": {
+            "en-US": "This is a nice spot to sit.",
+            "vi-VN": "Chỗ này ngồi ngó cũng thích."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.photo_done.01",
+      "kind": "solo",
+      "topic": "photo_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "event": "photo_saved",
+        "eventAudience": "local",
+        "photoPreviewVisibleAfterSafeExit": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Hey, that actually turned out nice.",
+          "performance": "chỉ khi ảnh đã lưu và preview thấy; vừa bất ngờ",
+          "lineId": "bin.photo_done.01.01",
+          "audioKey": "bin_photo_done_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hey, that actually turned out nice.",
+          "subtitle": {
+            "en-US": "Hey, that actually turned out nice.",
+            "vi-VN": "Ủa, tấm này được nè."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.photo_done.02",
+      "kind": "solo",
+      "topic": "photo_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "event": "photo_saved",
+        "eventAudience": "local"
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Alright, got the picture.",
+          "performance": "gọn, hài lòng",
+          "lineId": "bin.photo_done.02.01",
+          "audioKey": "bin_photo_done_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Alright, got the picture.",
+          "subtitle": {
+            "en-US": "Alright, got the picture.",
+            "vi-VN": "Rồi, có hình rồi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.photo_done.01",
+      "kind": "solo",
+      "topic": "photo_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "event": "photo_saved",
+        "eventAudience": "local",
+        "photoPreviewVisibleAfterSafeExit": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Oh, that one's cute!",
+          "performance": "vui, giọng sáng; preview thấy",
+          "lineId": "vy.photo_done.01.01",
+          "audioKey": "vy_photo_done_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh, that one's cute!",
+          "subtitle": {
+            "en-US": "Oh, that one's cute!",
+            "vi-VN": "Ê, tấm này xinh á!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.photo_done.02",
+      "kind": "solo",
+      "topic": "photo_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "event": "photo_saved",
+        "eventAudience": "local"
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Let's keep that one.",
+          "performance": "nhẹ, hài lòng; không ra lệnh lưu lần nữa",
+          "lineId": "vy.photo_done.02.01",
+          "audioKey": "vy_photo_done_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Let's keep that one.",
+          "subtitle": {
+            "en-US": "Let's keep that one.",
+            "vi-VN": "Giữ tấm này nha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.ride_done.01",
+      "kind": "solo",
+      "topic": "ride_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "event": "ride_landed",
+        "eventAudience": "local",
+        "season": "christmas"
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "And... back on the ground.",
+          "performance": "thở phào, cười nhẹ",
+          "lineId": "bin.ride_done.01.01",
+          "audioKey": "bin_ride_done_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "And... back on the ground.",
+          "subtitle": {
+            "en-US": "And... back on the ground.",
+            "vi-VN": "Rồi, xuống đất lại rồi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bin.ride_done.02",
+      "kind": "solo",
+      "topic": "ride_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "bin",
+        "event": "ride_landed",
+        "eventAudience": "local",
+        "season": "christmas"
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "That was a blast.",
+          "performance": "pleasantly surprised, smile after landing; not an action-hero shout",
+          "lineId": "bin.ride_done.02.01",
+          "audioKey": "bin_ride_done_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "That was a blast.",
+          "subtitle": {
+            "en-US": "That was a blast.",
+            "vi-VN": "Nãy bay đã ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.ride_done.01",
+      "kind": "solo",
+      "topic": "ride_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "event": "ride_landed",
+        "eventAudience": "local",
+        "season": "christmas"
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Wait, it's over already?",
+          "performance": "hơi tiếc, vui",
+          "lineId": "vy.ride_done.01.01",
+          "audioKey": "vy_ride_done_01_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, it's over already?",
+          "subtitle": {
+            "en-US": "Wait, it's over already?",
+            "vi-VN": "Ủa, hết rồi hả? Nhanh ghê."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vy.ride_done.02",
+      "kind": "solo",
+      "topic": "ride_done",
+      "scope": "local",
+      "requires": {
+        "speaker": "vy",
+        "event": "ride_landed",
+        "eventAudience": "local",
+        "season": "christmas"
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "That was so much fun.",
+          "performance": "ấm, nhớ lại",
+          "lineId": "vy.ride_done.02.01",
+          "audioKey": "vy_ride_done_02_01_en",
+          "gapAfterMs": 0,
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "That was so much fun.",
+          "subtitle": {
+            "en-US": "That was so much fun.",
+            "vi-VN": "Nãy bay thích thật á."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.01",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "So, what now?",
+          "performance": "hỏi vu vơ",
+          "gapAfterMs": 420,
+          "lineId": "duo.idle.01.01",
+          "audioKey": "duo_idle_01_01_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "So, what now?",
+          "subtitle": {
+            "en-US": "So, what now?",
+            "vi-VN": "Giờ làm gì nữa bà?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "You're asking me? I was gonna ask you.",
+          "performance": "tếu, cười nhẹ",
+          "gapAfterMs": 500,
+          "lineId": "duo.idle.01.02",
+          "audioKey": "duo_idle_01_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "You're asking me? I was gonna ask you.",
+          "subtitle": {
+            "en-US": "You're asking me? I was gonna ask you.",
+            "vi-VN": "Hỏi tui, tui hỏi ai?"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Right.",
+          "performance": "cười chịu thua",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.01.03",
+          "audioKey": "duo_idle_01_03_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Right.",
+          "subtitle": {
+            "en-US": "Right.",
+            "vi-VN": "Ờ ha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.02",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "You're awfully quiet.",
+          "performance": "tò mò, nhẹ",
+          "gapAfterMs": 460,
+          "lineId": "duo.idle.02.01",
+          "audioKey": "duo_idle_02_01_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "You're awfully quiet.",
+          "subtitle": {
+            "en-US": "You're awfully quiet.",
+            "vi-VN": "Ông đứng im ru vậy?"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Trying to figure out what to do.",
+          "performance": "lơ đãng",
+          "gapAfterMs": 380,
+          "lineId": "duo.idle.02.02",
+          "audioKey": "duo_idle_02_02_en",
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Trying to figure out what to do.",
+          "subtitle": {
+            "en-US": "Trying to figure out what to do.",
+            "vi-VN": "Đang nghĩ coi làm gì."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Let me know when you figure it out.",
+          "performance": "chọc nhẹ",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.02.03",
+          "audioKey": "duo_idle_02_03_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Let me know when you figure it out.",
+          "subtitle": {
+            "en-US": "Let me know when you figure it out.",
+            "vi-VN": "Nghĩ ra nhớ nói tui nha."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.03",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "It's weirdly quiet here.",
+          "performance": "nói chậm",
+          "gapAfterMs": 500,
+          "lineId": "duo.idle.03.01",
+          "audioKey": "duo_idle_03_01_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's weirdly quiet here.",
+          "subtitle": {
+            "en-US": "It's weirdly quiet here.",
+            "vi-VN": "Tự nhiên thấy yên ghê."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yeah. I like it, though.",
+          "performance": "êm",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.03.02",
+          "audioKey": "duo_idle_03_02_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah. I like it, though.",
+          "subtitle": {
+            "en-US": "Yeah. I like it, though.",
+            "vi-VN": "Ừ, vậy cũng thích mà."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.04",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I don't feel like going anywhere yet.",
+          "performance": "dễ chịu",
+          "gapAfterMs": 400,
+          "lineId": "duo.idle.04.01",
+          "audioKey": "duo_idle_04_01_en",
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I don't feel like going anywhere yet.",
+          "subtitle": {
+            "en-US": "I don't feel like going anywhere yet.",
+            "vi-VN": "Tui chưa muốn đi đâu hết á."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Then let's just hang here.",
+          "performance": "tự nhiên, không ra lệnh",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.04.02",
+          "audioKey": "duo_idle_04_02_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Then let's just hang here.",
+          "subtitle": {
+            "en-US": "Then let's just hang here.",
+            "vi-VN": "Thì đứng đây xíu."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.05",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Hey, Vy.",
+          "performance": "gọi nhẹ",
+          "gapAfterMs": 320,
+          "lineId": "duo.idle.05.01",
+          "audioKey": "duo_idle_05_01_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hey, Vy.",
+          "subtitle": {
+            "en-US": "Hey, Vy.",
+            "vi-VN": "Ê bà."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yeah?",
+          "performance": "ngắn, tò mò",
+          "gapAfterMs": 350,
+          "lineId": "duo.idle.05.02",
+          "audioKey": "duo_idle_05_02_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah?",
+          "subtitle": {
+            "en-US": "Yeah?",
+            "vi-VN": "Gì?"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "...Nothing.",
+          "performance": "deadpan; 250ms thought pause before Nothing; almost smiles",
+          "gapAfterMs": 380,
+          "lineId": "duo.idle.05.03",
+          "audioKey": "duo_idle_05_03_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "...Nothing.",
+          "subtitle": {
+            "en-US": "...Nothing.",
+            "vi-VN": "Không có gì."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "You're so annoying.",
+          "performance": "playful, mock-annoyed, a smile in the voice; not genuinely angry",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.05.04",
+          "audioKey": "duo_idle_05_04_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "You're so annoying.",
+          "subtitle": {
+            "en-US": "You're so annoying.",
+            "vi-VN": "Xàm."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.06",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Maybe we should take a break.",
+          "performance": "nhỏ",
+          "gapAfterMs": 370,
+          "lineId": "duo.idle.06.01",
+          "audioKey": "duo_idle_06_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Maybe we should take a break.",
+          "subtitle": {
+            "en-US": "Maybe we should take a break.",
+            "vi-VN": "Chắc mình nghỉ xíu ha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Sure. Nobody's rushing us.",
+          "performance": "thảnh thơi",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.06.02",
+          "audioKey": "duo_idle_06_02_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Sure. Nobody's rushing us.",
+          "subtitle": {
+            "en-US": "Sure. Nobody's rushing us.",
+            "vi-VN": "Ừ, có ai hối đâu."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.07",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "You've been quiet.",
+          "performance": "trêu nhẹ",
+          "gapAfterMs": 420,
+          "lineId": "duo.idle.07.01",
+          "audioKey": "duo_idle_07_01_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "You've been quiet.",
+          "subtitle": {
+            "en-US": "You've been quiet.",
+            "vi-VN": "Nãy giờ im dữ."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Am I not allowed to be quiet now?",
+          "performance": "cười, không cáu",
+          "gapAfterMs": 440,
+          "lineId": "duo.idle.07.02",
+          "audioKey": "duo_idle_07_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Am I not allowed to be quiet now?",
+          "subtitle": {
+            "en-US": "Am I not allowed to be quiet now?",
+            "vi-VN": "Im cũng không được hả?"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "No, no, you're good.",
+          "performance": "chịu thua",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.07.03",
+          "audioKey": "duo_idle_07_03_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "No, no, you're good.",
+          "subtitle": {
+            "en-US": "No, no, you're good.",
+            "vi-VN": "Được, được."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.idle.08",
+      "kind": "duo",
+      "topic": "idle",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "idle"
+      },
+      "cooldownSec": 480,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I don't feel like doing anything.",
+          "performance": "cười nhẹ",
+          "gapAfterMs": 400,
+          "lineId": "duo.idle.08.01",
+          "audioKey": "duo_idle_08_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I don't feel like doing anything.",
+          "subtitle": {
+            "en-US": "I don't feel like doing anything.",
+            "vi-VN": "Tự nhiên tui thấy lười ghê."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Funny. Neither do I.",
+          "performance": "khô hài",
+          "gapAfterMs": 0,
+          "lineId": "duo.idle.08.02",
+          "audioKey": "duo_idle_08_02_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Funny. Neither do I.",
+          "subtitle": {
+            "en-US": "Funny. Neither do I.",
+            "vi-VN": "Trùng hợp, tui cũng vậy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.01",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Where are we going?",
+          "performance": "casual open-ended question, slight rising pitch, walking breath only if natural",
+          "gapAfterMs": 400,
+          "lineId": "duo.walk.01.01",
+          "audioKey": "duo_walk_01_01_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Where are we going?",
+          "subtitle": {
+            "en-US": "Where are we going?",
+            "vi-VN": "Đi đâu đây bà?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Wherever. We'll stop if we see something cool.",
+          "performance": "tươi, tự nhiên",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.01.02",
+          "audioKey": "duo_walk_01_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wherever. We'll stop if we see something cool.",
+          "subtitle": {
+            "en-US": "Wherever. We'll stop if we see something cool.",
+            "vi-VN": "Cứ đi đại đi, thấy gì hay thì ghé."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.02",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Can we slow down a little?",
+          "performance": "nhẹ, không ra lệnh game",
+          "gapAfterMs": 420,
+          "lineId": "duo.walk.02.01",
+          "audioKey": "duo_walk_02_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Can we slow down a little?",
+          "subtitle": {
+            "en-US": "Can we slow down a little?",
+            "vi-VN": "Đi chậm xíu nha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, yeah. I'm right here.",
+          "performance": "bình thường",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.02.02",
+          "audioKey": "duo_walk_02_02_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, yeah. I'm right here.",
+          "subtitle": {
+            "en-US": "Yeah, yeah. I'm right here.",
+            "vi-VN": "Ừ, đang đi mà."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.03",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Wanna go around again?",
+          "performance": "hỏi thực",
+          "gapAfterMs": 400,
+          "lineId": "duo.walk.03.01",
+          "audioKey": "duo_walk_03_01_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wanna go around again?",
+          "subtitle": {
+            "en-US": "Wanna go around again?",
+            "vi-VN": "Mình đi một vòng nữa không?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Sure, if you want.",
+          "performance": "thoải mái",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.03.02",
+          "audioKey": "duo_walk_03_02_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Sure, if you want.",
+          "subtitle": {
+            "en-US": "Sure, if you want.",
+            "vi-VN": "Ừ, thích thì đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.04",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "I like walking around with no plan.",
+          "performance": "vui nhỏ",
+          "gapAfterMs": 480,
+          "lineId": "duo.walk.04.01",
+          "audioKey": "duo_walk_04_01_en",
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I like walking around with no plan.",
+          "subtitle": {
+            "en-US": "I like walking around with no plan.",
+            "vi-VN": "Tui thích đi lòng vòng như vầy á."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah. No schedule, nothing.",
+          "performance": "đồng tình",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.04.02",
+          "audioKey": "duo_walk_04_02_en",
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah. No schedule, nothing.",
+          "subtitle": {
+            "en-US": "Yeah. No schedule, nothing.",
+            "vi-VN": "Ừ, không cần có kế hoạch gì hết."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.05",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5,
+        "walkElapsedBothMinSec": 25
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Have you noticed we're just going back and forth?",
+          "performance": "cười, chỉ khi walk lâu",
+          "gapAfterMs": 440,
+          "lineId": "duo.walk.05.01",
+          "audioKey": "duo_walk_05_01_en",
+          "estimatedSubtitleMs": 3520,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Have you noticed we're just going back and forth?",
+          "subtitle": {
+            "en-US": "Have you noticed we're just going back and forth?",
+            "vi-VN": "Bà có thấy mình cứ đi tới đi lui không?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "It's called taking a walk, Bin.",
+          "performance": "dry teasing; stress taking a walk, almost laughing; no hostility",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.05.02",
+          "audioKey": "duo_walk_05_02_en",
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's called taking a walk, Bin.",
+          "subtitle": {
+            "en-US": "It's called taking a walk, Bin.",
+            "vi-VN": "Thì đang đi dạo mà, ông nội."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.walk.06",
+      "kind": "duo",
+      "topic": "walk",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "walk",
+        "walkTogetherMinSec": 5
+      },
+      "cooldownSec": 420,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Tell me if you see anything cool, okay?",
+          "performance": "nhắc nhẹ",
+          "gapAfterMs": 420,
+          "lineId": "duo.walk.06.01",
+          "audioKey": "duo_walk_06_01_en",
+          "estimatedSubtitleMs": 3450,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Tell me if you see anything cool, okay?",
+          "subtitle": {
+            "en-US": "Tell me if you see anything cool, okay?",
+            "vi-VN": "Có gì hay thì nhớ kêu tui coi với nha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, I got you.",
+          "performance": "tươi nhỏ",
+          "gapAfterMs": 0,
+          "lineId": "duo.walk.06.02",
+          "audioKey": "duo_walk_06_02_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, I got you.",
+          "subtitle": {
+            "en-US": "Yeah, I got you.",
+            "vi-VN": "Rồi, biết rồi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.rooftop.01",
+      "kind": "duo",
+      "topic": "rooftop",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "zone": "rooftop",
+        "sameZone": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "It's nice up here, huh?",
+          "performance": "mỉm cười, ngắm xa",
+          "gapAfterMs": 500,
+          "lineId": "duo.rooftop.01.01",
+          "audioKey": "duo_rooftop_01_01_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's nice up here, huh?",
+          "subtitle": {
+            "en-US": "It's nice up here, huh?",
+            "vi-VN": "Lên đây đứng thích ghê ha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah. Feels so open.",
+          "performance": "chậm, ấm",
+          "gapAfterMs": 0,
+          "lineId": "duo.rooftop.01.02",
+          "audioKey": "duo_rooftop_01_02_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah. Feels so open.",
+          "subtitle": {
+            "en-US": "Yeah. Feels so open.",
+            "vi-VN": "Ừ. Thoáng hơn hẳn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.rooftop.02",
+      "kind": "duo",
+      "topic": "rooftop",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "zone": "rooftop",
+        "sameZone": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Do you come up here much?",
+          "performance": "tò mò, nhìn peer",
+          "gapAfterMs": 420,
+          "lineId": "duo.rooftop.02.01",
+          "audioKey": "duo_rooftop_02_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Do you come up here much?",
+          "subtitle": {
+            "en-US": "Do you come up here much?",
+            "vi-VN": "Bà hay lên đây không?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Sometimes. I like the view.",
+          "performance": "đời thường; fictional line",
+          "gapAfterMs": 0,
+          "lineId": "duo.rooftop.02.02",
+          "audioKey": "duo_rooftop_02_02_en",
+          "estimatedSubtitleMs": 3160,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Sometimes. I like the view.",
+          "subtitle": {
+            "en-US": "Sometimes. I like the view.",
+            "vi-VN": "Lâu lâu lên đây ngó một chút cũng thích."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.rooftop.03",
+      "kind": "duo",
+      "topic": "rooftop",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "zone": "rooftop",
+        "sameZone": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Wait, let's stay here a second.",
+          "performance": "nhỏ",
+          "gapAfterMs": 450,
+          "lineId": "duo.rooftop.03.01",
+          "audioKey": "duo_rooftop_03_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, let's stay here a second.",
+          "subtitle": {
+            "en-US": "Wait, let's stay here a second.",
+            "vi-VN": "Khoan, đứng đây xíu đi."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Sure. Take your time.",
+          "performance": "đồng tình",
+          "gapAfterMs": 0,
+          "lineId": "duo.rooftop.03.02",
+          "audioKey": "duo_rooftop_03_02_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Sure. Take your time.",
+          "subtitle": {
+            "en-US": "Sure. Take your time.",
+            "vi-VN": "Ừ, cứ ngắm đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.rooftop.04",
+      "kind": "duo",
+      "topic": "rooftop",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "zone": "rooftop",
+        "sameZone": true,
+        "viewOverlookBoth": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Everything looks tiny down there.",
+          "performance": "nhìn xa",
+          "gapAfterMs": 500,
+          "lineId": "duo.rooftop.04.01",
+          "audioKey": "duo_rooftop_04_01_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Everything looks tiny down there.",
+          "subtitle": {
+            "en-US": "Everything looks tiny down there.",
+            "vi-VN": "Nhìn xuống thấy nhỏ xíu ha."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yeah! It looks so different from up here.",
+          "performance": "ngạc nhiên nhẹ",
+          "gapAfterMs": 0,
+          "lineId": "duo.rooftop.04.02",
+          "audioKey": "duo_rooftop_04_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah! It looks so different from up here.",
+          "subtitle": {
+            "en-US": "Yeah! It looks so different from up here.",
+            "vi-VN": "Ừ, ở dưới nhìn đâu có giống vầy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.xmas_tree.01",
+      "kind": "duo",
+      "topic": "xmas_tree",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "season": "christmas",
+        "objectVisibleBoth": "christmas_tree",
+        "treeLarge": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Hey, look at the tree!",
+          "performance": "vui bất ngờ",
+          "gapAfterMs": 350,
+          "lineId": "duo.xmas_tree.01.01",
+          "audioKey": "duo_xmas_tree_01_01_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hey, look at the tree!",
+          "subtitle": {
+            "en-US": "Hey, look at the tree!",
+            "vi-VN": "Ê, coi cái cây kìa!"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "I see it. Jeez, that's huge.",
+          "performance": "thật sự ngạc nhiên",
+          "gapAfterMs": 0,
+          "lineId": "duo.xmas_tree.01.02",
+          "audioKey": "duo_xmas_tree_01_02_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I see it. Jeez, that's huge.",
+          "subtitle": {
+            "en-US": "I see it. Jeez, that's huge.",
+            "vi-VN": "Thấy rồi. To dữ vậy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.xmas_tree.02",
+      "kind": "duo",
+      "topic": "xmas_tree",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "season": "christmas",
+        "objectVisibleBoth": "christmas_tree"
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "What do you think of the tree?",
+          "performance": "hỏi nhẹ",
+          "gapAfterMs": 420,
+          "lineId": "duo.xmas_tree.02.01",
+          "audioKey": "duo_xmas_tree_02_01_en",
+          "estimatedSubtitleMs": 2860,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "What do you think of the tree?",
+          "subtitle": {
+            "en-US": "What do you think of the tree?",
+            "vi-VN": "Bà thấy cây này đẹp không?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "I love it! We should take a picture here.",
+          "performance": "sáng giọng, nảy ý",
+          "gapAfterMs": 0,
+          "lineId": "duo.xmas_tree.02.02",
+          "audioKey": "duo_xmas_tree_02_02_en",
+          "estimatedSubtitleMs": 3520,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I love it! We should take a picture here.",
+          "subtitle": {
+            "en-US": "I love it! We should take a picture here.",
+            "vi-VN": "Đẹp á. Đứng kế đây chụp hình đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.xmas_tree.03",
+      "kind": "duo",
+      "topic": "xmas_tree",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "season": "christmas",
+        "objectVisibleBoth": "christmas_tree",
+        "treeLit": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "These lights are so pretty.",
+          "performance": "ngắm, vui mềm",
+          "gapAfterMs": 450,
+          "lineId": "duo.xmas_tree.03.01",
+          "audioKey": "duo_xmas_tree_03_01_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "These lights are so pretty.",
+          "subtitle": {
+            "en-US": "These lights are so pretty.",
+            "vi-VN": "Mấy cái đèn xinh ghê."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, makes a huge difference when they're on.",
+          "performance": "khen nhẹ",
+          "gapAfterMs": 0,
+          "lineId": "duo.xmas_tree.03.02",
+          "audioKey": "duo_xmas_tree_03_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, makes a huge difference when they're on.",
+          "subtitle": {
+            "en-US": "Yeah, makes a huge difference when they're on.",
+            "vi-VN": "Ừ, bật lên nhìn khác hẳn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.xmas_tree.04",
+      "kind": "duo",
+      "topic": "xmas_tree",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "season": "christmas",
+        "objectVisibleBoth": "christmas_tree",
+        "treeStarVisible": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Look at the star on top.",
+          "performance": "chỉ hướng mắt",
+          "gapAfterMs": 400,
+          "lineId": "duo.xmas_tree.04.01",
+          "audioKey": "duo_xmas_tree_04_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Look at the star on top.",
+          "subtitle": {
+            "en-US": "Look at the star on top.",
+            "vi-VN": "Cái sao ở trên đỉnh kìa."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Oh, yeah! That's cute.",
+          "performance": "tươi nhỏ",
+          "gapAfterMs": 0,
+          "lineId": "duo.xmas_tree.04.02",
+          "audioKey": "duo_xmas_tree_04_02_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Oh, yeah! That's cute.",
+          "subtitle": {
+            "en-US": "Oh, yeah! That's cute.",
+            "vi-VN": "Ừ, tui thấy rồi. Xinh á."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.snow.01",
+      "kind": "duo",
+      "topic": "snow",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "weather": "snow",
+        "outdoorBoth": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Bin, it's snowing!",
+          "performance": "bất ngờ, vui",
+          "gapAfterMs": 420,
+          "lineId": "duo.snow.01.01",
+          "audioKey": "duo_snow_01_01_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Bin, it's snowing!",
+          "subtitle": {
+            "en-US": "Bin, it's snowing!",
+            "vi-VN": "Tuyết rơi kìa ông!"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "I see. You really like snow, huh?",
+          "performance": "cười nhẹ",
+          "gapAfterMs": 460,
+          "lineId": "duo.snow.01.02",
+          "audioKey": "duo_snow_01_02_en",
+          "estimatedSubtitleMs": 2870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I see. You really like snow, huh?",
+          "subtitle": {
+            "en-US": "I see. You really like snow, huh?",
+            "vi-VN": "Ừ, thấy rồi. Bà mê tuyết quá ha."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "It's pretty!",
+          "performance": "cười, nhấn đẹp",
+          "gapAfterMs": 0,
+          "lineId": "duo.snow.01.03",
+          "audioKey": "duo_snow_01_03_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's pretty!",
+          "subtitle": {
+            "en-US": "It's pretty!",
+            "vi-VN": "Đẹp mà!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.snow.02",
+      "kind": "duo",
+      "topic": "snow",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "weather": "snow",
+        "outdoorBoth": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Look at those flakes drifting around.",
+          "performance": "ngắm",
+          "gapAfterMs": 430,
+          "lineId": "duo.snow.02.01",
+          "audioKey": "duo_snow_02_01_en",
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Look at those flakes drifting around.",
+          "subtitle": {
+            "en-US": "Look at those flakes drifting around.",
+            "vi-VN": "Nhìn mấy bông tuyết bay ngang kìa."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "I wanna watch a little longer.",
+          "performance": "êm, vui",
+          "gapAfterMs": 0,
+          "lineId": "duo.snow.02.02",
+          "audioKey": "duo_snow_02_02_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "I wanna watch a little longer.",
+          "subtitle": {
+            "en-US": "I wanna watch a little longer.",
+            "vi-VN": "Tui muốn đứng coi thêm chút."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.night.01",
+      "kind": "duo",
+      "topic": "night",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "timeBand": "night",
+        "outdoorBoth": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "It's prettier at night, isn't it?",
+          "performance": "ngắm, tươi nhẹ",
+          "gapAfterMs": 450,
+          "lineId": "duo.night.01.01",
+          "audioKey": "duo_night_01_01_en",
+          "estimatedSubtitleMs": 2530,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "It's prettier at night, isn't it?",
+          "subtitle": {
+            "en-US": "It's prettier at night, isn't it?",
+            "vi-VN": "Tối nhìn đẹp hơn ha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, looks totally different.",
+          "performance": "ấm",
+          "gapAfterMs": 0,
+          "lineId": "duo.night.01.02",
+          "audioKey": "duo_night_01_02_en",
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, looks totally different.",
+          "subtitle": {
+            "en-US": "Yeah, looks totally different.",
+            "vi-VN": "Ừ, ban ngày đâu thấy giống vậy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.night.02",
+      "kind": "duo",
+      "topic": "night",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "timeBand": "night",
+        "outdoorBoth": true
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Pretty peaceful at night, huh?",
+          "performance": "chậm",
+          "gapAfterMs": 500,
+          "lineId": "duo.night.02.01",
+          "audioKey": "duo_night_02_01_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Pretty peaceful at night, huh?",
+          "subtitle": {
+            "en-US": "Pretty peaceful at night, huh?",
+            "vi-VN": "Đi đêm vậy cũng yên ha."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Mm... I like it.",
+          "performance": "dịu, nghỉ ngắn",
+          "gapAfterMs": 0,
+          "lineId": "duo.night.02.02",
+          "audioKey": "duo_night_02_02_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Mm... I like it.",
+          "subtitle": {
+            "en-US": "Mm... I like it.",
+            "vi-VN": "Ừ… tui thích."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.seat.01",
+      "kind": "duo",
+      "topic": "seat",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "sit"
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Ah, finally, a seat.",
+          "performance": "nhẹ nhõm",
+          "gapAfterMs": 450,
+          "lineId": "duo.seat.01.01",
+          "audioKey": "duo_seat_01_01_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Ah, finally, a seat.",
+          "subtitle": {
+            "en-US": "Ah, finally, a seat.",
+            "vi-VN": "Cuối cùng cũng được ngồi."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Nobody made you walk, you know.",
+          "performance": "trêu nhẹ, không khó chịu",
+          "gapAfterMs": 400,
+          "lineId": "duo.seat.01.02",
+          "audioKey": "duo_seat_01_02_en",
+          "estimatedSubtitleMs": 3160,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Nobody made you walk, you know.",
+          "subtitle": {
+            "en-US": "Nobody made you walk, you know.",
+            "vi-VN": "Mắc gì than, có ai bắt ông đi đâu."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, fair point.",
+          "performance": "cười chịu thua",
+          "gapAfterMs": 0,
+          "lineId": "duo.seat.01.03",
+          "audioKey": "duo_seat_01_03_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, fair point.",
+          "subtitle": {
+            "en-US": "Yeah, fair point.",
+            "vi-VN": "Ờ, tui tự đi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.seat.02",
+      "kind": "duo",
+      "topic": "seat",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "activityBoth": "sit"
+      },
+      "cooldownSec": 600,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Let's sit here a minute.",
+          "performance": "nhỏ",
+          "gapAfterMs": 450,
+          "lineId": "duo.seat.02.01",
+          "audioKey": "duo_seat_02_01_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Let's sit here a minute.",
+          "subtitle": {
+            "en-US": "Let's sit here a minute.",
+            "vi-VN": "Ngồi đây chút nha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yeah, okay.",
+          "performance": "ấm, gọn",
+          "gapAfterMs": 0,
+          "lineId": "duo.seat.02.02",
+          "audioKey": "duo_seat_02_02_en",
+          "estimatedSubtitleMs": 1800,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah, okay.",
+          "subtitle": {
+            "en-US": "Yeah, okay.",
+            "vi-VN": "Ừ, được."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.photo_done.01",
+      "kind": "duo",
+      "topic": "photo_done",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "photo_saved_pair",
+        "eventAudience": "shared",
+        "bothPhotoSafeExit": true,
+        "bothPhotoPreviewVisibleAfterSafeExit": true
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "We're keeping this one.",
+          "performance": "vui, nhìn hình",
+          "gapAfterMs": 450,
+          "lineId": "duo.photo_done.01.01",
+          "audioKey": "duo_photo_done_01_01_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "We're keeping this one.",
+          "subtitle": {
+            "en-US": "We're keeping this one.",
+            "vi-VN": "Tấm này giữ nha."
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Sure. It's not bad.",
+          "performance": "cười nhẹ",
+          "gapAfterMs": 400,
+          "lineId": "duo.photo_done.01.02",
+          "audioKey": "duo_photo_done_01_02_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Sure. It's not bad.",
+          "subtitle": {
+            "en-US": "Sure. It's not bad.",
+            "vi-VN": "Ừ, giữ đi. Nhìn cũng được."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Not bad? That's all?",
+          "performance": "playful disbelief; quick stress on Not bad, then lighter That’s all?",
+          "gapAfterMs": 0,
+          "lineId": "duo.photo_done.01.03",
+          "audioKey": "duo_photo_done_01_03_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Not bad? That's all?",
+          "subtitle": {
+            "en-US": "Not bad? That's all?",
+            "vi-VN": "Cũng được thôi hả?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.photo_done.02",
+      "kind": "duo",
+      "topic": "photo_done",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "photo_saved_pair",
+        "eventAudience": "shared",
+        "bothPhotoSafeExit": true
+      },
+      "cooldownSec": 900,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Well, we got our picture.",
+          "performance": "vui nhỏ",
+          "gapAfterMs": 450,
+          "lineId": "duo.photo_done.02.01",
+          "audioKey": "duo_photo_done_02_01_en",
+          "estimatedSubtitleMs": 2290,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Well, we got our picture.",
+          "subtitle": {
+            "en-US": "Well, we got our picture.",
+            "vi-VN": "Rồi, có hình chung rồi đó."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yep, one for the collection.",
+          "performance": "hài lòng",
+          "gapAfterMs": 0,
+          "lineId": "duo.photo_done.02.02",
+          "audioKey": "duo_photo_done_02_02_en",
+          "estimatedSubtitleMs": 2200,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yep, one for the collection.",
+          "subtitle": {
+            "en-US": "Yep, one for the collection.",
+            "vi-VN": "Ừ, được một tấm rồi."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.ride_done.01",
+      "kind": "duo",
+      "topic": "ride_done",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "ride_landed_pair",
+        "eventAudience": "shared",
+        "season": "christmas"
+      },
+      "cooldownSec": 1200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "Wait, we're back already?",
+          "performance": "hơi tiếc, vui",
+          "gapAfterMs": 450,
+          "lineId": "duo.ride_done.01.01",
+          "audioKey": "duo_ride_done_01_01_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Wait, we're back already?",
+          "subtitle": {
+            "en-US": "Wait, we're back already?",
+            "vi-VN": "Ủa, về tới rồi hả?"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Yep. Wanna go again?",
+          "performance": "thoải mái",
+          "gapAfterMs": 430,
+          "lineId": "duo.ride_done.01.02",
+          "audioKey": "duo_ride_done_01_02_en",
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yep. Wanna go again?",
+          "subtitle": {
+            "en-US": "Yep. Wanna go again?",
+            "vi-VN": "Ừ, đáp rồi. Muốn đi nữa không?"
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Give me a minute!",
+          "performance": "cười nhỏ",
+          "gapAfterMs": 0,
+          "lineId": "duo.ride_done.01.03",
+          "audioKey": "duo_ride_done_01_03_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Give me a minute!",
+          "subtitle": {
+            "en-US": "Give me a minute!",
+            "vi-VN": "Để xíu đã."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.ride_done.02",
+      "kind": "duo",
+      "topic": "ride_done",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "ride_landed_pair",
+        "eventAudience": "shared",
+        "season": "christmas"
+      },
+      "cooldownSec": 1200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Man, that was fun.",
+          "performance": "hồ hởi vừa phải",
+          "gapAfterMs": 450,
+          "lineId": "duo.ride_done.02.01",
+          "audioKey": "duo_ride_done_02_01_en",
+          "estimatedSubtitleMs": 1870,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Man, that was fun.",
+          "subtitle": {
+            "en-US": "Man, that was fun.",
+            "vi-VN": "Nãy bay đã thiệt."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yeah. I loved the part with the tree.",
+          "performance": "ấm, nhớ lại",
+          "gapAfterMs": 0,
+          "lineId": "duo.ride_done.02.02",
+          "audioKey": "duo_ride_done_02_02_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah. I loved the part with the tree.",
+          "subtitle": {
+            "en-US": "Yeah. I loved the part with the tree.",
+            "vi-VN": "Ừ, tui thích đoạn tới cái cây á."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.finale_good.01",
+      "kind": "duo",
+      "topic": "finale_good",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "ride_landed_pair",
+        "eventAudience": "shared",
+        "season": "christmas",
+        "rideResultCount": 2
+      },
+      "cooldownSec": 1200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "vy",
+          "text": "That tree looked amazing when it lit up!",
+          "performance": "genuine happy recollection, lift on amazing, settle at end",
+          "gapAfterMs": 450,
+          "lineId": "duo.finale_good.01.01",
+          "audioKey": "duo_finale_good_01_01_en",
+          "estimatedSubtitleMs": 3190,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "That tree looked amazing when it lit up!",
+          "subtitle": {
+            "en-US": "That tree looked amazing when it lit up!",
+            "vi-VN": "Ê, hồi nãy cái cây sáng lên đẹp ghê!"
+          }
+        },
+        {
+          "speaker": "bin",
+          "text": "Hey, we actually timed that right.",
+          "performance": "vui bất ngờ",
+          "gapAfterMs": 0,
+          "lineId": "duo.finale_good.01.02",
+          "audioKey": "duo_finale_good_01_02_en",
+          "estimatedSubtitleMs": 2580,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Hey, we actually timed that right.",
+          "subtitle": {
+            "en-US": "Hey, we actually timed that right.",
+            "vi-VN": "Ừ, hai đứa mình bấm được luôn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "duo.finale_partial.01",
+      "kind": "duo",
+      "topic": "finale_partial",
+      "scope": "shared",
+      "requires": {
+        "pairPresent": true,
+        "event": "ride_landed_pair",
+        "eventAudience": "shared",
+        "season": "christmas",
+        "rideResultCountIn": [
+          0,
+          1
+        ]
+      },
+      "cooldownSec": 1200,
+      "weight": 1,
+      "turns": [
+        {
+          "speaker": "bin",
+          "text": "Our timing was a little off, but we made it.",
+          "performance": "light, accepting, no blame; smile in but we made it",
+          "gapAfterMs": 450,
+          "lineId": "duo.finale_partial.01.01",
+          "audioKey": "duo_finale_partial_01_01_en",
+          "estimatedSubtitleMs": 3850,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Our timing was a little off, but we made it.",
+          "subtitle": {
+            "en-US": "Our timing was a little off, but we made it.",
+            "vi-VN": "Mặc dù hơi lệch nhịp, vẫn về tới nè."
+          }
+        },
+        {
+          "speaker": "vy",
+          "text": "Yeah. Still had fun.",
+          "performance": "ấm, không dỗ trẻ",
+          "gapAfterMs": 0,
+          "lineId": "duo.finale_partial.01.02",
+          "audioKey": "duo_finale_partial_01_02_en",
+          "estimatedSubtitleMs": 2000,
+          "audioDurationMs": null,
+          "voiceStatus": "unrecorded",
+          "locale": "en-US",
+          "spokenText": "Yeah. Still had fun.",
+          "subtitle": {
+            "en-US": "Yeah. Still had fun.",
+            "vi-VN": "Ừ, vui là được mà."
+          }
+        }
+      ]
+    }
+  ],
+  "subtitleLocales": [
+    "en-US",
+    "vi-VN"
+  ]
+}

@@ -1,32 +1,45 @@
-# Chuyến xe tuần lộc: đạo diễn, QTE, đồng bộ (Director's Bible 22.12.2026)
+# Chuyến xe Noel Expanse (S00–S53)
 
-| File | Việc |
+Hợp đồng: `VIBELAB_Noel_Expanse_Cinematic_QTE_Direction_Bible` (22.12). Bản đồ: `Noel_Expanse_World.blend`.
+
+| Tệp | Việc |
 |---|---|
-| `src/features/xmas-ride.js` | asset, tuyến, xe, cổng, FINALE, mời / lên xe / xuống xe |
-| `src/features/xmas-ride/timeline.js` | bảng cue S00–S15, cửa sổ QTE, phiên hai người (thuần logic) |
-| `src/features/xmas-ride/shots.js` | vị trí máy, điểm nhìn, ống kính của từng cảnh |
-| `src/features/xmas-ride/ride-ui.js` + mục 12 `tools/ui/lumina.src.css` | Twin Orbit, rail hành trình, kết quả, Thoát |
-| `src/features/xmas-ride/clips.js` | chỗ cắm clip Blender |
-| `tools/xmas/ride_test.mjs` | 58 phép thử tất định: `node tools/xmas/ride_test.mjs` |
+| `src/features/xmas-ride.js` | điều phối: mời, chuyển pha, nhân vật, xe, máy quay, 5 sự kiện, trả trạng thái |
+| `src/features/noel/timeline.js` | 54 cảnh gốc + 8 cảnh phụ (hậu tố chữ), mốc quãng đường, luật 5 QTE, phiên hai người. Thuần logic |
+| `src/features/noel/route.js` | tuyến C00–C05 theo toạ độ Blender, đồng hồ tối thiểu độ giật, hướng / nghiêng xe. Thuần logic |
+| `src/features/noel/shots.js` | vị trí máy, điểm nhìn, tiêu cự, DOF, chỗ đặt phím từng cảnh. Thuần logic |
+| `src/features/noel/perf.js` | bảng diễn xuất theo cue (nhìn, thân, tay, nét mặt) |
+| `src/features/noel/actor.js` | lớp cộng thêm lên xương (thân, đầu, IK tay, nắm tay); trả xương lại mỗi khung |
+| `src/features/noel/rig.js` | xe, tuần lộc, dây cương, đèn lồng, chuông, túi quà, quà, sao cầm tay |
+| `src/features/noel/stage.js` | cảnh three riêng cho thành phố, đèn, hậu kỳ, DOF, tuyết / gió / hạt |
+| `src/features/noel/world.js` | nạp và vẽ thành phố (`assets/noel/`, 12,8 MB + 3 ảnh) |
+| `src/features/noel/ui.js` + `tools/ui/lumina.src.css` mục 12 | đồ hoạ QTE (canvas), màn đen, tổng kết |
 
-## Khác bible (giữ theo repo thật)
-- Bible chụp bản cũ: WIND = điểm 9, GIFT = 13, FINALE = 19. Tuyến hiện tại (đã duyệt 22/12): **12 / 16 / 22**. Giữ tuyến, giữ `KNOTS`, `VC` = 9 m/s.
-- "+X right" trong bible là trục +X của xe = bên TRÁI người lái. Giữ đúng dấu số của bible; máy quay đứng một phía đó suốt chuyến.
-- S00, S04–S08: tính lại vị trí để thấy đủ hai người (vị trí gốc chỉ thấy người ngồi ngoài). S02: còn trong lòng cổng thì máy đi giữa.
-- S09: xe nằm 1/3 PHẢI, không phải trái. Muốn bên trái phải nhảy trục 180° ngay trước S10.
-- S06 bắt đầu T_WIND+1,55 s (bible: sau 0,25–0,35 s): chốt muộn nhất +0,35 s vì trễ mạng, rồi giữ 0,3 s cho xem kết quả.
+## Pha
+`IDLE → INVITE → READY → ROOF (S00–S10, 20,5 s) → đen: tải, đổi cảnh, hai máy báo rdy, A hẹn giờ → CITY (S11–S51, 152,8 s) → đen → LAND (S52–S53, 7,7 s) → trả trạng thái`.
+Đi đôi chạy theo đồng hồ chung (lệch đo lúc mời). Người kia rời / rớt mạng: trợ lý lo tiếp vai đó, chuyến luôn tới đích. Đi một mình: khựng máy hoặc ẩn tab thì chuyến đứng chờ.
+Thành phố là cảnh thứ hai trong cùng engine, không phải đổi map qua iframe. Cảnh sân thượng đứng yên trong bộ nhớ, không ẩn / hiện từng vật.
 
-## Đồng bộ
-- `inv(t0)` → `ans(t0,t1,t2)` đo độ lệch đồng hồ → `go(at, off)` mang giờ cất cánh chung.
-- Đi đôi: thời gian chuyến = đồng hồ, tab ngủ dậy thì nhảy tới đúng chỗ. Đi một mình: khựng trên 1 s thì chuyến đứng chờ.
-- `tap {sid, ev, r, at, seq}`; A chốt và phát `res {sid, ev, A, B, count}`. Bỏ gói sai sid / sự kiện / vai / thứ tự / ngoài cửa sổ / muộn.
-- Cửa sổ bấm `[q0, q0+1,3)`. Sau đó chỉ chờ thêm 0,35 s cho gói bấm đúng giờ đang trên mạng. Luật điểm không đổi.
-- B không nhận được `res`: gió +1,2 s, FINALE trước lúc chạm 0,1 s thì tự chốt theo dấu đã biết và ghi cảnh báo.
-- Mất kết nối: chờ 4 s, rồi trợ lý đi tiếp. QTE đang mở lúc rớt không được đánh dấu hộ.
+## Dựng lại thành phố từ .blend
+```
+python3 tools/noel/export_world.py world.blend dump/     # pip install bpy
+python3 tools/noel/dump_to_near.py                        # gom lưới gần
+node tools/noel/pack_world.mjs                            # world.bin / world.json
+python3 tools/noel/bake_maps.py dump/ maps.npz light.webp # vũng đèn, bóng, độ cao mái
+```
+## Kiểm
+```
+node tools/noel/ride_test.mjs                                   # luật QTE, phiên, bảng cảnh
+node tools/noel/survey.mjs s.json && python3 tools/noel/survey.py s.json maps.npz route.png
+node tools/noel/cam_survey.mjs c.json && python3 tools/noel/cam_survey.py c.json maps.npz
+```
+F8 → "Noel Expanse · cảnh S00–S53": nhảy tới từng cảnh. `window.__xmasRide.jump('S47')` làm việc tương tự.
 
-## Cắm clip cuối
-Khai ở `clips.js`: `S05: {A: 'tên clip', B: 'tên clip', dur: 1.3, camera: 'CAM_S05'}`. Lệch độ dài quá 0,05 s hoặc thiếu clip thì giữ blocking và báo trong console.
-**Hiện chưa có clip nào và chưa có bộ phát clip**: file này chỉ kiểm khai báo; phần phát viết khi có file thật để khớp rig.
-
-## Review (F8 → QTE & cảnh)
-Nhảy tới từng cue S00–S15 trên chuyến thật; QTE thành công / trượt; tới màn kết.
+## Phím
+| | A (người mời, cầm cương) | B |
+|---|---|---|
+| Gió | giữ SPACE rồi thả | E trong nhịp |
+| Kênh | D rồi A theo khúc cua | SPACE × 2 |
+| Túi quà | giữ SPACE | E × 3 |
+| Chuông | SPACE × 3 cùng nhịp | SPACE × 3 cùng nhịp |
+| Cây Royal | giữ SPACE, thả đúng nhịp | E đúng nhịp |
