@@ -9,6 +9,7 @@ import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {vurl} from '../manifest.js';
 import {GARDEN, TERRACE, COL_R, CLEAR} from './xmas-garden-data.js';
+import {HOUSE, WASH} from './xmas-house-data.js';
 
 const BASIS = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const TER = [-9.6, 13.06, 2.0];                                            // toạ độ xmasdeck → toạ độ vườn
@@ -51,24 +52,25 @@ function clearMask(TU, off) {
   const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; TU.uXgM.value = t; TU.uXgB.value.set(x0 + off.dx, z0 + off.dz, 1 / (W * c), 1 / (H * c));
 }
 
-export function mountXGarden({scene, gltf, TU, toonMat, off = {dx: 0, dy: 0, dz: 0}, terrace = true, deck = false, indoor = false, front = null}) {
+export function mountXGarden({scene, gltf, house = null, on = null, TU, toonMat, off = {dx: 0, dy: 0, dz: 0}, terrace = true, deck = false, indoor = false, front = null}) {
   const root = new THREE.Group(); root.name = 'XGARDEN'; scene.add(root); root.matrixAutoUpdate = false;
-  clearMask(TU, off); gltf.scene.updateMatrixWorld(true);
+  clearMask(TU, off); gltf.scene.updateMatrixWorld(true); house && house.scene.updateMatrixWorld(true);
   const T = new THREE.Vector3(), Qt = new THREE.Quaternion(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), kinds = new Map(), mats = new Set();
-  const parts = (id, l) => { const n = gltf.scene.getObjectByName(id + '__L' + l), o = []; n && n.traverse(m => { if (m.isMesh) o.push({g: m.geometry, m: m.material, L: m.matrixWorld.clone()}); }); return o; };
-  const list = GARDEN.map(p => [p, 0]).concat(terrace ? TERRACE.map(p => [p, 1]) : []), lamps = [];
-  for (const [[id, x, y, z, s, yaw], t] of list) {
+  const parts = (id, l) => { const n = gltf.scene.getObjectByName(id + '__L' + l) || house && house.scene.getObjectByName(id + '__L' + l), o = []; n && n.traverse(m => { if (m.isMesh) o.push({g: m.geometry, m: m.material, L: m.matrixWorld.clone()}); }); return o; };
+  const list = GARDEN.map(p => [p, 0]).concat(terrace ? TERRACE.map(p => [p, 1]) : []).concat(house && on ? HOUSE.filter(p => on(p[6])).map(p => [p, 0]) : []), lamps = [];
+  for (const [[id, x, y, z, s, yaw, anchor], t] of list) {
     let K = kinds.get(id);
     if (!K) { K = {id, items: [], lv: [0, 1, 2].map(l => parts(id, l))}; if (!K.lv[0].length) { console.warn('[xgarden] thiếu', id); continue; }
       const b = new THREE.Box3(), bb = new THREE.Box3(); K.lv[0].forEach(p => { p.g.computeBoundingBox(); b.union(bb.copy(p.g.boundingBox).applyMatrix4(p.L)); }); K.sph = b.getBoundingSphere(new THREE.Sphere()); kinds.set(id, K); }
     T.set(x + off.dx + (t ? TER[0] : 0), y + off.dy + (t ? TER[1] : 0), z + off.dz + (t ? TER[2] : 0)); Qt.setFromAxisAngle(Y, yaw); Array.isArray(s) ? Sc.fromArray(s) : Sc.setScalar(s);
     const M = new THREE.Matrix4().compose(T, Qt, Sc);
     // nhìn từ trong phòng: món cao đứng ngay trước mặt cắt của phòng sẽ che phòng → không dựng ở map đó
-    if (front) { const q = K.sph.clone().applyMatrix4(M); if (q.center.x + q.radius * .6 > front.x0 && q.center.x - q.radius * .6 < front.x1 && q.center.z > front.z && q.center.z < front.z + 14 && q.center.y + q.radius * .8 > (front.y0 || 0) + 1.9) continue; }
+    if (front && !anchor) { const q = K.sph.clone().applyMatrix4(M); if (q.center.x + q.radius * .6 > front.x0 && q.center.x - q.radius * .6 < front.x1 && q.center.z > front.z && q.center.z < front.z + 14 && q.center.y + q.radius * .8 > (front.y0 || 0) + 1.9) continue; }
     K.items.push({M, s: K.sph.clone().applyMatrix4(M), l: -1});
     const li = LIGHT[id]; if (li) lamps.push({p: new THREE.Vector3(T.x, T.y + li[0] * Sc.y, T.z), r: li[1] * Math.min(1, .55 + Sc.y * .45), w: li[2]});
   }
   DECK.forEach(d => lamps.push({p: new THREE.Vector3(d[0] + TER[0] + off.dx, d[1] + TER[1] + off.dy, d[2] + TER[2] + off.dz), r: d[3], w: d[4]}));
+  if (house) WASH.forEach(d => lamps.push({p: new THREE.Vector3(d[0] + off.dx, d[1] + off.dy, d[2] + off.dz), r: d[3], w: d[4]}));
   for (const K of kinds.values()) K.draw = K.lv.map((ps, l) => ps.map(p => {
     if (!mats.has(p.m)) { mats.add(p.m); p.m.userData.noSty = true; for (const k of ['map', 'normalMap', 'roughnessMap']) if (p.m[k]) p.m[k].anisotropy = 4; toonMat(p.m); }
     const im = new THREE.InstancedMesh(p.g, p.m, K.items.length); im.name = K.id + '_L' + l; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.receiveShadow = l < 2; im.castShadow = l < 2; im.matrixAutoUpdate = false; root.add(im); return {im, L: p.L}; }));

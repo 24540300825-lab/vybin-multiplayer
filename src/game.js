@@ -15,6 +15,7 @@ import {MAP_CONFIGS} from './map-configs.js';
 import {TU,applyToon,patchLeafMask,hexV,TP,DEPTH_LEAF} from './toon.js';
 import {Perf} from './perf.js';
 import {FU,vertFol2,FRAG_PARS,FRAG_COLOR,OCC_GLSL,makeDepthMat,bindTU,HANA_SWAY_FN} from './foliage.js';
+import {NAV_KEEP} from './nav-l1l2.js';
 import {replaceIndoorPots,replacePlanterPots} from './hana-ext.js';
 import {HU,HANA_PMASK,HANA_VERT_PARS,HANA_VERT,HANA_SOLID_VERT_PARS,HANA_SOLID_VERT,HANA_CUT,HANA_FRAG_PARS,HANA_COLOR} from './hana.js';
 import {setupExterior,LEVELS} from './exterior.js';
@@ -276,11 +277,20 @@ ${HANA_COLOR}
           vec3 er=mix(uAmbG,uAmbS,smoothstep(-0.35,0.75,Rw.y))*(0.75+0.35*smoothstep(0.55,0.95,Rw.y));
           col=mix(col,col*0.55+F0*er*0.95,mt*(1.0-rg*0.55));col+=min(F0*sp,vec3(0.9));}
          #endif
+         #if defined(VY_PBR)&&defined(USE_SHEEN)
+         {float fz=pow(1.0-clamp(dot(geometryNormal,geometryViewDir),0.0,1.0),2.6);col+=sheenColor*fz*(uAmbS*0.9+uSunC*(0.35*I*vis));}   // viền lông vải (sofa, thảm, rèm)
+         #endif
+         #if defined(VY_PBR)&&defined(USE_AOMAP)
+         col*=mix(1.0,texture2D(aoMap,vAoMapUv).r,aoMapIntensity);   // AO nướng sẵn của bản bàn giao (UV1)
+         #endif
          #ifdef VY_AO
          if(uAOK>0.001){// AO bake sẵn (nhân vào TỔNG màu, sau cả ánh đèn nội thất) (khối 3D, src/ao.js): đọc tại vị trí + pháp tuyến×0.12 m; mờ dần ra ngoài khối; yếu hơn ở chỗ đang có nắng để nổi highlight
           vec3 qA=(vWP+wn*0.12-uAOB)*uAOS;
           float wA=smoothstep(0.0,0.03,qA.x)*smoothstep(1.0,0.97,qA.x)*smoothstep(0.0,0.03,qA.y)*smoothstep(1.0,0.97,qA.y)*smoothstep(0.0,0.03,qA.z)*smoothstep(1.0,0.97,qA.z);
           float dA=clamp(aoFetch(qA)*1.7,0.0,1.0)*wA*uAOK*mix(1.0,0.6,I*vis);
+          #if defined(VY_PBR)&&defined(USE_AOMAP)
+          dA*=0.7;   // đã có AO nướng ở khe tiếp xúc → không tối hai lần
+          #endif
           col*=mix(vec3(1.0),uAOC,clamp(dA,0.0,1.0));}
          #endif
          #ifdef VY_WINLIT
@@ -301,7 +311,7 @@ ${HANA_COLOR}
          #endif
          }
         #include <opaque_fragment>`);if(HN&&(HN.sil||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',HANA_CUT+'#include <clipping_planes_fragment>');if(HN&&(HN.ground||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\n{float hmd=distance(vWP.xz,cameraPosition.xz);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(uHMist.x,uHMist.y,hmd)*uHMist.z);}\n#endif');if(STY&&!HN)STY.patch(sh,m);if(m.userData.vyDec)patchDecal(sh,m)};
-      m.customProgramCacheKey=()=>'vytoon15'+(m.userData.hana?'H'+m.userData.hana.kind+(m.userData.hana.sil?'s':'')+(m.userData.hana.dmap?'d':'')+(m.userData.hana.dattr?'a':'')+(m.userData.hana.ground?'g':'')+(m.userData.hana.card?'c':''):'')+(isGlow(m)?'Y':'')+(twinkle(m)?'t':'')+(m.userData.noSty&&!m.userData.hana?'B':'')+(snowUp(m)?'u':'')+(/^M_Glass/.test(m.name||'')?'w':'')+(aoOn(m)?'A':'')+(STY?STY.key(m):'')+(m.userData.vyDec?'D'+m.userData.vyDec:'')+(m.userData.occW?'W':(m.userData.occF?'X':''))+(m.userData.fol2?'F':'')+(m.userData.stemR?'R':'')+(m.userData.tsway?'T':'')+(m.userData.grass?'G':'')+(m.userData.cloudV?'c':'')+(m.userData.squash||m.userData.grass?'q':'')+(m.userData.occ?'o':'')+(m.userData.leafMask?'L':'')+((/Wind/i.test(m.name||'')||m.userData.sway||/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||''))?'s':'')+(((/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||'')||m.userData.leaf)&&!m.userData.noLeaf)?'f':'')+((m.userData.ground||/Stylized Grass/i.test(m.name||''))?'g':'');m.needsUpdate=true;}
+      m.customProgramCacheKey=()=>'vytoon16'+(m.userData.hana?'H'+m.userData.hana.kind+(m.userData.hana.sil?'s':'')+(m.userData.hana.dmap?'d':'')+(m.userData.hana.dattr?'a':'')+(m.userData.hana.ground?'g':'')+(m.userData.hana.card?'c':''):'')+(isGlow(m)?'Y':'')+(twinkle(m)?'t':'')+(m.userData.noSty&&!m.userData.hana?'B':'')+(snowUp(m)?'u':'')+(/^M_Glass/.test(m.name||'')?'w':'')+(aoOn(m)?'A':'')+(STY?STY.key(m):'')+(m.userData.vyDec?'D'+m.userData.vyDec:'')+(m.userData.occW?'W':(m.userData.occF?'X':''))+(m.userData.fol2?'F':'')+(m.userData.stemR?'R':'')+(m.userData.tsway?'T':'')+(m.userData.grass?'G':'')+(m.userData.cloudV?'c':'')+(m.userData.squash||m.userData.grass?'q':'')+(m.userData.occ?'o':'')+(m.userData.leafMask?'L':'')+((/Wind/i.test(m.name||'')||m.userData.sway||/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||''))?'s':'')+(((/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||'')||m.userData.leaf)&&!m.userData.noLeaf)?'f':'')+((m.userData.ground||/Stylized Grass/i.test(m.name||''))?'g':'');m.needsUpdate=true;}
 
   // mái ngói cánh Vy/Bin: GLB ngoại cảnh chỉ có mái cánh phòng khách (Roof_Living) → nhân bản sang 2 cánh kia
   // (khớp kích thước mái gốc Roof_Vy/Roof_Bin trong LIVING_ROOM.glb: rộng 10.85, lệch tâm ±0.425, cao 6.4). skipX = x tâm cánh đang ở (giữ hở để nhìn vào)
@@ -365,6 +375,9 @@ ${HANA_COLOR}
     g.setIndex(out);o.geometry=g;console.log('[cutTop] '+o.name+': '+(ix.length-out.length)/3+' tam giác bỏ')})}
   env.updateMatrixWorld(true);
   let EXT=null;
+  // mùa Noel nhà L2: hoa bồn cửa sổ trệt nhường chỗ cho cành thông VLX (src/season/xmas-house-data.js); mùa khác giữ hoa
+  const xmasBoxes=r=>{if(!ctx.xgOn||!r)return;r.traverse(o=>{if(!o.isMesh||!/^M_L2_(Leaf|Bloom)/.test((o.material&&o.material.name)||''))return;for(let p=o;p;p=p.parent)if(/^L2_Upgrade_(Living|Bin|Vy)_Front/.test(p.name)){o.visible=false;return}})};
+  if(OUTD)xmasBoxes(env);
   if(OUTD){const _t0=performance.now();EXT=setupExterior({scene,env,MC,toonMat,ultra:wantUltra(),hana:HKIT,renderer});api.stylize(EXT.group);console.log('[ext] setup '+Math.round(performance.now()-_t0)+'ms');if(/[?&]tune\b/.test(location.search))import('./tune.js').then(m=>m.mountTune(EXT,FU));for(let i=envMeshes.length-1;i>=0;i--)if(!envMeshes[i].parent)envMeshes.splice(i,1);
     env.traverse(o=>{if(o.isMesh&&/^Stylized Grass$/.test((o.material&&o.material.name)||''))o.visible=false;if(o.isMesh&&/^\.SF_/.test(o.name))o.visible=false});env.updateMatrixWorld(true)}
   // ===== map TRONG NHÀ có ngoại cảnh: dùng lại nguyên map ngoài vườn (map-exterior, đúng như bản đang chạy) quanh căn nhà =====
@@ -372,6 +385,7 @@ ${HANA_COLOR}
   let EXTV=null,extG=null;
   if(!OUTD&&MC.ext&&ctx.ext){const X=MC.ext,_t0=performance.now();extG=ctx.ext.scene;extG.name='__EXTERIOR__';
     extG.traverse(o=>{if((X.hide&&X.hide.test(o.name))||(L2&&X.hideL2&&X.hideL2.test(o.name))||(L3&&X.hideL3&&X.hideL3.test(o.name))||(L4&&X.hideL4&&X.hideL4.test(o.name))||/^Interior_(Bin|Living|Vy)/.test(o.name))o.visible=false});   // hộp tối giả nội thất sau cửa sổ: kính đã đặc nên không cần, và để chỗ 'khoét' tường hàng xóm không lộ mảng đen
+    xmasBoxes(extG);
     addWingRoofs(extG,X.roofX);
     extG.position.set(X.dx||0,X.dy||0,X.dz||0);extG.updateMatrixWorld(true);
     if(X.roofX!=null){const c=new THREE.Vector3(),M=new THREE.Matrix4();extG.traverse(o=>{if(!o.isInstancedMesh)return;let p=o.parent,inHouse=false;for(;p;p=p.parent)if(/^HOUSE_L[123]/.test(p.name))inHouse=true;if(!inHouse)return;
@@ -521,6 +535,7 @@ ${HANA_COLOR}
     for(const S of stairs){if(x>S.x0-0.02&&x<S.x1+0.02&&z>S.z0&&z<S.z1+0.02){blocked[lv][j*G.W+i]=1;hard[lv][j*G.W+i]=1}
       else if(x>S.x0-0.16&&x<S.x1+0.16&&z>S.z0&&z<S.z1-0.03){blocked[lv][j*G.W+i]=1;hard[lv][j*G.W+i]=1}}}      // vành đệm bán kính nhân vật dọc hông cầu thang: đường đi không sượt/cắt góc hông
   console.log('colliders',cols[0].length,cols[1].length);
+  {const K=NAV_KEEP[MAPID];if(K&&G.W===125&&env.getObjectByName('VL_Foliage_'+({living:'Plant_Bath',bin:'Plant_Bath',vy:'Plant_Bath',game:'Plant_Desk',workshop:'Plant_Living',memory:'Plant_Stairs'})[MAPID]))K.forEach((L,lv)=>{for(let q=0;q<L.length;q+=3){const k=L[q];blocked[lv][k]=L[q+1]&1;hard[lv][k]=L[q+1]>>1;jh[lv][k]=L[q+2]}})}   // đồ hoạ L1/L2 mới, va chạm giữ nguyên
   window.__G={G,blocked,A,cols,envMeshes,isUnder,CHAIR,stairs,jh,hard,findPath};
   const colGroup=new THREE.Group();colGroup.visible=false;scene.add(colGroup);
   cols.forEach((arr,lv)=>arr.forEach(b=>colGroup.add(new THREE.Box3Helper(b,lv?0x44ff88:0xff5555))));
@@ -1606,7 +1621,10 @@ ${HANA_COLOR}
     o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));o.material=ground.material;o.receiveShadow=ground.receiveShadow}))}
 
   // chậu trong phòng (HANA): phải chạy TRƯỚC khi gộp mesh tĩnh (cây placeholder bị gộp mất)
-  if(HKIT&&!OUTD){try{const n=replaceIndoorPots(env,HKIT.kits,'pot5',SEASON&&SEASON.id==='christmas'&&ctx.xgIndoor?(api.xPots=[]):null);if(n)console.log('[hana] chậu trong phòng → chậu sứ HANA: '+n);const m=replacePlanterPots(env,HKIT.kits,env);if(m)console.log('[hana] cây placeholder trong phòng → chậu HANA: '+m)}catch(e){console.warn('[hana] pots',e)}}
+  // bản L1/L2 mới: phòng đã có cây dựng tay (VL_Foliage_*) → KHÔNG chạy bước chậu HANA (sẽ ẩn / nhân đôi cây); các map khác giữ HANA như cũ
+  let vlPlants=false;env.traverse(o=>{if(/^VL_Foliage_/.test(o.name))vlPlants=true});
+  if(vlPlants)env.traverse(o=>{if(/^grass-generic-thick-sprig-a/.test(o.name))o.visible=false});   // phòng khách: 6 khóm cỏ cũ còn sót trong chậu, đâm xuyên cây mới
+  if(HKIT&&!OUTD&&!vlPlants){try{const n=replaceIndoorPots(env,HKIT.kits,'pot5',SEASON&&SEASON.id==='christmas'&&ctx.xgIndoor?(api.xPots=[]):null);if(n)console.log('[hana] chậu trong phòng → chậu sứ HANA: '+n);const m=replacePlanterPots(env,HKIT.kits,env);if(m)console.log('[hana] cây placeholder trong phòng → chậu HANA: '+m)}catch(e){console.warn('[hana] pots',e)}}
   // ===== TỐI ƯU: gộp mesh tĩnh theo material (batching), tắt matrix auto, ngoại cảnh: bỏ bóng + cull theo khoảng cách =====
   const OPT={far:[],inst:[]};
   const maxAniso=renderer.capabilities.getMaxAnisotropy();
@@ -1658,15 +1676,22 @@ ${HANA_COLOR}
     if(GLASS.top){const d=cam.y-GLASS.top.T.y;GLASS.top.mat.uniforms.uA.value=Math.min(1,Math.max(0,(d-1)/4))}               // camera thấp hơn nóc thì nóc biến mất
   }
   buildGlass();
+  // node nhà còn hiện ở map này — ghi TRƯỚC khi gộp mesh (gộp xong node biến mất) → đồ Noel treo trên nhà biết chỗ bám còn hay không
+  const XANCH=new Set();(extG||env).traverse(o=>{if(!/^(L2_|Facade_)/.test(o.name))return;for(let q=o;q;q=q.parent)if(!q.visible)return;XANCH.add(o.name)});
+  // Vật liệu có AO nướng trên UV1 mà lưới KHÔNG có uv1 (khối lấp khe, lưới sinh trong game) → three biên dịch shader theo lưới gặp trước → cả vật liệu hỏng (tường biến mất).
+  // Mọi lưới như vậy dùng bản sao không AO nướng.
+  const NOAO1=new Map(),noAo1=m=>{if(!m||!m.aoMap||!m.aoMap.channel)return m;let c=NOAO1.get(m);if(!c){c=m.clone();c.userData={...m.userData};c.aoMap=null;c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;NOAO1.set(m,c)}return c};
+  const fixUv1=r=>r&&r.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.attributes.uv1)return;o.material=Array.isArray(o.material)?o.material.map(noAo1):noAo1(o.material)});
+  fixUv1(env);fixUv1(extG);
   // MC.seam: mép tường phòng giáp nhà chính bị hở (vỏ ngoài phía trước của chính phòng bị ẩn để nhìn vào) → khối tường lấp kín,
   // mặt trong cùng chất liệu tường phòng, các mặt ngoài cùng chất liệu tường nhà chính → nhìn như một mảng tường liền
   if(MC.seam&&extG)for(const S of [].concat(MC.seam)){let wallM=null,innM=null;
     extG.traverse(o=>{if(!wallM&&o.isMesh&&o.material&&/^Stylized\s+Concrete/i.test(o.material.name||''))wallM=o.material});
     env.traverse(o=>{if(!innM&&o.isMesh&&o.material&&o.material.name===S.inner)innM=o.material});
     if(wallM){const w=S.x1-S.x0,h=S.y1-S.y0,d=S.z1-S.z0,g=new THREE.BoxGeometry(w,h,d);
-      const sides=['px','nx','py','ny','pz','nz'],mats=sides.map(f=>f===S.side&&innM?innM:wallM);
+      const sides=['px','nx','py','ny','pz','nz'],mats=sides.map(f=>noAo1(f===S.side&&innM?innM:wallM));
       const m=new THREE.Mesh(g,mats);m.position.set((S.x0+S.x1)/2,S.y0+h/2,(S.z0+S.z1)/2);m.name='SEAM_FILL';m.castShadow=true;m.receiveShadow=true;scene.add(m);m.updateMatrixWorld(true);
-      STY.boxUV(m,2.6,2.6,false)}}
+      if(!wallM.userData.noSty)STY.boxUV(m,2.6,2.6,false);else{const uv=g.attributes.uv,D=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const q=D[i>>2];uv.setXY(i,uv.getX(i)*q[0]/2,uv.getY(i)*q[1]/2)}uv.needsUpdate=true}}}
   (function optimizeEnv(){
     // shading: mặt phẳng giữ phẳng (crease 45°), organic giữ smooth
     {const ORG=/Plant|Pouf|Sofa|Armchair|Pillow|Cushion|Blanket|Duvet|Mattress|Lamp|Toilet|Pendant|Stool|Rug|Curtain|Fairy|Bulb|Globe|Knob|Hook|Sphere/i;
@@ -1674,7 +1699,8 @@ ${HANA_COLOR}
      const isOrg=o=>{if(o.material&&ORG.test(o.material.name||''))return true;for(let p=o,i=0;p&&p!==env&&i<5;p=p.parent,i++)if(ORG.test(p.name))return true;return false};
      const isOut=o=>{for(let p=o;p&&p!==env;p=p.parent)if(OUT0.test(p.name))return true;return false};
      const cache=new Map();let nf=0;
-     env.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry.attributes.normal||isOut(o)||isOrg(o))return;
+     env.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry.attributes.normal||isOut(o)||isOrg(o)||(o.material&&o.material.userData&&o.material.userData.noSty))return;   // lưới bàn giao đã có pháp tuyến bo cạnh → giữ nguyên
+
        let g=cache.get(o.geometry);
        if(g===undefined){try{g=toCreasedNormals(o.geometry,0.785)}catch(e){g=null}cache.set(o.geometry,g)}
        if(g){o.geometry=g;nf++}});
@@ -2417,8 +2443,10 @@ ${HANA_COLOR}
    const cell=aoGrid(bb,0.15);{const cf={bounds:bb,cell,R:0.9,rays:OUTD?24:36};if((TP.ao==null?0.7:TP.ao)>0)setTimeout(()=>ao.bake(cf),400);else ao.bake(Object.assign({},cf,{sync:false,defer:true}));window.__aoEnsure=()=>ao.ensure();}window.__aoDirty=()=>ao.dirty();}
   var XG=null;const XGF=new THREE.Vector3();   // var + function: loop() ở trên chạy khung đầu TRƯỚC dòng này (bản thử ?test không gọi loop nên không lộ)
   api.mountXIndoor=(M,gltf)=>{const P=api.xPots;api.xPots=null;if(!P||!P.length)return;if(!gltf){P.forEach(p=>p.place());return}const r=M.mountIndoor({gltf,list:P,toonMat});scene.add(r);api.xIn=r};
-  api.mountXGarden=(M,gltf)=>{const o=extG?{dx:extG.position.x,dy:extG.position.y,dz:extG.position.z}:{dx:0,dy:0,dz:0},hs=(MC.ext&&MC.ext.hideSeason)||null;
-    XG=M.mountXGarden({scene,gltf,TU,toonMat,off:o,terrace:MAPID==='xmasdeck'||!(hs&&hs.test('XM_Ride_Terrace')),indoor:!OUTD&&MAPID!=='xmasdeck',front:!OUTD&&MAPID!=='xmasdeck'&&MC.glass&&MC.glass.front||null});api.xg=XG;updXG(1);return XG};
+  api.mountXGarden=(M,gltf,house)=>{const o=extG?{dx:extG.position.x,dy:extG.position.y,dz:extG.position.z}:{dx:0,dy:0,dz:0},hs=(MC.ext&&MC.ext.hideSeason)||null;
+    // node ngoại thất mà món trang trí bám vào còn hiện ở map này không (vào phòng: mặt tiền / mái của phòng bị ẩn → đồ treo trên đó cũng ẩn)
+    const on=nm=>XANCH.has(nm);
+    XG=M.mountXGarden({scene,gltf,house,on,TU,toonMat,off:o,terrace:MAPID==='xmasdeck'||!(hs&&hs.test('XM_Ride_Terrace')),indoor:!OUTD&&MAPID!=='xmasdeck',front:!OUTD&&MAPID!=='xmasdeck'&&MC.glass&&MC.glass.front||null});api.xg=XG;updXG(1);return XG};
   function updXG(dt){if(!XG)return;const l=lvlOf();XG.update(camera,controls.target,renderer.domElement.height,dt,l);
     // đèn ngoài trời chỉ sáng theo giờ (uLK trong nhà luôn ≥ 0.7): map vườn + sân thượng dùng riêng nhóm vũng sáng này
     if(OUTD||MAPID==='xmasdeck'){const on=XGON;XGF.copy(controls.target).lerp(camera.position,0.12);XG.lights(TU,XGF,l,on);TU.uLK.value=on*0.95;TU.uLPC.value.set(1,0.66,0.33)}};

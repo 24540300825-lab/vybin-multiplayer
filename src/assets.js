@@ -87,6 +87,19 @@ function toFloatNormals(g) {
   });
 }
 
+// Gói L1/L2: texture nằm ở assets/vl/<md5>.* dùng chung cho mọi phòng + ngoại thất. Cùng file → dùng chung MỘT Source
+// → three chỉ đẩy lên GPU một lần (khoá theo source), dù phòng và ngoại thất là hai GLB khác nhau.
+const SRC = new Map();
+function shareTextures(g) {
+  const P = g.parser, J = P && P.json; if (!J || !J.images || !J.images.some(i => i.uri)) return;
+  const seen = new Set();
+  g.scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m);
+    for (const k in m) { const t = m[k]; if (!t || !t.isTexture || seen.has(t)) continue; seen.add(t);
+      const im = t.image, u = im && (im.currentSrc || im.src) || '', q = u.match(/assets\/vl\/[^?#]+/); if (!q) continue;
+      if (SRC.has(q[0])) t.source = SRC.get(q[0]); else SRC.set(q[0], t.source);
+      if (k === 'aoMap' && m.metalnessMap !== t && t.channel === 1) { t.format = THREE.RedFormat; t.needsUpdate = true; } } } });   // AO nướng 4K chỉ có 1 kênh → R8 (89 MB → 22 MB, giá trị y hệt)
+}
+
 // load: trả về gltf (cache trong bộ nhớ). onProgress(frac 0..1)
 export function load(id, onProgress) {
   const a = REG.get(id); if (!a) return Promise.reject(new Error('unknown asset ' + id));
@@ -97,7 +110,7 @@ export function load(id, onProgress) {
     const buf = await fetchBuf(a.url, (g, t) => onProgress && onProgress(Math.min(0.99, g / (t || a.size)) * 0.85));
     onProgress && onProgress(0.9);
     const g = await parse(buf);
-    toFloatNormals(g);
+    toFloatNormals(g); shareTextures(g);
     a.value = g; a.state = 'loaded'; onProgress && onProgress(1);
     return g;
   })().catch(e => { a.state = 'error'; a.promise = null; throw e; });
