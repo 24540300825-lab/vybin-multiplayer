@@ -3,8 +3,11 @@
 <title>VIBE LAB</title>
 <meta name="theme-color" content="#12151b">
 <script>/* UI Review Mode (?review=1, CHỈ bản preview): mọi dữ liệu trình duyệt của phiên xem thử nằm riêng dưới tiền tố "rv:" — không đụng tới cài đặt / dữ liệu của người chơi thật trên cùng trình duyệt. Cổng thật (hỏi máy chủ có phải preview) ở src/review/gate.js */
-(function(){try{var q=new URLSearchParams(location.search),h=location.hostname;if(q.get("review")!=="1")return;
-if(!(h==="localhost"||h==="127.0.0.1"||/^vybin-multiplayer-(?:git-[a-z0-9-]+|[a-z0-9]+)-24540300825-lab\.vercel\.app$/.test(h)))return;
+(function(){try{var q=new URLSearchParams(location.search),h=location.hostname;
+/* Địa chỉ xem thử công khai: LUÔN là sandbox, không bao giờ vào đăng nhập / dữ liệu thật dù thiếu hay sửa ?review */
+if(h==="vibelab-review.vercel.app"){var ch=0;if(q.get("review")!=="1"){q.set("review","1");ch=1}if(!q.has("house")){q.set("house","2");ch=1}if(ch)history.replaceState(null,"",location.pathname+"?"+q+location.hash);var mr=document.createElement("meta");mr.name="robots";mr.content="noindex";document.head.appendChild(mr)}
+if(q.get("review")!=="1")return;
+if(!(h==="localhost"||h==="127.0.0.1"||h==="vibelab-review.vercel.app"||/^vybin-multiplayer-(?:git-[a-z0-9-]+|[a-z0-9]+)-24540300825-lab\.vercel\.app$/.test(h)))return;
 var L=window.localStorage,P="rv:",own=function(k){return k&&k.indexOf(P)===0};
 var S={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,String(v))},removeItem:function(k){L.removeItem(P+k)},
 clear:function(){for(var i=L.length-1;i>=0;i--){var k=L.key(i);if(own(k))L.removeItem(k)}},
