@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {fetchBuf} from '../../assets.js';
 import {vurl} from '../../manifest.js';
+import {DRESS} from './dress.js';
 
 export const MOON = new THREE.Vector3(-0.679, -0.462, 0.571).normalize();      // hướng TỚI trăng (Blender) — "Winter moon" trong file
 const LM = [-480, -200, 960, 4400];                                             // light.webp phủ X0, Y0, rộng, dài (m)
@@ -25,7 +26,7 @@ float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
 vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.078,.070,.128),m=vec3(.024,.034,.084),z=vec3(.006,.011,.034);vec3 c=mix(h,m,smoothstep(0.,.20,t));c=mix(c,z,smoothstep(.16,.85,t));
   float mo=max(dot(d,uMoonD),0.);c+=vec3(.06,.08,.14)*pow(mo,14.)+vec3(.018,.024,.040)*pow(mo,3.);return c;}
-vec3 fogIt(vec3 c,vec3 p){vec3 d=p-uCam;float l=length(d);float f=1.-exp(-pow(l*uFogD,1.15));vec3 v=d/max(l,.01);vec3 fc=mix(uFogC,skyCol(vec3(v.xy,abs(v.z)*.5+.01)),.55);return mix(c,fc,f);}
+vec3 fogIt(vec3 c,vec3 p){if(!(c.r+c.g+c.b>=0.))c=vec3(.02);vec3 d=p-uCam;float l=length(d);float f=1.-exp(-pow(l*uFogD,1.15));vec3 v=d/max(l,.01);vec3 fc=mix(uFogC,skyCol(vec3(v.xy,abs(v.z)*.5+.01)),.55);return mix(c,fc,f);}
 vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.);vec2 e=smoothstep(vec2(0.),vec2(.03,.008),uv)*smoothstep(vec2(0.),vec2(.03,.008),1.-uv);vec4 t=texture2D(uLM,uv);return vec4(t.rgb,e.x*e.y);}
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
@@ -35,6 +36,25 @@ vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoot
   for(int i=0;i<6;i++){vec4 q=uLm[i];if(q.w<.001)continue;vec3 d=q.xyz-p;float d2=dot(d,d);if(d2>1600.)continue;L+=uLmC*q.w*(.30+.70*max(dot(n,d)*inversesqrt(max(d2,.01)),0.))*(1.-smoothstep(500.,1600.,d2))/(1.+d2*.085);}return L;}
 float winK(vec2 p){float b=smoothstep(.28,.74,vn(p*.0135+31.)*.7+vn(p*.041+5.)*.3);return mix(1.,mix(.20,1.50,b),uWv);}
 `;
+// R3-02: model Meshy dùng CHUNG trăng, vũng đèn, sương, sóng sáng với cả thành phố; màu tuyết ép về đúng Snow.Drift nên không lệch tông. kit: x có bản đồ pháp tuyến · y cửa sổ theo khu · z có đèn · w tuyết phủ mặt trên
+const KITFN = `vec3 kitShade(vec3 t,vec3 n,vec3 V,float D,vec3 P,vec3 lp,float r,vec4 kit){float gr=t.g/max(t.r,.01),emk=kit.z*smoothstep(.30,.46,t.r-t.b)*smoothstep(.60,.72,t.r)*smoothstep(.50,.58,gr)*(1.-smoothstep(.80,.88,gr));
+  float mn=min(t.r,min(t.g,t.b)),mx=max(t.r,max(t.g,t.b)),wh=smoothstep(.50,.72,mn)*(1.-smoothstep(.16,.30,mx-mn));vec3 alb=max(pow(t,vec3(1.45))*1.12,vec3(.050,.058,.078));float sn=max(wh,kit.w*smoothstep(.36,.66,n.z)*(1.-emk));
+  float fd=1.-smoothstep(50.,150.,D);if(fd>.01&&sn>.1){vec2 q=P.xy*1.7+P.z;float a0=vn(q);n=normalize(n+vec3(a0-vn(q+vec2(.3,0.)),a0-vn(q+vec2(0.,.3)),0.)*.55*fd*sn);}
+  alb=mix(alb,vec3(.75,.84,1.)*mix(.55,1.,smoothstep(.45,.92,mx)),sn);alb*=mix(.92,1.06,r);float lo=1.-lmAt(P.xy).a,wf=exp(-max(P.z-1.,0.)/11.);vec3 c=alb*(cityLight(P,n,.16)+uWarmC*uWarmK*(.10+lo*.42)*wf*(.7+.6*r));c+=alb*uMoonC*uMoonI*.10*pow(1.-max(dot(n,V),0.),3.);if(kit.y>1.5){vec3 q=lp-vec3(0.,-.12,.50);c+=alb*vec3(1.,.55,.21)*1.5*uEmK/(.35+dot(q,q)*26.);}
+  if(emk>.01){float k=1.;if(kit.y>.5){float pane=h12(floor(lp.xy*.9+r*91.)+floor(lp.z*9.)*7.);k=mix(.55,1.10,pane)*step(.07,pane)*winK(P.xy)*(1.+.04*sin(uTime*(.7+pane)+pane*30.));}c=mix(c,vec3(1.,.47,.10)*2.15*k*uEmK+c*.25,emk);}return c;}`;
+// Tấm xa: ảnh chụp sẵn 16 hướng × 2 độ cao, quay về máy, nhận sáng bằng pháp tuyến thật. Độ sâu đẩy về phía máy nửa thân nhà để không bị mặt đất cắt.
+const IVS = `attribute vec2 position2;attribute vec4 i0,i1,i2;uniform vec3 uCam;uniform vec2 uH;varying vec3 vP,vR0,vR1,vR2;varying vec2 vQ;varying vec4 vF;varying float vR;varying vec3 vL;
+void main(){vec3 X=vec3(i0.x,i1.x,i2.x),Y=vec3(i0.y,i1.y,i2.y),Z=vec3(i0.z,i1.z,i2.z);float s=length(Z),sh=(length(X)+length(Y))*.5;vec3 C=vec3(i0.w,i1.w,i2.w)+Z*.5;vec3 d=uCam-C;float hl=max(length(d.xy),.01);vec2 h=d.xy/hl;float az=atan(dot(h,normalize(Y.xy)),dot(h,normalize(X.xy)));if(dot(X,X)<1e-6)az=0.;float fa=fract(az/6.2831853+1.)*16.;float el=clamp(atan(d.z,hl),0.,.70);
+  vF=vec4(mod(floor(fa),16.),mod(floor(fa)+1.,16.),smoothstep(.34,.66,fract(fa)),smoothstep(.32,.68,clamp((el-.105)/.419,0.,1.)));vec3 tc=vec3(h*cos(el),sin(el)),ri=vec3(-h.y,h.x,0.),up=cross(tc,ri);vec2 q=position2;vQ=q*.5+.5;vec3 p=C+ri*q.x*uH.x*sh+up*q.y*uH.y*s;vP=p;vL=vec3(q.x*uH.x*sh,0.,q.y*.5+.5);vR=fract(sin(dot(vec2(i0.w,i1.w),vec2(12.9898,78.233)))*43758.5453);vR0=i0.xyz/s;vR1=i1.xyz/s;vR2=i2.xyz/s;
+  vec4 g=projectionMatrix*modelViewMatrix*vec4(p,1.),b=projectionMatrix*modelViewMatrix*vec4(p+normalize(d)*s*.75,1.);g.z=b.z/b.w*g.w;gl_Position=g;}`;
+const IFS = `precision highp float;
+#include <common>
+${COMMON}
+${KITFN}
+varying vec3 vP,vR0,vR1,vR2;varying vec2 vQ;varying vec4 vF;varying float vR;varying vec3 vL;uniform sampler2D uAtlas,uAtlasE;uniform vec4 uKit;
+vec2 fr(float a,float e){return vec2((a+clamp(vQ.x,.012,.988))/16.,(e+1.-clamp(vQ.y,.006,.994))*.5);}
+void main(){vec4 a=mix(mix(texture2D(uAtlas,fr(vF.x,0.)),texture2D(uAtlas,fr(vF.y,0.)),vF.z),mix(texture2D(uAtlas,fr(vF.x,1.)),texture2D(uAtlas,fr(vF.y,1.)),vF.z),vF.w);if(a.a<.5)discard;vec3 no=texture2D(uAtlasE,fr(vF.z<.5?vF.x:vF.y,vF.w<.5?0.:1.)).rgb*2.-1.;vec3 n=normalize(vec3(dot(vR0,no),dot(vR1,no),dot(vR2,no))+vec3(0.,0.,1e-4));vec3 V=uCam-vP;float D=length(V);V/=D;
+  gl_FragColor=vec4(fogIt(kitShade(a.rgb/a.a,n,V,D,vP,vL,vR,uKit),vP),1.);}`;
 const VS = `
 attribute vec4 pm;attribute vec4 nm;
 #ifdef INST
@@ -49,6 +69,9 @@ uniform vec3 uC0;uniform float uS0;uniform vec3 uCam;varying vec3 vP;varying vec
 #ifndef FLAT
 varying vec3 vN;
 #endif
+#ifdef TEX
+varying vec3 vR0,vR1,vR2;
+#endif
 void main(){
 #ifdef BIG
   vec3 q=pm.xyz;float mi=nm.w;
@@ -58,6 +81,9 @@ void main(){
   vL=q;
 #ifdef INST
   vec3 p=vec3(dot(i0,vec4(q,1.)),dot(i1,vec4(q,1.)),dot(i2,vec4(q,1.)));vR=fract(sin(dot(vec2(i0.w,i1.w),vec2(12.9898,78.233)))*43758.5453);
+#ifdef ROYAL
+  if(p.z<42.5&&p.z>1.6)p.xy=vec2(-35.57,3815.)+(p.xy-vec2(-35.57,3815.))*(1.+1.15/max(length(p.xy-vec2(-35.57,3815.)),2.));
+#endif
 #ifndef FLAT
   vN=normalize(vec3(dot(i0.xyz,nm.xyz),dot(i1.xyz,nm.xyz),dot(i2.xyz,nm.xyz)));
 #endif
@@ -68,7 +94,11 @@ void main(){
 #endif
 #endif
 #ifdef ATLAS
+#ifdef TEX
+  vR0=i0.xyz;vR1=i1.xyz;vR2=i2.xyz;vUv=auv*16.003663;   // UV 12 bit
+#else
   vUv=auv;
+#endif
 #else
   int k=int(mi+.5);vAlb=uMat[k];vEm=uEm[k];float tf=fract(vEm.w);vMt=floor(vEm.w);if(tf>.4)vAlb.rgb*=mix(.87,1.10,vR);
   if(vEm.x+vEm.y>.05){vec3 dv=uCam-p;float dl=length(dv);p+=dv/dl*(.004+dl*.0007);}   // kính / đèn nhích về phía máy: không nhấp nháy với tường ở xa
@@ -88,6 +118,10 @@ varying vec2 vUv;uniform sampler2D uAtlas,uAtlasE;
 #else
 varying vec4 vAlb;varying vec4 vEm;varying float vMt;
 #endif
+#ifdef TEX
+varying vec3 vR0,vR1,vR2;uniform vec4 uKit;
+${KITFN}
+#endif
 #ifdef ROYAL
 uniform vec4 uRoy;                                    // x: đèn sáng tới độ cao này (m) · y: độ sáng 0..1 · z: màu tươi (2/2) · w: 1 = đã có sao
 #endif
@@ -95,16 +129,28 @@ void main(){
 #ifdef FLAT
   vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));
 #else
-  vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
+  vec3 n=vN/max(length(vN),1e-4)+vec3(0.,0.,step(length(vN),1e-3));if(!gl_FrontFacing)n=-n;
 #endif
   vec3 V=normalize(uCam-vP);float D=length(uCam-vP);vec3 c;
-#ifdef ATLAS
-  vec4 a=texture2D(uAtlas,vUv);vec3 e=texture2D(uAtlasE,vUv).rgb;vec3 alb=a.rgb*a.rgb*1.05;c=alb*cityLight(vP,n,.15)+e*e*vec3(1.,.60,.27)*(1.05+.5*vR)*uEmK*1.25*winK(vP.xy);
+#ifdef TEX
+  vec3 t=texture2D(uAtlas,vUv).rgb;if(uKit.x>.5){vec3 no=texture2D(uAtlasE,vUv).rgb*2.-1.;n=normalize(vec3(dot(vR0,no),dot(vR1,no),dot(vR2,no))+vec3(0.,0.,1e-4));if(dot(n,V)<-.35)n=-n;}
+  c=kitShade(t,n,V,D,vP,vL,vR,uKit);
+#elif defined(ATLAS)
+  vec4 a=texture2D(uAtlas,vUv);vec3 e=texture2D(uAtlasE,vUv).rgb;vec3 alb=mix(pow(a.rgb,vec3(1.65)),vec3(.70,.79,.95),smoothstep(.30,.62,n.z));float wf=exp(-max(vP.z-1.,0.)/8.);c=alb*(cityLight(vP,n,.15)+uWarmC*uWarmK*(.16+.62*wf)*(.6+.8*vR))+e*e*vec3(1.,.60,.27)*(1.05+.5*vR)*uEmK*1.25*winK(vP.xy);
 #else
   vec3 alb=vAlb.rgb;float ro=vAlb.w;vec3 em=vEm.rgb;float glow=em.r+em.g+em.b;
 #ifdef ROYAL
   float lz=vP.z,on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,lz)*uRoy.y;float tw=.80+.20*sin(uTime*2.3+vP.x*3.1+vP.y*2.7+lz*1.9);em*=mix(.05,1.9*tw,on);vec3 tint=.5+.5*cos(6.283*(vec3(.02,.36,.68)+floor(lz*.7+vP.x*.35)*.23));em=mix(em,em*mix(vec3(1.),tint*1.7,.55),uRoy.z*on);
 #endif
+  // R3-02B: bề mặt đọc được chất liệu — tuyết gợn + mảng gió, đường nén có tuyết lem, đá lát có mạch
+  if(vMt>3.5&&vMt<4.5){float fd=1.-smoothstep(60.,190.,D);if(fd>.01){float pk=step(alb.r,.40);vec2 q=vP.xy+vec2(vP.z*.7,vP.z*.4);const float e=.22;vec2 k1=vec2(.55,1.25);
+      float a0=vn(q*k1)+.38*vn(q*2.9+7.),ax=vn((q+vec2(e,0.))*k1)+.38*vn((q+vec2(e,0.))*2.9+7.),ay=vn((q+vec2(0.,e))*k1)+.38*vn((q+vec2(0.,e))*2.9+7.);n=normalize(n+vec3(a0-ax,a0-ay,0.)/e*mix(.40,.16,pk)*fd*smoothstep(.2,.7,n.z));
+      float mo=vn(q*.21+3.)*.6+vn(q*.83)*.4;alb*=mix(1.,mix(mix(.84,1.08,mo),1.,pk),fd);alb=mix(alb,vec3(.56,.64,.78),pk*fd*smoothstep(.46,.78,vn(q*vec2(.31,.24)+11.)*.62+vn(q*1.9)*.38)*.62);}}
+  else if(vMt>6.5&&vMt<7.5&&n.z>.6){vec2 q=vP.xy/vec2(1.15,.62);q.x+=.5*mod(floor(q.y),2.);vec2 g=abs(fract(q)-.5),fw=fwidth(vP.xy)/vec2(1.15,.62)+1e-4;float j=max(smoothstep(.5-.045-fw.x,.5-.02,g.x),smoothstep(.5-.075-fw.y,.5-.03,g.y))*(1.-smoothstep(.25,.7,max(fw.x,fw.y)));
+      alb*=mix(1.,.82+.30*h12(floor(q)),1.-smoothstep(.3,.9,max(fw.x,fw.y)));float du=smoothstep(.42,.74,vn(vP.xy*.42)*.6+vn(vP.xy*2.3)*.4);alb=mix(alb,vec3(.62,.70,.84),clamp(j*.55+du*.62,0.,.85));}
+  if(vMt>7.5&&vMt<8.5||(vMt>3.5&&vMt<4.5&&vP.z>9.&&D>380.)){   // núi: sườn đá lộ, tuyết đọng chỗ thoải, gân núi mịn thay cho mặt tam giác
+    if(n.z<0.)n=-n;vec2 q=vP.xy*.0052;float e=.35;vec3 h3;for(int k=0;k<3;k++){vec2 o=q+(k==1?vec2(e*.0052*28.,0.):k==2?vec2(0.,e*.0052*28.):vec2(0.));float r=1.-abs(vn(o)*2.-1.),r2=1.-abs(vn(o*2.7+4.)*2.-1.),r3=vn(o*7.3+9.);float v=r*.55+r2*.28+r3*.17;if(k==0)h3.x=v;else if(k==1)h3.y=v;else h3.z=v;}
+    n=normalize(n+vec3(h3.x-h3.y,h3.x-h3.z,0.)*7.*smoothstep(0.,60.,vP.z));float sl=smoothstep(.50,.78,n.z+(h3.x-.5)*.35);alb=mix(vec3(.15,.19,.29),vec3(.70,.79,.96),sl);}
   vec3 L=cityLight(vP,n,vMt>5.5&&vMt<6.5?.45:.08);
   c=alb*L;
   if(vMt>3.5&&vMt<4.5){                               // tuyết: mịn, ánh lạnh ở rìa, lấp lánh gần
@@ -120,7 +166,7 @@ void main(){
 #endif
   c=fogIt(c,vP);gl_FragColor=vec4(c,1.);
 }`;
-const kindOf = n => /^Metal|^Ornament/.test(n) ? 1 : /^Water/.test(n) ? 2 : /^Ice/.test(n) ? 3 : /^Snow|^Road\.Snow/.test(n) ? 4 : /^Glass/.test(n) ? 5 : /^Foliage/.test(n) ? 6 : 0;
+const kindOf = n => /^Metal|^Ornament/.test(n) ? 1 : /^Water/.test(n) ? 2 : /^Ice/.test(n) ? 3 : /^Snow|^Road/.test(n) ? 4 : /^Glass/.test(n) ? 5 : /^Foliage/.test(n) ? 6 : /^Paving/.test(n) ? 7 : /^Terrain/.test(n) ? 8 : 0;
 
 function matFor(defs, extra = {}) {
   return new THREE.ShaderMaterial({defines: defs, uniforms: {...U, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}, ...extra}, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, toneMapped: false});
@@ -131,12 +177,12 @@ const yieldUi = () => new Promise(r => setTimeout(r, 0));
 export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
   await MeshoptDecoder.ready; const B = k => vurl('assets/noel/' + k); let got = {j: 0, b: 0, l: 0}; const rep = () => onP(got.j * .02 + got.b * .80 + got.l * .06);
   const tex = n => new THREE.TextureLoader().loadAsync(B(n)).then(t => { got.l += 1 / 3; rep(); return t; });
-  const [jb, bin, lm, ab, ae] = await Promise.all([fetchBuf(B('world.json')).then(b => { got.j = 1; rep(); return JSON.parse(new TextDecoder().decode(b)); }), fetchBuf(B('world.bin'), (g, t) => { got.b = Math.min(1, g / (t || 12.4e6)); rep(); }), tex('light.webp'), tex('district_base.webp'), tex('district_emission.webp')]);
+  const [jb, bin, lm, ab, ae, sj, sbin, kj, kbin, tbin] = await Promise.all([fetchBuf(B('world.json')).then(b => { got.j = 1; rep(); return JSON.parse(new TextDecoder().decode(b)); }), fetchBuf(B('world.bin'), (g, t) => { got.b = Math.min(1, g / (t || 12.4e6)); rep(); }), tex('light.webp'), tex('district_base.webp'), tex('district_emission.webp'), fetchBuf(B('street.json')).then(b => JSON.parse(new TextDecoder().decode(b))), fetchBuf(B('street.bin')), fetchBuf(B('kit.json')).then(b => JSON.parse(new TextDecoder().decode(b))), fetchBuf(B('kit.bin')), fetchBuf(B('terrain.bin'))]);
   lm.colorSpace = THREE.NoColorSpace; lm.generateMipmaps = false; lm.minFilter = lm.magFilter = THREE.LinearFilter; U.uLM.value = lm;
   for (const t of [ab, ae]) { t.colorSpace = THREE.NoColorSpace; t.flipY = true; t.anisotropy = 8; } U.uAtlas.value = ab; U.uAtlasE.value = ae;
   U.uMat.value = jb.materials.map(m => new THREE.Vector4(m.c[0], m.c[1], m.c[2], m.r)); U.uEm.value = jb.materials.map(m => new THREE.Vector4(m.e[0] * m.es, m.e[1] * m.es, m.e[2] * m.es, kindOf(m.n) + (m.tint ? .5 : 0)));
   while (U.uMat.value.length < 49) { U.uMat.value.push(new THREE.Vector4(1, 0, 1, 1)); U.uEm.value.push(new THREE.Vector4()); }
-  const u8 = new Uint8Array(bin), dec = ([o, l, n, s], idx) => { const t = new Uint8Array(n * s); (idx ? MeshoptDecoder.decodeIndexBuffer : MeshoptDecoder.decodeVertexBuffer)(t, n, s, u8.subarray(o, o + l)); return t; };
+  const u8 = new Uint8Array(bin), s8 = new Uint8Array(sbin), dec = ([o, l, n, s], idx, u8 = dec.src) => { const t = new Uint8Array(n * s); (idx ? MeshoptDecoder.decodeIndexBuffer : MeshoptDecoder.decodeVertexBuffer)(t, n, s, u8.subarray(o, o + l)); return t; }; dec.src = u8;
   const root = new THREE.Group(); root.name = 'NOEL_EXPANSE'; root.rotation.x = -Math.PI / 2; root.matrixAutoUpdate = true;
   const geoOf = (L, big, uv) => { const raw = dec(L.v), st = L.v[3], g = new THREE.InstancedBufferGeometry(); g.isInstancedBufferGeometry = true;
     if (big) { const f = new THREE.InterleavedBuffer(new Float32Array(raw.buffer), st / 4), b8 = new THREE.InterleavedBuffer(new Int8Array(raw.buffer), st), i16 = new Int16Array(raw.buffer), n = L.v[2], nm = new Float32Array(n * 4), i8 = new Int8Array(raw.buffer);
@@ -151,15 +197,26 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
   const mk = (base, L) => { const m = base.clone(); m.uniforms = {...base.uniforms, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}}; return setU(m, L); };   // dùng CHUNG uniform thế giới, riêng phép giải nén
   const add = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = false; root.add(o); return o; };
   const roy = {value: new THREE.Vector4(-3, 0, 0, 0)}, hero = {roy, parts: [], star: null};
-  const bigMat = bases.big; const sets = []; let k = 0; const N = jb.assets.length;
+  const bigMat = bases.big, kitTex = []; const sets = []; let k = 0; const N = jb.assets.length;
   const royMat = (d, L) => { const m = matFor({...d, ROYAL: 1}, {uRoy: roy}); m.uniforms = {...U, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}, uRoy: roy}; return setU(m, L); };
-  const CELL = jb.cell;
+  const tf = new Float32Array(tbin, 0, 8), TG = {x0: tf[0], y0: tf[1], d: tf[2], nx: tf[3], ny: tf[4], h: new Int16Array(tbin, 32)}, hAt = (x, y) => { const u = Math.max(0, Math.min(TG.nx - 1.001, (x - TG.x0) / TG.d)), v = Math.max(0, Math.min(TG.ny - 1.001, (y - TG.y0) / TG.d)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * TG.nx + i, h = TG.h; return ((h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + TG.nx] * (1 - a) + h[k + TG.nx + 1] * a) * b) / 10; };
+  const CELL = jb.cell, kitI = {}, kitF = {};   // kitI: vật trong phố (lưới gần / lưới trung / tấm xa) · kitF: chân trời (chỉ tấm xa)
   for (const a of jb.assets) {
     if ((++k & 7) === 0) { got.b = 1; onP(.88 + .10 * k / N); await yieldUi(); }
-    const X = new Float32Array(dec(a.inst).buffer);
+    let X = new Float32Array(dec(a.inst).buffer);
+    for (const [q, p] of sj.fix[a.id] || []) { const o = q * 12; if (p) { X[o + 3] = p[0]; X[o + 7] = p[1]; } else for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) X[o + i] = 0; }   // R3-01C: vật đè sông / đường / nhà khác được dời tới chỗ hợp lệ gần nhất (street.json)
+    if (sj.add[a.n]) { const L = sj.add[a.n].slice().sort((p, q) => Math.floor(p[1] / CELL) - Math.floor(q[1] / CELL) || Math.floor(p[0] / CELL) - Math.floor(q[0] / CELL)), n0 = X.length / 12, Y = new Float32Array(X.length + L.length * 12); Y.set(X); let kc = null; L.forEach(([x, y, z, w, s], i) => { const c = Math.cos(w) * s, q = Math.sin(w) * s; Y.set([c, -q, 0, x, q, c, 0, y, 0, 0, s, z], (n0 + i) * 12); const key = 's' + Math.floor(x / CELL) + '_' + Math.floor(y / CELL); if (!kc || kc[0] !== key) a.cells.push(kc = [key, n0 + i, 0]); kc[2]++; }); X = Y; }
+    const X00 = X; if ((kj.map[a.id] || kj.plus[a.id]) && DRESS[a.n]) { const L = DRESS[a.n], n0 = X.length, Y = new Float32Array(n0 + L.length * 12); Y.set(X); L.forEach(([x, y, z, w = 0, sx = 1, sy = sx, sz = sx], i) => { const c = Math.cos(w), q = Math.sin(w); Y.set([c * sx, -q * sy, 0, x, q * sx, c * sy, 0, y, 0, 0, sz, z], n0 + i * 12); }); X = Y; }
+    if (kj.drop.includes(a.id)) continue;
+    const km = kj.map[a.id], pl = kj.plus[a.id]; if (km || pl) { const all = pl || kj.all.includes(a.id), G = a.k === 'far' ? kitF : kitI; for (let i = 0; i < X.length; i += 12) { if (!X[i] && !X[i + 1] && !X[i + 4]) continue; const h = Math.abs(Math.sin(X[i + 3] * 12.9898 + X[i + 7] * 78.233) * 43758.5453) % 1; for (const [m, rot, sx, sy, sz, cx, cy, cz] of all ? pl || km : [km[Math.floor(h * km.length)]]) { const I = G[m] || (G[m] = []);   // M mới = M cũ · T(tâm) · Rz(90°·rot) · S
+        for (let r = 0; r < 3; r++) { const a0 = X[i + r * 4], a1 = X[i + r * 4 + 1], a2 = X[i + r * 4 + 2]; I.push(rot ? a1 * sx : a0 * sx, rot ? -a0 * sy : a1 * sy, a2 * sz, r === 2 && a.k === 'far' ? hAt(X[i + 3], X[i + 7]) - .6 : X[i + r * 4 + 3] + a0 * cx + a1 * cy + a2 * cz); } } } if (km) continue; X = X00; }
     if (a.big) { const m = bigMat.clone(); m.uniforms = {...U, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}}; const M = m.uniforms.uObj.value; M.set(...X.subarray(0, 12), 0, 0, 0, 1); const o = add(geoOf(a.lods[0], true), m); o.name = a.n; o.geometry.instanceCount = 1; continue; }
     const lods = a.lods.map((L, i) => ({L, geo: null, i})), rc = a.cells.find(c => c[0] === -1), cells = a.cells.filter(c => c[0] !== -1);
-    if (rc) {   // cây Royal festival tree: đèn do màn FINALE điều khiển
+    if (rc && kj.royal && /Fir bough/.test(a.n)) {   // R3-02: cành cây Royal = cành Meshy, giữ đúng ma trận tầng cũ + một lớp so le ở giữa hai tầng → hết dáng đĩa xếp
+      const R = X.subarray(rc[1] * 12, (rc[1] + rc[2]) * 12), {m, s: [sx, sy, sz], x: ox, z: oz} = kj.royal, I = kitI[m] || (kitI[m] = []), cx = hero.c || (hero.c = [-35.57, 3815]), put = (A, sc, dz, w) => { const c = Math.cos(w), q = Math.sin(w), T = [[c, -q], [q, c]], P = [A[3] - cx[0], A[7] - cx[1]], M2 = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (let r = 0; r < 2; r++) { for (let k = 0; k < 2; k++) M2[r][k] = (T[r][0] * A[k] + T[r][1] * A[4 + k]) * sc; M2[r][3] = (T[r][0] * P[0] + T[r][1] * P[1]) * sc + cx[r]; }
+        for (let r = 0; r < 2; r++) I.push(M2[r][0] * sx, M2[r][1] * sy, 0, M2[r][3] + M2[r][0] * ox); I.push(0, 0, sz * (.72 + .28 * Math.hypot(A[0], A[4]) / 2.12) * sc, A[11] + dz + oz); };
+      for (let i = 0; i < rc[2]; i++) { const A = R.subarray(i * 12, i * 12 + 12); put(A, 1.02 + .05 * Math.sin(i * 7.3), .12 * Math.sin(i * 3.1), .05 * Math.sin(i * 5.7)); put(A, .935 + .05 * Math.sin(i * 4.1), 1.62, .175 + .05 * Math.sin(i * 2.9)); if (A[11] > 38 && i % 2) { put(A, .62, 2.55, i); put(A, .40, 3.5, i * 1.7); } }
+    } else if (rc) {   // cây Royal festival tree: đèn do màn FINALE điều khiển
       const L = a.lods[0], g = geoOf(L, false), n = rc[2], R = X.subarray(rc[1] * 12, (rc[1] + n) * 12), inst = (gg) => { const B0 = new THREE.InstancedInterleavedBuffer(R.slice(), 12); ['i0', 'i1', 'i2'].forEach((q, i) => gg.setAttribute(q, new THREE.InterleavedBufferAttribute(B0, 4, i * 4))); gg.instanceCount = n; };
       if (/canopy core/.test(a.n)) {   // tách ngôi sao (z > 44,6 m trong toạ độ cây) thành vật riêng cho người B mang lên
         const pm = g.attributes.pm, I = g.index.array, A = [], S = []; for (let t = 0; t < I.length; t += 3) (pm.getZ(I[t]) * L.s + L.c[2] > 44.55 && pm.getZ(I[t + 1]) * L.s + L.c[2] > 44.55 ? S : A).push(I[t], I[t + 1], I[t + 2]);
@@ -168,7 +225,7 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
         let z0 = 1e9, z1 = -1e9; for (const i of S) { const z = pm.getZ(i) * L.s + L.c[2]; z0 = Math.min(z0, z); z1 = Math.max(z1, z); } hero.star = {mesh: add(gs, sm), obj: sm.uniforms.uObj.value, roy: sm.uniforms.uRoy.value, local: new THREE.Vector3(0, 0, (z0 + z1) / 2), h: z1 - z0}; hero.star.mesh.name = 'NOEL_STAR'; }
       inst(g); const o = add(g, royMat({INST: 1}, L)); o.name = 'ROYAL ' + a.n; hero.parts.push(o);
     }
-    if (!cells.length) continue;
+    if (!cells.length || kj.dropCells.includes(a.id)) continue;
     const cs = cells.map(([key, s, n]) => { const c = new THREE.Vector3(), r = {s, n, c, r: 0, lod: -1}; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = s; i < s + n; i++) for (let q = 0; q < 3; q++) { const v = X[i * 12 + q * 4 + 3]; mn[q] = Math.min(mn[q], v); mx[q] = Math.max(mx[q], v); } c.set((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
       const sc = Math.hypot(X[s * 12], X[s * 12 + 4], X[s * 12 + 8]) || 1; r.r = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2 + (a.lods[0].s * 1.6 + Math.hypot(...a.lods[0].c)) * sc; return r; });
     const total = cs.reduce((q, c) => q + c.n, 0), far = a.k === 'far', size = a.lods[0].s * (Math.hypot(X[cs[0].s * 12], X[cs[0].s * 12 + 4], X[cs[0].s * 12 + 8]) || 1), set = {n: a.n, X, cs, far, size, lods: []};
@@ -176,12 +233,31 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
       const o = add(g, mk(far ? bases.far : i === 0 ? bases.near0 : bases.near1, L)); o.name = a.n + ' LOD' + i; o.visible = false; set.lods.push({o, g, A, B0, cap, t: L.t}); });
     sets.push(set);
   }
-  { const g = geoOf(jb.terrain, true), m = bigMat.clone(); m.uniforms = {...U, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}}; g.instanceCount = 1; const o = add(g, m); o.name = 'NOEL_TERRAIN'; }
+  // ---- R3-02: bộ model Meshy (tools/noel/r3: meshy_bake.py → kit_map.py → kit_pack.mjs)
+  for (const k in sj.add) if (k.startsWith('kit:')) { const m = k.slice(4), I = kitI[m] || (kitI[m] = []); for (const [x, y, z, w, s] of sj.add[k]) { const c = Math.cos(w) * s, q = Math.sin(w) * s; I.push(c, -q, 0, x, q, c, 0, y, 0, 0, s, z); } }
+  { const {KTX2Loader} = await import('three/addons/loaders/KTX2Loader.js'), kl = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);   // ảnh nén ở lại dạng nén trên card (1/4 bộ nhớ)
+    const loadK = async n => { const t = await kl.loadAsync(B('kit/' + n + '.ktx2')); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.needsUpdate = true; kitTex.push(t); return t; };
+    bases.kit = matFor({INST: 1, ATLAS: 1, TEX: 1}, {uKit: {value: new THREE.Vector4()}}); const imp = new THREE.ShaderMaterial({uniforms: {...U}, vertexShader: IVS, fragmentShader: IFS, side: THREE.DoubleSide, toneMapped: false});
+    const names = Object.keys(kj.models).filter(m => kitI[m] || kitF[m]), T = {}; await Promise.all(names.flatMap(m => [0, 1, 'n', 'i', 'j'].map(async l => { T[m + l] = await loadK(m + '_' + l); }))); kl.dispose(); dec.src = new Uint8Array(kbin);
+    const instBuf = (g, cap) => { const A = new Float32Array(cap * 12), B0 = new THREE.InstancedInterleavedBuffer(A, 12); B0.setUsage(THREE.DynamicDrawUsage); ['i0', 'i1', 'i2'].forEach((q, j) => g.setAttribute(q, new THREE.InterleavedBufferAttribute(B0, 4, j * 4))); g.instanceCount = 0; return {A, B0}; };
+    for (const m of names) for (const [src, KC, isF] of [[kitI, 22, 0], [kitF, 160, 1]]) { const X0 = src[m]; if (!X0) continue; const M = kj.models[m], n = X0.length / 12, by = {}; for (let i = 0; i < n; i++) { const key = Math.floor(X0[i * 12 + 3] / KC) + '_' + Math.floor(X0[i * 12 + 7] / KC); (by[key] || (by[key] = [])).push(i); } const X = new Float32Array(X0.length), cs = []; let w = 0, hm = 0;
+      for (const key in by) { const L = by[key], r = {s: w, n: L.length, c: new THREE.Vector3(), r: 0, lod: -1}, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let sc = 0; for (const i of L) { for (let q = 0; q < 12; q++) X[w * 12 + q] = X0[i * 12 + q]; for (let q = 0; q < 3; q++) { const v = X[w * 12 + q * 4 + 3]; mn[q] = Math.min(mn[q], v); mx[q] = Math.max(mx[q], v); } sc = Math.max(sc, X[w * 12 + 10]); w++; } r.c.set((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2 + sc / 2); r.r = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2 + sc * Math.hypot(M.ext[0], M.ext[1], 1) / 2; hm = Math.max(hm, sc); cs.push(r); }
+      const set = {n: 'KIT ' + m + (isF ? ' xa' : ''), X, cs, far: false, size: hm, th: isF ? [-1, -1] : m === 'bough' ? [42, 130] : /^spruce/.test(m) ? [13, 72] : hm > 9 ? [hm * 2.4, hm * 8.5] : [hm * 3.6, hm * 11], hideD: isF || m === 'bough' ? 1e5 : hm * 300 + 60, lods: []}, kit = i => ({value: new THREE.Vector4(i, M.win, M.em, M.snow)});
+      M.lods.forEach((L, i) => { if (isF) { set.lods.push(null); return; } const g = geoOf(L, false, true), cap = Math.min(n, i ? 1600 : 500), b = instBuf(g, cap), mt = bases.kit.clone(); mt.uniforms = {...bases.kit.uniforms, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}, uAtlas: {value: T[m + i]}, uAtlasE: {value: T[m + 'n']}, uKit: kit(i ? 0 : 1)}; setU(mt, L); const o = add(g, mt); o.name = set.n + ' LOD' + i; o.visible = false; set.lods.push({o, g, ...b, cap, t: L.t}); });
+      { const g = new THREE.InstancedBufferGeometry(); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('position2', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); const b = instBuf(g, n), mt = imp.clone(); mt.uniforms = {...U, uAtlas: {value: T[m + 'i']}, uAtlasE: {value: T[m + 'j']}, uKit: kit(0), uH: {value: new THREE.Vector2(...M.imp)}}; const o = add(g, mt); o.name = set.n + ' tấm xa'; o.visible = false; set.lods.push({o, g, ...b, cap: n, t: 2}); }
+      sets.push(set); await yieldUi(); } dec.src = u8; }
+  // ---- R3-02: núi = một mặt cao độ đều (tools/noel/r3/terrain_grid.py) thay cho hai lớp lưới chồng nhau
+  { const {x0, y0, d, nx, ny, h} = TG, P = new Float32Array(nx * ny * 4), N = new Float32Array(nx * ny * 4), I = [], mt = jb.materials.findIndex(m => m.n === 'Terrain.AlpineHeather'), ms = jb.materials.findIndex(m => m.n === 'Snow.Drift'); const at = (i, j) => h[Math.max(0, Math.min(ny - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))] / 10;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 4, z = at(i, j), gx = at(i - 1, j) - at(i + 1, j), gy = at(i, j - 1) - at(i, j + 1), l = Math.hypot(gx, gy, 2 * d); P[k] = x0 + i * d; P[k + 1] = y0 + j * d; P[k + 2] = z; N[k] = gx / l; N[k + 1] = gy / l; N[k + 2] = 2 * d / l; N[k + 3] = z > 45 ? mt : ms; if (i < nx - 1 && j < ny - 1) { const X = P[k], Y = P[k + 1]; if (X > -1100 && X + d < 1100 && Y > -160 && Y + d < 4140) continue; const q = j * nx + i, dg = Math.abs(at(i, j) - at(i + 1, j + 1)) < Math.abs(at(i + 1, j) - at(i, j + 1)); dg ? I.push(q, q + 1, q + nx + 1, q, q + nx + 1, q + nx) : I.push(q, q + 1, q + nx, q + 1, q + nx + 1, q + nx); } }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('pm', new THREE.BufferAttribute(P, 4)); g.setAttribute('nm', new THREE.BufferAttribute(N, 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); g.instanceCount = 1; const m = bigMat.clone(); m.uniforms = {...U, uObj: {value: new THREE.Matrix4()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}}; const o = add(g, m); o.name = 'NOEL_TERRAIN'; }
+  // ---- R3-01B: hạ tầng phố dựng riêng cho vùng máy quay thấy (mặt tuyết có khối, bờ tuyết, bó vỉa, kè + lan can, lối cửa, hàng rào, đồ sân) — tools/noel/r3/street_gen.py
+  const street = []; dec.src = s8; for (const c of sj.chunks) { const g = geoOf(c, false); g.instanceCount = 1; const o = add(g, mk(bases.street || (bases.street = matFor({})), c)); o.name = 'STREET ' + c.n; street.push({o, box: new THREE.Box3(new THREE.Vector3(...c.box.slice(0, 3)), new THREE.Vector3(...c.box.slice(3))), far: c.land ? 300 : 260, t: c.t}); }
+  const bulbs = new Float32Array(dec(sj.bulbs).buffer); dec.src = u8;
   // ---- điểm đèn vàng trên các cây thông (18 788 điểm; phần của cây Royal đi theo uRoy)
-  { const P = new Float32Array(dec(jb.points).buffer), n = jb.points[2]; for (const rf of [0, 1]) { const q = []; for (let i = 0; i < n; i++) if ((P[i * 4 + 3] > .5 ? 1 : 0) === rf) q.push(P[i * 4], P[i * 4 + 1], P[i * 4 + 2]);
+  { const P = new Float32Array(dec(jb.points).buffer), n = jb.points[2]; for (const rf of [0, 1]) { const q = []; for (let i = 0; i < n; i++) if ((P[i * 4 + 3] > .5 ? 1 : 0) === rf) q.push(P[i * 4], P[i * 4 + 1], P[i * 4 + 2]); if (!rf) for (let i = 0; i < bulbs.length; i += 4) q.push(bulbs[i], bulbs[i + 1], bulbs[i + 2]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3));
     const m = new THREE.ShaderMaterial({uniforms: {...U, uRoy: rf ? roy : {value: new THREE.Vector4(1e4, .85, 0, 1)}, uPx: hero.px || (hero.px = {value: 900})}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      vertexShader: `uniform vec4 uRoy;uniform float uTime,uPx;uniform vec3 uCam;varying vec3 vC;void main(){vec3 p=position;float on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,p.z)*uRoy.y,h=fract(sin(dot(p.xy,vec2(12.99,78.23)))*4375.5);float tw=.72+.28*sin(uTime*(1.6+h*2.)+h*40.);vec3 d=uCam-p;float l=length(d);p+=d/l*.35;vec4 mv=modelViewMatrix*vec4(p,1.);float s=mix(.10,uRoy.w>1.5?.46:.21,on)*uPx/max(-mv.z,1.);float k=min(1.,s/1.6);if(uRoy.w>1.5)k=max(k,.8*on);gl_PointSize=clamp(s,1.6,22.);
+      vertexShader: `uniform vec4 uRoy;uniform float uTime,uPx;uniform vec3 uCam;varying vec3 vC;void main(){vec3 p=position;float on=smoothstep(uRoy.x+1.6,uRoy.x-1.6,p.z)*uRoy.y,h=fract(sin(dot(p.xy,vec2(12.99,78.23)))*4375.5);float tw=.72+.28*sin(uTime*(1.6+h*2.)+h*40.);if(uRoy.x<9000.&&p.z<43.){vec2 ra=p.xy-vec2(-35.57,3815.);p.xy+=ra/max(length(ra),.5)*1.25;}vec3 d=uCam-p;float l=length(d);p+=d/l*(uRoy.x<9000.?.95:.35);vec4 mv=modelViewMatrix*vec4(p,1.);float s=mix(.10,uRoy.w>1.5?.46:.21,on)*uPx/max(-mv.z,1.);float k=min(1.,s/1.6);if(uRoy.w>1.5)k=max(k,.8*on);gl_PointSize=clamp(s,1.6,22.);
         vec3 w=mix(vec3(1.,.62,.24),.45+.55*cos(6.283*(vec3(.02,.36,.70)+h)),uRoy.z*.55);vC=w*mix(.10,(uRoy.w>1.5?2.3:1.25)*tw,on)*k*k*exp(-l*.00016);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: 'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,2.2)+.55*smoothstep(.42,.0,r);gl_FragColor=vec4(vC*a,1.);}'});
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.name = rf ? 'ROYAL lights' : 'TREE lights'; o.renderOrder = 5; root.add(o); if (rf) hero.parts.push(o); } }
@@ -197,12 +273,13 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
   // ---- ĐẠO CỤ THEO CẢNH: thêm bản sao của ĐÚNG lưới thành phố (cột đèn, vòng thông, gian chợ…) ở chỗ mình đặt. Đứng yên suốt chuyến (không hiện / tắt theo cảnh → không giật hình)
   const byName = {}; sets.forEach(S => { byName[S.n] = S; }); const dressed = [];
   /** list = [[x, y, z, yaw, sx, sy?, sz?], …] (B, rad). Trả mesh | null */
-  function addProps(name, list) { const S = byName[name]; if (!S || !list.length) { console.warn('[noel] thiếu lưới đạo cụ', name); return null; } const L0 = S.lods[0], g = new THREE.InstancedBufferGeometry(); g.setIndex(L0.g.index); for (const k of ['pm', 'nm', 'auv']) if (L0.g.attributes[k]) g.setAttribute(k, L0.g.attributes[k]);
+  function addProps(name, list) { const S = byName[name]; if (jb.assets.some(a => a.n === name && kj.map[a.id])) return null;   // đã gộp ở trên
+    if (!S || !list.length) { console.warn('[noel] thiếu lưới đạo cụ', name); return null; } const L0 = S.lods[0], g = new THREE.InstancedBufferGeometry(); g.setIndex(L0.g.index); for (const k of ['pm', 'nm', 'auv']) if (L0.g.attributes[k]) g.setAttribute(k, L0.g.attributes[k]);
     const A = new Float32Array(list.length * 12); list.forEach((q, i) => { const [x, y, z, yw = 0, sx = 1, sy = sx, sz = sx, tilt = 0] = q, c = Math.cos(yw), s = Math.sin(yw), ct = Math.cos(tilt), st = Math.sin(tilt); A.set([c * sx, -s * sy * ct, s * sz * st, x, s * sx, c * sy * ct, -c * sz * st, y, 0, sy * st, sz * ct, z], i * 12); }); const B0 = new THREE.InstancedInterleavedBuffer(A, 12); ['i0', 'i1', 'i2'].forEach((q, j) => g.setAttribute(q, new THREE.InterleavedBufferAttribute(B0, 4, j * 4))); g.instanceCount = list.length;
     const o = add(g, mk(bases.near0, {c: L0.o.material.uniforms.uC0.value.toArray(), s: L0.o.material.uniforms.uS0.value})); o.name = 'DRESS ' + name; let y0 = 1e9, y1 = -1e9; list.forEach(q => { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); dressed.push({o, y0, y1}); return o; }
 
   const O = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), camB = new THREE.Vector3(), inv = new THREE.Matrix4(); let acc = 9, stats = {tris: 0, calls: 0, inst: 0}; const q = {k: 1, far: 9000};
-  const W = {root, hero, sets, U, addProps, dressed, names: Object.keys(byName), stats, q, origin: O, sky,
+  const W = {root, hero, sets, U, addProps, dressed, street, names: Object.keys(byName), stats, q, origin: O, sky,
     /** đặt điểm Blender (x,y,z) làm gốc cảnh three + bù `at` (toạ độ cảnh) */
     setOrigin(v, at, keep) { O.copy(v); root.position.set(-v.x + (at ? at.x : 0), -v.z + (at ? at.y : 0), v.y + (at ? at.z : 0)); root.updateMatrixWorld(true); if (!keep) acc = 9; },
     toScene(v, o = new THREE.Vector3()) { return o.set(v.x + root.position.x, v.z + root.position.y, -v.y + root.position.z); },
@@ -212,13 +289,14 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
       acc += dt; if (acc < .12 && !cut) return; acc = 0; for (const d of dressed) d.o.visible = camB.y > d.y0 - 420 && camB.y < d.y1 + 420;
       cam.updateMatrixWorld(true); inv.copy(cam.matrixWorld).invert(); pv.multiplyMatrices(cam.projectionMatrix, inv).multiply(root.matrixWorld); fr.setFromProjectionMatrix(pv);
       const z = Math.tan(cam.fov * Math.PI / 360) / .4663 / q.k; stats.tris = stats.calls = stats.inst = 0;
-      for (const S of sets) { const cnt = [0, 0, 0], sg = []; const hide = S.far ? q.far : Math.min(q.far, S.size * 210 * q.k + 60);
+      for (const S of street) { const d = S.box.distanceToPoint(camB) * z; S.o.visible = d < S.far && fr.intersectsBox(S.box); if (S.o.visible) { stats.calls++; stats.tris += S.t; } }
+      for (const S of sets) { const cnt = [0, 0, 0], sg = []; const hide = S.far ? q.far : S.hideD ? Math.min(q.far, S.hideD * q.k) : Math.min(q.far, S.size * 210 * q.k + 60);
         for (const c of S.cs) { const d = Math.max(0, camB.distanceTo(c.c) - c.r), dz = d * z; sp.center.copy(c.c); sp.radius = c.r + 6; let l = -1;
-          if (dz < hide && (d < 30 || fr.intersectsSphere(sp))) { l = S.lods.length === 1 ? 0 : dz < 62 + S.size * 4 ? 0 : dz < 250 + S.size * 10 ? 1 : 2; if (l >= S.lods.length) l = S.lods.length - 1; while (l < S.lods.length - 1 && cnt[l] + c.n > S.lods[l].cap) l++; cnt[l] += c.n; } sg.push(l); c.nl = l; }
+          if (dz < hide && (d < 30 || fr.intersectsSphere(sp))) { l = S.lods.length === 1 ? 0 : S.th ? (dz < S.th[0] ? 0 : dz < S.th[1] ? 1 : 2) : dz < 62 + S.size * 4 ? 0 : dz < 250 + S.size * 10 ? 1 : 2; if (l >= S.lods.length) l = S.lods.length - 1; while (l < S.lods.length - 1 && cnt[l] + c.n > S.lods[l].cap) l++; cnt[l] += c.n; } sg.push(l); c.nl = l; }
         const key = sg.join(''); const same = key === S.key; S.key = key;
-        S.lods.forEach((L, l) => { L.o.visible = cnt[l] > 0; if (cnt[l]) { stats.calls++; stats.inst += cnt[l]; stats.tris += L.t * cnt[l]; } if (same) return; let w = 0; for (const c of S.cs) if (c.nl === l) { L.A.set(S.X.subarray(c.s * 12, (c.s + c.n) * 12), w * 12); w += c.n; } L.g.instanceCount = w; if (w) { L.B0.clearUpdateRanges(); L.B0.addUpdateRange(0, w * 12); L.B0.needsUpdate = true; } });
+        S.lods.forEach((L, l) => { if (!L) return; L.o.visible = cnt[l] > 0; if (cnt[l]) { stats.calls++; stats.inst += cnt[l]; stats.tris += L.t * cnt[l]; } if (same) return; let w = 0; for (const c of S.cs) if (c.nl === l) { L.A.set(S.X.subarray(c.s * 12, (c.s + c.n) * 12), w * 12); w += c.n; } L.g.instanceCount = w; if (w) { L.B0.clearUpdateRanges(); L.B0.addUpdateRange(0, w * 12); L.B0.needsUpdate = true; } });
       }
     },
-    dispose() { root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [lm, ab, ae].forEach(t => t.dispose()); }};
+    dispose() { root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [lm, ab, ae, ...kitTex].forEach(t => t.dispose()); }};
   onP(1); return W;
 }

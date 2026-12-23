@@ -1,0 +1,4 @@
+// Bỏ lưới cũ đã có model Meshy khỏi world.bin (giữ ma trận thực thể). Chạy lại được: node world_prune.mjs <world.json gốc> <world.bin gốc>
+import fs from 'fs'; import path from 'path'; const R = path.resolve(import.meta.dirname, '../../../assets/noel'), jb = JSON.parse(fs.readFileSync(process.argv[2])), src = fs.readFileSync(process.argv[3]), k = JSON.parse(fs.readFileSync(R + '/kit.json')); const out = []; let off = 0, cut = 0; const mv = a => { const b = src.subarray(a[0], a[0] + a[1]); a[0] = off; out.push(b); off += b.length; };
+for (const a of jb.assets) { const gone = k.map[a.id] || k.drop.includes(a.id); if (gone) { cut += a.lods.length; a.lods = []; } for (const L of a.lods) { mv(L.v); mv(L.i); } mv(a.inst); } delete jb.terrain; mv(jb.points);
+fs.writeFileSync(R + '/world.bin', Buffer.concat(out)); fs.writeFileSync(R + '/world.json', JSON.stringify(jb)); console.log('bỏ', cut, 'mức lưới · world.bin', src.length >> 10, '→', off >> 10, 'KB');
