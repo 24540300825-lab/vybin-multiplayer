@@ -1,5 +1,7 @@
 # Chuyến xe Noel Expanse (S00–S53)
 
+> **Round 2 (23.12):** bảng cảnh, đèn, giao diện QTE và âm thanh đã thay. Đọc `docs/noel/ROUND2.md` và `docs/noel/SHOT_MANIFEST.md` trước; số cảnh S00–S53 bên dưới là của Round 1.
+
 Hợp đồng: `VIBELAB_Noel_Expanse_Cinematic_QTE_Direction_Bible` (22.12). Bản đồ: `Noel_Expanse_World.blend`.
 
 | Tệp | Việc |
