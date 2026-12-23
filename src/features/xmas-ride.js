@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {MAP_CONFIGS} from '../map-configs.js';
 import {SFX} from '../sfx.js';
 import {hold, toast} from '../ui/overlay.js';
-import {SHEET, LEN, KEYS, HOLD, ORDER, cue, cueAt, buildEvents, assisted, clockOffset, createSession} from './noel/timeline.js';
+import {SHEET, LEN, KEYS, HOLD, T50, ORDER, cue, cueAt, buildEvents, assisted, clockOffset, createSession} from './noel/timeline.js';
 import {buildCurve, buildMotion, buildPose, TREE} from './noel/route.js';
 import {SHOTS, QPOS, shotPose} from './noel/shots.js';
 import {perfAt, HAND} from './noel/perf.js';
@@ -45,10 +45,15 @@ export default {
     const tauE = LEN.roof - T0('S03C') + 1, RS = (() => { const n = Math.ceil(tauE * 60), s = [0]; for (let i = 1; i <= n; i++) { const t = i / 60, v = 6 * sm5(t / 2.6) * (t < 2.6 ? 1 : 1) + 9 * sm5((t - 2.5) / 4.2); s.push(s[i - 1] + v / 60); } return t => { const x = cl(t * 60, 0, n - 1), i = Math.floor(x); return s[i] + (s[i + 1] - s[i]) * (x - i); }; })();
     const rise = s => 15.5 * sm((s - 7.4) / 72) + .22 * sm((s - 6.9) / 3);
     const roofPose = t => { const s = RS(Math.max(0, t - T0('S03C'))), s2 = s + .5; return {p: [PARK.x + s, -PARK.z, PARK.y + rise(s)], yaw: Math.PI / 2, pitch: Math.atan2(rise(s2) - rise(s), .5) * 1.15, roll: .05 * sm((s - 20) / 40), v: s > .01 ? (RS(Math.max(0, t - T0('S03C')) + .02) - s) / .02 : 0}; };
-    const TDN = 2.55, landPose = t => { const u = t / TDN, h = 4.6 * (1 - sm5(Math.min(1, .16 + u * .84)) ) / (1 - sm5(.16)), b = t - TDN; return {p: [PARK.x - 1.5 * (1 - sm(u)), -PARK.z, PARK.y + Math.max(0, h) + (b > 0 ? .05 * Math.exp(-b * 5) * Math.abs(Math.sin(b * 11)) : 0)], yaw: Math.PI / 2, pitch: .13 * (1 - sm(b / .35)) * sm(u * 3 + .4), roll: .03 * Math.sin(t * 2.1) * (1 - sm(u)), v: t < TDN ? 2.2 * (1 - sm(u)) + .4 : 0}; };
+    // về nhà: bay thẳng từ thành phố ở chân trời (+x) vào cổng, mũi hướng vào nhà. D = quãng còn lại tới chỗ dừng (m); giảm tốc đều nên cao độ, tốc độ, hướng đều liền mạch
+    const LSTOP = 26.8, LA = 3.5, TSTOP = 7.0, DT0 = 3.0, TDN = TSTOP - Math.sqrt(2 * DT0 / LA), landD = t => { const u = Math.max(0, TSTOP - t); return .5 * LA * u * u; };
+    const landH = d => .062 * Math.pow(Math.max(0, d - DT0), 1.36), landZ = d => -24 * sm5((d - 13) / 78);        // z lệch: từ phía bắc lượn vào trục cổng
+    const landPose = t => { const d = landD(t), e = .4, sl = (landH(d + e) - landH(Math.max(0, d - e))) / (2 * e), dz = (landZ(d + e) - landZ(d - e)) / (2 * e), dz2 = (landZ(d + 5) - 2 * landZ(d) + landZ(d - 5)) / 25, v = LA * Math.max(0, TSTOP - t), b = t - TDN, fl = sm((d - DT0) / 5);
+      return {p: [LSTOP + d, -(PARK.z + landZ(d)), PARK.y + landH(d) + (b > 0 ? .035 * Math.exp(-b * 5) * Math.abs(Math.sin(b * 11)) : 0)], yaw: -Math.PI / 2 - Math.atan(dz), pitch: -Math.atan(sl) * fl + .055 * sm((9 - d) / 5) * fl, roll: cl(-dz2 * v * v / 9.81 * .75, -.2, .2), v}; };
     const cityPose = t => ({p: path.pos(t, [0, 0, 0]), yaw: path.yaw(t), pitch: path.pitch(t), roll: path.roll(t), v: motion.v(t)});
     const poseOf = (seg, t) => (seg === 'city' ? cityPose(t) : seg === 'land' ? landPose(t) : roofPose(t));
     const PARKB = {p: [PARK.x, -PARK.z, PARK.y], yaw: Math.PI / 2};
+    const LPARKB = {p: [LSTOP, -PARK.z, PARK.y], yaw: -Math.PI / 2}, LYAW = -Math.PI / 2, OUTL = {A: [LSTOP + 1.0, PARK.z - 1.68], B: [LSTOP + .6, PARK.z - 2.36]};   // chỗ dừng + chỗ đứng khi về
     const runLen = (() => { const L = [0]; for (let i = 1; i < RUN.length; i++) L.push(L[i - 1] + Math.hypot(RUN[i][0] - RUN[i - 1][0], RUN[i][1] - RUN[i - 1][1])); return L; })(), runC = new THREE.CatmullRomCurve3(RUN.map(p => V3(p[0], 0, p[1])), false, 'centripetal'); runC.arcLengthDivisions = 400; void runLen;
 
     // ================================================================ PHIÊN
@@ -83,8 +88,8 @@ export default {
       }
       if (seg === 'land' && t > T0('S16E') + (r === 'B' ? .15 : .62)) {   // xuống xe: B trước, A theo sau
         const th = t - T0('S16E') - (r === 'B' ? .15 : .62), D = 1.36, u = cl(th / D, 0, 1), hp = x.c.hip().OFFCHAIR_R; if (x.st !== 'off') { x.st = 'off'; playC(x, 'OFFCHAIR_R', {fade: .1, once: true, restart: true}); }
-        if (u < 1) { _w.copy(hp.s).applyQuaternion(rig.quaternion); _v.copy(seatOf(r)); rig.localToWorld(_v).sub(_w); const o = OUTP[r], k = sm((u - .08) / .66); _w.copy(hp.e).applyQuaternion(rig.quaternion); const ex = o[0] - _w.x, ez = o[1] - _w.z, up = .42 * Math.sin(Math.PI * cl((u - .06) / .62, 0, 1)), y = lerp(_v.y, 0, sm((u - .22) / .52)); ch.position.set(lerp(_v.x, ex, k), y + up, lerp(_v.z, ez, k)); ch.quaternion.copy(rig.quaternion); }
-        else { const o = OUTP[r], q = OUTP[r === 'A' ? 'B' : 'A']; if (x.st2 !== 1) { x.st2 = 1; playC(x, 'REST', {fade: .2}); } const y1 = Math.atan2(q[0] - o[0], q[1] - o[1]) + (r === 'A' ? .5 : -.5); ch.position.set(o[0], 0, o[1]); ch.rotation.set(0, PARK_YAW + wrap(y1 - PARK_YAW) * sm((th - D) / .4), 0); }
+        if (u < 1) { _w.copy(hp.s).applyQuaternion(rig.quaternion); _v.copy(seatOf(r)); rig.localToWorld(_v).sub(_w); const o = OUTL[r], k = sm((u - .08) / .66); _w.copy(hp.e).applyQuaternion(rig.quaternion); const ex = o[0] - _w.x, ez = o[1] - _w.z, up = .42 * Math.sin(Math.PI * cl((u - .06) / .62, 0, 1)), y = lerp(_v.y, 0, sm((u - .22) / .52)); ch.position.set(lerp(_v.x, ex, k), y + up, lerp(_v.z, ez, k)); ch.quaternion.copy(rig.quaternion); }
+        else { const o = OUTL[r], q = OUTL[r === 'A' ? 'B' : 'A']; if (x.st2 !== 1) { x.st2 = 1; playC(x, 'REST', {fade: .2}); } const y1 = Math.atan2(q[0] - o[0], q[1] - o[1]) + (r === 'A' ? .5 : -.5); ch.position.set(o[0], 0, o[1]); ch.rotation.set(0, LYAW + wrap(y1 - LYAW) * sm((th - D) / .4), 0); }
         x.c.P.pos.copy(ch.position); x.c.P.yaw = ch.rotation.y; return u >= 1;
       }
       if (x.st !== 'seat') { if (x.clip !== 'CLIMBCHAIR_R') { playC(x, 'CLIMBCHAIR_R', {fade: 0, once: true, restart: true}); if (x.c.cur) x.c.cur.time = x.c.cur.getClip().duration; } x.st = 'seat'; }
@@ -138,14 +143,14 @@ export default {
     }
 
     // ================================================================ MÁY QUAY
-    const env = {park: PARKB, run: t => { const L = runC.getLength(), s0 = cl(L - RUN_V * Math.max(0, HOP0() - t - .10), 0, L), a = runC.getPointAt(cl((s0 - 1.1) / L, 0, 1), V3()), b = runC.getPointAt(cl((s0 + 1.1) / L, 0, 1), V3()), p = runC.getPointAt(s0 / L, V3()), n = V3(b.x - a.x, 0, b.z - a.z).normalize(); return {p: [p.x - n.x * .3, -(p.z - n.z * .3), PARK.y], yaw: Math.atan2(n.x, -n.z)}; }, treeMid: () => [TREE.x + 6, TREE.y - 10, 25], t50: HOLD[1] - .5, pose: t => R ? poseOf(R.seg, t) : PARKB, poseLag: t => { const p = poseOf(R.seg, t); if (R.seg === 'city') { const v = Math.max(1, p.v), s = motion.s(t) - v * .30; const a = curve.at(s - 7, [0, 0, 0]), b = curve.at(s + 7, [0, 0, 0]); p.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); } return p; },
+    const env = {get park() { return R && R.seg === 'land' ? LPARKB : PARKB; }, run: t => { const L = runC.getLength(), s0 = cl(L - RUN_V * Math.max(0, HOP0() - t - .10), 0, L), a = runC.getPointAt(cl((s0 - 1.1) / L, 0, 1), V3()), b = runC.getPointAt(cl((s0 + 1.1) / L, 0, 1), V3()), p = runC.getPointAt(s0 / L, V3()), n = V3(b.x - a.x, 0, b.z - a.z).normalize(); return {p: [p.x - n.x * .3, -(p.z - n.z * .3), PARK.y], yaw: Math.atan2(n.x, -n.z)}; }, treeMid: () => [TREE.x + 6, TREE.y - 10, 25], t50: T50, pose: t => R ? poseOf(R.seg, t) : PARKB, poseLag: t => { const p = poseOf(R.seg, t); if (R.seg === 'city') { const v = Math.max(1, p.v), s = motion.s(t) - v * .30; const a = curve.at(s - 7, [0, 0, 0]), b = curve.at(s + 7, [0, 0, 0]); p.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); } return p; },
       runners: () => { const L = [cast.A, cast.B].filter(Boolean); if (!L.length) return null; const o = [0, 0, 0]; L.forEach(x => { const q = x.c.char.position; o[0] += q.x / L.length; o[1] -= q.z / L.length; o[2] += (q.y + .62) / L.length; }); return o; }, star: () => (R && R.fx && R.fx.starP ? [R.fx.starP.x, R.fx.starP.y, R.fx.starP.z] : [TREE.x * .4, TREE.y - 28, 34])};
     const D = {}, cp = V3(), lp = V3(), ap = V3(), shift = V3(), oPrev = V3(), cs = {ry: 0};
     const toS = (b, o) => (R.seg === 'city' ? W.toScene(_b.set(b[0], b[1], b[2]), o) : o.set(b[0], b[2], -b[1]));
     function camStep(dt) {
       if (!R || !R.live) return; const c = R.cue; shotPose(c, R.t, env, D); toS(D.p, cp); toS(D.l, lp);
       if (!cast.B && SHOTS[c.id] && Array.isArray(SHOTS[c.id].l) && SHOTS[c.id].f !== 'w') { const lx = SHOTS[c.id].l[0][0], k = lx < -.36 && lx > -.46 ? .56 : SHOTS[c.id].dof && D.ap > .3 && lx > -.7 && lx < 0 ? .20 : 0; if (k) { _v.set(k, 0, 0).applyQuaternion(rig.quaternion); cp.add(_v); lp.add(_v); } }   // đi một mình: đưa khung về phía người chơi
-      const asp = camera.aspect, fov = asp < 1.55 ? 2 * Math.atan(Math.tan(D.fov * Math.PI / 360) * 1.55 / asp) * 180 / Math.PI : D.fov, dist = cp.distanceTo(lp), rd = cp.distanceTo(rig.position), near = cl(Math.min(dist, rd) * .10, .06, .9), far = R.seg === 'city' ? 16000 : 900;
+      const asp = camera.aspect, fov = asp < 1.55 ? 2 * Math.atan(Math.tan(D.fov * Math.PI / 360) * 1.55 / asp) * 180 / Math.PI : D.fov, dist = cp.distanceTo(lp), rd = cp.distanceTo(rig.position), near = cl(Math.min(dist, rd) * .10, .06, .9), far = R.seg === 'city' ? 16000 : 1600;
       if (Math.abs(camera.fov - fov) > .004 || Math.abs(camera.near - near) > near * .12 || camera.far !== far) { camera.fov = fov; camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
       camera.up.set(0, 1, 0); camera.position.copy(cp); camera.lookAt(lp); if (D.roll) camera.rotateZ(D.roll); controls.target.copy(lp); camera.updateMatrixWorld(true);
       G.auraAt(camera.position.distanceTo(rig.position), R.seg === 'city' ? 1 : .45); const hi = V.TP.quality !== 'low'; K.ap = hi ? D.ap : 0; K.foc = D.focus; R.shot = c.id;
@@ -166,6 +171,7 @@ export default {
       R.last = now; if (!R.live || R.ending) return; phase(now); if (!R || !R.live) return;
       const c = cueAt(R.seg, R.t); R.cut = R.cue !== c && !(SHOTS[c.id].same && R.cue && SHOTS[c.id].same === R.cue.id); if (R.cue !== c) { R.cue = c; onCue(c); }
       if (R.seg === 'city') events(R.t);
+      { const C = window.__city; if (C && C.treeLit) C.treeLit.value = R.seg === 'land' ? 1 : R.seg === 'roof' ? 0 : C.treeLit.value; }   // cây Royal ở chân trời: lúc đi chưa sáng, lúc về đã sáng (giữ sáng sau chuyến)
       const p = poseOf(R.seg, Math.max(0, R.t)), t = R.t; let roll = p.roll, dy = 0, dx = 0, pitch = p.pitch; R.acc = (p.v - st.prevV) / Math.max(dt, .008); R.acc = cl(R.acc, -8, 8); st.prevV = p.v; R.v = p.v;
       if (R.seg === 'city') { const fly = cl(p.v / 10, .35, 1); dy = Math.sin(t * 1.9) * .055 * fly + Math.sin(t * 3.7 + 1) * .02 * fly; roll += Math.sin(t * 1.15) * .010; pitch += Math.sin(t * 1.9 + .8) * .010;
         // E1: gió — báo trước (chao nhẹ), trong lúc nhận phím chao ≤ 1,2°, sau khi chốt chao ±5 / ±9 / ±12° cho 2 / 1 / 0 người
@@ -176,14 +182,14 @@ export default {
       const yaw3 = Math.PI - p.yaw; _e.set(-st.pitch, yaw3, st.roll); rig.quaternion.setFromEuler(_e);              // roll + = nghiêng phải (B)
       if (R.seg === 'city') { oPrev.copy(W.origin); W.setOrigin(_b.set(p.p[0], p.p[1], p.p[2]), null, !R.cut); shift.set(-(W.origin.x - oPrev.x), -(W.origin.z - oPrev.z), (W.origin.y - oPrev.y)); if (R.cut && shift.length() > 30) shift.set(0, 0, 0); rig.position.set(0, dy, 0); if (dx) { _v.set(dx, 0, 0).applyAxisAngle(_w.set(0, 1, 0), yaw3); rig.position.add(_v); } R.bp = p.p; } else rig.position.set(p.p[0], p.p[2], -p.p[1]);
       rig.updateMatrixWorld(true);
-      const rate = R.seg === 'land' ? (t < TDN ? .55 : 0) : R.seg === 'roof' ? (t < T0('S03C') - .05 ? .22 * rdy0(t) : cl(.45 + p.v / 11, .45, 1.35)) : p.v < .6 ? .34 : cl(.62 + p.v / 46, .62, 1.38); const lead = R.seg === 'city' ? wrap(path.yaw(t + .55, 5) - p.yaw) : 0; R.lat = R.seg === 'city' ? wrap(path.yaw(t + .1) - path.yaw(t - .1)) / .2 * p.v / 9.81 : 0; const rdy = R.seg === 'roof' ? sm((t - T0('S03A') - .4) / .5) * (1 - sm((t - T0('S03C') - 1) / 1)) : 0; G.stepDeer(dt, rate, -lead * 2.1, R.seg === 'city' ? 1 : .3, t, {roll: roll - st.roll, pitch: R.seg === 'land' ? 0 : pitch - st.pitch, ear: Math.max(rdy, gust * .8), look: gust * .10 * Math.sin(t * 1.7)}); gateStep(dt);
+      const rate = R.seg === 'land' ? (t < TSTOP - .15 ? cl(.30 + p.v / 16, .22, 1.2) : 0) : R.seg === 'roof' ? (t < T0('S03C') - .05 ? .22 * rdy0(t) : cl(.45 + p.v / 11, .45, 1.35)) : p.v < .6 ? .34 : cl(.62 + p.v / 46, .62, 1.38); const lead = R.seg === 'city' ? wrap(path.yaw(t + .55, 5) - p.yaw) : 0; R.lat = R.seg === 'city' ? wrap(path.yaw(t + .1) - path.yaw(t - .1)) / .2 * p.v / 9.81 : 0; const rdy = R.seg === 'roof' ? sm((t - T0('S03A') - .4) / .5) * (1 - sm((t - T0('S03C') - 1) / 1)) : 0; G.stepDeer(dt, rate, -lead * 2.1, R.seg === 'city' ? 1 : .3, t, {roll: roll - st.roll, pitch: pitch - st.pitch, ear: Math.max(rdy, gust * .8), look: gust * .10 * Math.sin(t * 1.7)}); gateStep(dt);
     }
     const rdy0 = t => sm((t - T0('S03A') - .5) / .5);
     const S1n = k => (R.S.out[k] ? (R.S.out[k].of > 2 ? (R.S.out[k].n >= R.S.out[k].of ? 2 : R.S.out[k].n ? 1 : 0) : R.S.out[k].n) : 1);
     // ---- cổng sân thượng (2 cánh, clip có sẵn trong map)
     const gates = []; (api.envClips ? api.envClips() : []).forEach(c => { if (!/^INTRO_Gate_.*OpenHoldClose$/.test(c.name)) return; const tr = c.tracks[0], n = scene.getObjectByName(tr.name.split('.')[0]); if (!n) return; const m = Math.floor(tr.times.length / 2) * 4; gates.push({n, a: n.quaternion.clone(), b: new THREE.Quaternion().fromArray(tr.values, m)}); });
     let gateK = 0; const setGate = k => { gateK = k; const e = sm5(k); gates.forEach(g => g.n.quaternion.slerpQuaternions(g.a, g.b, e)); };
-    function gateStep(dt) { const want = R && R.seg === 'roof' && R.t > T0('S02D') ? 1 : 0; if (gateK !== want) setGate(cl(gateK + Math.sign(want - gateK) * dt / 1.7, 0, 1)); }
+    function gateStep(dt) { const want = R && ((R.seg === 'roof' && R.t > T0('S02D')) || (R.seg === 'land' && R.t < TSTOP + .6)) ? 1 : 0; if (R && R.seg === 'land' && R.t < .3 && gateK < 1) { setGate(1); return; } if (gateK !== want) setGate(cl(gateK + Math.sign(want - gateK) * dt / 1.7, 0, 1)); }
 
     // ================================================================ HIỆU ỨNG THEO CẢNH
     const VP = V3(), PL = V3(), PR = V3(), PB = V3(), VR = V3(), WARM = [1.5, .86, .34], ICE = [.75, 1.0, 1.35], GOLD = [2.0, 1.25, .45];
@@ -276,6 +282,7 @@ export default {
       const w = R.wait; U.fadeTo(1); U.loading(now - w.from > 350 && !(w.me && w.peer && R.anchorNext), w.me ? 1 : .04 + .94 * wK, w.me && !w.peer ? 'Chờ ' + NAME[them] : 'Đang tới Noel Expanse');
       if (R.seg === 'city' && !w.me) { R.warmN = (R.warmN || 0) + 1; if (R.warmN > 6) { w.me = true; if (R.duo) ctx.send('rdy', {sid: R.sid, seg: 'city'}); } }
       if (w.me && w.peer && !R.anchorNext && (!R.duo || R.role === 'A')) { const at = now + (R.duo ? 650 : 120); R.anchorNext = at; if (R.duo) ctx.send('seg', {sid: R.sid, seg: 'city', at, off: R.off ?? null}); }
+      if (!w.me && now - w.from > READY_MS * 1.5) { const r = R; U.note('Mạng chậm quá, quay về sân thượng', 4000); r.fail = true; r.wait = {...w, from: now}; end(true); return; }   // tải treo: thoát có kiểm soát, không để màn đen mãi
       if (w.me && !w.peer && R.duo && now - w.from > READY_MS) { peerLeft(' chưa tải xong, trợ lý đi cùng bạn'); w.peer = true; }
       if (R.anchorNext && now >= R.anchorNext && w.me) { R.anchor = R.anchorNext; R.anchorNext = 0; R.wait = null; R.last = now; U.loading(false); R.t = (now - R.anchor) / 1000; R.cue = null; }
     }
@@ -294,7 +301,7 @@ export default {
     async function end(aborted) {
       const r = R; if (!r || r.ending) return; r.ending = true; A3 && A3.stop(aborted); hold.q = 0; hold('qte', 'ride', false); U.paint(null); U.result(null); await fadeRun(1, aborted ? .22 : .05); if (R !== r) return; U.loading(false);
       const live = r.live; r.live = false; for (const k of ['rideActor', 'rideEnv', 'rideLight', 'rideCam', 'rideScene']) api[k] = null;
-      for (const k of ['A', 'B']) { const x = cast[k]; if (!x) continue; x.act.restore(); const c = x.c, f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); const o = OUTP[k], q = OUTP[k === 'A' ? 'B' : 'A']; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(o[0], 0, o[1]); c.P.yaw = !aborted && cast.A && cast.B ? Math.atan2(q[0] - o[0], q[1] - o[1]) : PARK_YAW; c.char.quaternion.identity(); try { c.play('REST', {fade: .2}); } catch (e) {} }
+      for (const k of ['A', 'B']) { const x = cast[k]; if (!x) continue; x.act.restore(); const c = x.c, f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); const OT = aborted ? OUTP : OUTL, o = OT[k], q = OT[k === 'A' ? 'B' : 'A']; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(o[0], 0, o[1]); c.P.yaw = !aborted && cast.A && cast.B ? Math.atan2(q[0] - o[0], q[1] - o[1]) : PARK_YAW; c.char.quaternion.identity(); try { c.play('REST', {fade: .2}); } catch (e) {} }
       if (live) { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); stage.end(); } cast.A = cast.B = null; G.reset(); setGate(0); rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(_v.set(0, 1, 0), PARK_YAW); rig.updateMatrixWorld(true); gust = 0;
       if (live) { const p0 = V.local.P.pos; controls.target.set(p0.x, p0.y + .7, p0.z); camera.position.copy(controls.target).add(cam0.off); controls.enabled = cam0.ce !== false; camera.lookAt(controls.target); controls.update(); }
       const fin = r.S && r.S.out && r.S.out.finale, two = !!r.duo; R = null; U.exit(false); U.clear(); hold('cine', 'ride', false); await fadeRun(0, .35);

@@ -212,7 +212,7 @@ ${HANA_COLOR}
           // MỘT LOOK THỐNG NHẤT, LẤY CỎ LÀM CHUẨN: cỏ / tán cây / bụi / nền / decal xa / tấm cỏ xa cùng 1 công thức sương tuyết
           // (về màu tuyết theo độ sáng, gốc 45% → ngọn 100%) → không còn ranh giới cỏ trắng sương – cây xanh đậm – nền khác màu
           #if defined(GRASSB)
-          fk*=0.45+0.55*smoothstep(0.1,0.9,vLeafH);
+          fk*=mix(0.45,0.86,smoothstep(16.0,48.0,distance(vWP,cameraPosition)))+0.55*smoothstep(0.1,0.9,vLeafH);
           #elif defined(FOL2)||defined(BUSHF)||defined(FOLIAGE)
           {
            #if defined(HANA)&&defined(FOL2)
@@ -224,7 +224,7 @@ ${HANA_COLOR}
           #elif defined(HANA_DEC)
           fk*=0.45+0.55*smoothstep(0.12,0.9,vMapUv.y);   // decal xa (cây / dải cỏ): mặt trên tán / ngọn cỏ nhiều tuyết hơn — khớp bản 3D
           #elif defined(HANA_GROUND)||defined(GROUNDX)
-          fk*=mix(0.45,1.25,smoothstep(0.3,0.85,texture2D(uXgM,(vWP.xz-uXgB.xy)*uXgB.zw).r)*step(0.0001,uXgB.z));   // nền dưới chân cỏ = đúng tông GỐC cỏ (chỗ hở giữa các khóm không loang trắng)
+          fk*=mix(mix(0.45,1.08,smoothstep(16.0,48.0,distance(vWP,cameraPosition))),1.25,smoothstep(0.3,0.85,texture2D(uXgM,(vWP.xz-uXgB.xy)*uXgB.zw).r)*step(0.0001,uXgB.z));   // nền dưới chân cỏ = đúng tông GỐC cỏ (chỗ hở giữa các khóm không loang trắng)
           #endif
           fk*=1.0-inH;col=mix(col,fS,clamp(fk,0.0,1.0));}
          #endif

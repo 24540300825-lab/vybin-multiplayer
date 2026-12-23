@@ -8,8 +8,9 @@ export const PTS = [   // v2 (Round 2): bay THẤP — trong lòng sông giữa 
   [-12, 2000, 23], [-48, 2090, 22], [-90, 2180, 20], [-124, 2265, 12.5], [-147, 2340, 9.6], [-151, 2400, 9.6], [-144, 2460, 8], [-128, 2530, 9],   // qua mái nhà → sà xuống mặt băng Frostmere, qua cầu Aurora
   [-104, 2600, 18.5], [-78, 2680, 22], [-62, 2760, 24], [-58, 2850, 25], [-61, 2935, 27], [-55, 3020, 26],                               // Chuông, cây thông Quận Bắc (−31, 2915)
   [-36, 3130, 24], [-14, 3250, 22], [-4, 3360, 21], [-6, 3460, 20], [-14, 3550, 18], [-23, 3612, 21], [-23, 3672, 29.5], [-7, 3738, 29], [8, 3768, 27],   // Đại lộ Hoàng gia → neo trước cây Royal (−35,6, 3815)
-  [30, 3796, 28.5], [50, 3832, 36], [46, 3872, 48], [12, 3902, 60], [-34, 3909, 69], [-76, 3888, 75], [-103, 3844, 80], [-114, 3790, 84], [-117, 3732, 87], [-118, 3680, 89]];   // rời quảng trường → lượn một vòng trên đỉnh cây Royal, quay mũi về phía trăng, cả thành phố nằm bên dưới
+  [22.0, 3789.4, 28.5], [26.4, 3815.0, 30], [20.1, 3839.8, 32], [5.2, 3860.3, 36], [-15.2, 3877.8, 44], [-40.7, 3887.8, 54], [-69.4, 3884.2, 63], [-93.6, 3867.2, 70], [-117, 3836, 75], [-152, 3799, 80], [-204, 3761, 84], [-262, 3721, 87], [-320, 3681, 89]];   // R3: không đứng yên — lượn chậm một vòng quanh cây Royal (cây luôn ở bên trái, phía Vy), rồi vòng rộng dần, lên cao, quay mũi về phía trăng
 export const HOVER_I = 42;                       // chỉ số điểm neo dừng
+export const ORBIT_Y = 3768;                      // mốc bắt đầu vòng lượn; KEYS {h: m} = m mét sau mốc này
 export const TREE = {x: -35.6, y: 3815, z: 0, h: 48.3, r: 12.2};
 export const LAND = {squareTree: [-24.8, 645], market: [-17.4, 1210], exchange: [41.2, 1810], causeway: [-192.6, 2370], lake: [-187, 2430], northTree: [-31, 2915], northExchange: [-3.7, 2980], avenueTree: [18.8, 3460], tree: [-35.6, 3815], palace: [2.7, 3910]};
 
@@ -48,7 +49,7 @@ function solve(n, H, pins, mu) {   // n+1 ẩn s_k, ma trận băng nửa rộng
 }
 /** keys = [[t, y | {s}], …]; hold = [t0, t1] đứng yên ở neo. Trả s(t), v(t) (bảng 60 Hz). soft = trọng số bám mốc (nhỏ = êm hơn) */
 export function buildMotion(curve, keys, hold, soft = 0.012) {
-  const K = keys.map(([t, y]) => [t, typeof y === 'number' ? curve.sOfY(y) : y.e != null ? curve.L - y.e : y.s]), tEnd = K.at(-1)[0], H = 1 / 60, n = Math.ceil(tEnd / H), s = new Float64Array(n + 1), v = new Float64Array(n + 1), HARD = 1e7;
+  const K = keys.map(([t, y]) => [t, typeof y === 'number' ? curve.sOfY(y) : y.e != null ? curve.L - y.e : y.h != null ? curve.sOfY(ORBIT_Y) + y.h : y.s]), tEnd = K.at(-1)[0], H = 1 / 60, n = Math.ceil(tEnd / H), s = new Float64Array(n + 1), v = new Float64Array(n + 1), HARD = 1e7;
   const run = (ta, tb, stopA, stopB) => { const h = .1, m = Math.max(6, Math.round((tb - ta) / h)), hh = (tb - ta) / m, pins = [], Ks = K.filter(k => k[0] >= ta - 1e-6 && k[0] <= tb + 1e-6);
     for (const [t, x] of Ks) { const i = Math.max(0, Math.min(m, Math.round((t - ta) / hh))); pins.push([i, x, i === 0 || i === m ? HARD : soft]); }
     if (stopA) for (const i of [1, 2]) pins.push([i, Ks[0][1], HARD]); if (stopB) for (const i of [m - 1, m - 2]) pins.push([i, Ks.at(-1)[1], HARD]);

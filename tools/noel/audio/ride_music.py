@@ -30,7 +30,7 @@ if __name__=='__main__':
     # đường lực: mở nhẹ → gió → thở → kênh/quà → hồ lắng → dồn tới sao → tắt → kết sâu
     P=[(0,-2),(7,0),(16,-1),(20,-3),(26,-3),(28.7,0),(36,0),(44,-1),(51,0),(67,0),(74,-1),(77,-3),(90,-3),(92.5,-.5),(100,-.5),(102.5,-3),(122,-.3),(124,-1.2),(129,.4),(149,.4),(149.4,0),(173,0)]
     city=city*(10**(np.interp(np.arange(len(city))/SR,[p[0] for p in P],[p[1] for p in P])/20))[:,None]
-    land=lay(11.2,[(3,20.27,0,11.2,1.5,.02,3.6)])
+    land=lay(15.6,[(3,20.27,0,15.6,1.5,.02,4.2)])   # R3: cảnh về nhà dài 11,9 s
     # nối mức city → land mượt: 4,5 dB → 1,5 dB trong 3 giây cuối của city
     n=int(3*SR); i=int(169.77*SR); g=np.ones(len(city)); g[i-n:i]=10**(np.linspace(0,-3,n)/20); g[i:]=10**(-3/20); city*=g[:,None]
     G=10**(float(sys.argv[2])/20) if len(sys.argv)>2 else 1

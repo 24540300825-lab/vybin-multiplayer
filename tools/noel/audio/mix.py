@@ -3,7 +3,7 @@
 mix.py audio.json thư_mục_wav (ride-*.wav, ride-sfx.wav/json) ra.wav [from to]   — trục thời gian: roof | city | land nối liền"""
 import sys,os,json,wave,numpy as np
 from scipy.signal import lfilter
-log,D,out=json.load(open(sys.argv[1])),sys.argv[2],sys.argv[3]; SR=44100; LR,LC,LL=21.2,float(os.environ.get('CITY',169.8)),7.7; T=LR+LC+LL+3.4
+log,D,out=json.load(open(sys.argv[1])),sys.argv[2],sys.argv[3]; SR=44100; LR,LC,LL=21.2,float(os.environ.get('CITY',169.8)),float(os.environ.get('LAND',11.9)); T=LR+LC+LL+3.4
 def rd(f): w=wave.open(f); return (np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2).T/32768).astype('f4')
 sfx=rd(f'{D}/ride-sfx.wav'); M=json.load(open(f'{D}/ride-sfx.json')); n=int(T*SR); fx=np.zeros((2,n),'f4'); mu=np.zeros((2,n),'f4'); base={'roof':0,'city':LR,'land':LR+LC}
 segs=[(e[1],e[2],e[3]) for e in log if e[0]=='m']; end=[e[1] for e in log if e[0]=='x']

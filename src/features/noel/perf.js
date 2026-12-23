@@ -60,7 +60,8 @@ const CITY = [
   [at('S16F', .3), s('tree', 'joinA', [0, -.04, .10], 'relief'), s('tree', 'joinB', [.02, .10, .12], 'wow')], [at('S16F', 2.4), s(R, 'joinA', [0, -.06, 0], 'smile'), s('peer', 'joinB', [0, .13, .16], 'smile')], [at('S16F', 3.9), s('peer', 'joinA', [0, -.08, -.10], 'smile'), s([0, 1, 14], 'joinB', [0, .17, .10], 'relief')],
   [at('S16G', .6), s([0, 2, 16], 'joinA', [-.02, -.08, 0], 'relief'), s([0, 2, 16], 'joinB', [-.02, .18, .06], 'relief')],
 ];
-const LAND = [[0, s(R, 'reins', [-.05, 0, 0], 'smile'), s('down', 'bar', [.05, -.05, 0], 'smile')], [1.6, s('down', 'tight', [-.10, 0, 0], 'grit'), s(R, 'barTight', [-.05, 0, 0], 'squeal')], [2.62, s('hands', 'slack', [.13, 0, 0], 'relief'), s('hands', 'barTight', [.14, 0, 0], 'relief')], [3.05, s('peer', 'slack', [.03, 0, -.12], 'laugh'), s('peer', 'cheer1', [.02, .04, .16], 'laugh')], [cue('S16E').t0, s('peer', 'reins', U, 'smile'), s('peer', 'bar', U, 'laugh')], [cue('S16E').t0 + 1.5, s('peer', 'reins', U, 'smile'), s('peer', 'bar', U, 'smile')]];
+const TD = 5.69;   // giây càng chạm sàn (xmas-ride.js TDN)
+const LAND = [[0, s(R, 'reins', [-.05, 0, 0], 'smile'), s('down', 'bar', [.05, -.05, 0], 'smile')], [TD - 1.7, s('down', 'tight', [-.10, 0, 0], 'grit'), s(R, 'barTight', [-.05, 0, 0], 'squeal')], [TD + .12, s('hands', 'slack', [.13, 0, 0], 'relief'), s('hands', 'barTight', [.14, 0, 0], 'relief')], [TD + 1.55, s('peer', 'slack', [.03, 0, -.12], 'laugh'), s('peer', 'cheer1', [.02, .04, .16], 'laugh')], [cue('S16E').t0, s('peer', 'reins', U, 'smile'), s('peer', 'bar', U, 'laugh')], [cue('S16E').t0 + 1.5, s('peer', 'reins', U, 'smile'), s('peer', 'bar', U, 'smile')]];
 export const PERF = {roof: ROOF, city: CITY, land: LAND};
 const OFF = {A: 0, B: .14};
 /** trạng thái diễn của vai tại t (seg) */
