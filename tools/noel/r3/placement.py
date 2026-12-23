@@ -15,6 +15,10 @@ for g in (70,97,72,71):
         for t,m in zip(T,M[I[:,0]]):
             if t[:,0].max()<X0 or t[:,0].min()>X0+WX or t[:,1].max()<Y0 or t[:,1].min()>Y0+WY: continue
             cv2.fillPoly(G,[f(t[:,:2])],3 if g==71 else code(mats[m]),cv2.LINE_8,4)
+for a in A:       # sân trượt là một vật riêng, không nằm trong lưới nền
+    if 'rink' in a['n'].lower() and not a['big']:
+        P,M,I=mesh(a['id']); hu=cv2.convexHull(P[:,:2].astype('f4'))[:,0]
+        for x in np.fromfile(f"{D}{a['id']}.X.f32",'f4').reshape(-1,3,4): cv2.fillPoly(G,[f((x[:2,:2]@hu.T).T+x[:2,3])],6,cv2.LINE_8,4)
 np.save(SC+'/ground.npy',G)
 def kind(a):
     n=a['n']
@@ -62,6 +66,7 @@ def bad(id,M,k):
     if r is None: return None
     s,m=r; n=max(1,m.sum()); g=G[s][m]; o=occ[s][m]; w=(g==4).sum()/n; rd=(g==3).sum()/n; q=(g==5).sum()/n
     if w>.02 and k!='mark': return 'trên nước'
+    if k!='mark' and (g==6).sum()/n>.03: return 'trên mặt băng'
     if k in BIGK:
         if q>.03: return 'lấn bờ kè'
         if rd>.04: return 'lấn lòng đường'
