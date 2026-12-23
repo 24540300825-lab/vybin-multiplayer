@@ -6,7 +6,7 @@ Nguồn: *Production Master Bible R3* (154 trang, sha256 `1a19968c…`), video b
 | Gate | Department | Trạng thái | Phụ thuộc |
 |---|---|---|---|
 | G0 | 16 baseline · 15 profiling · 08/13 manifest | Xong phần đo được ở đây. GPU thật: NOT TESTED | |
-| G1 | 03 World continuity | Đã làm, chờ duyệt. Xem `D03.md` | |
+| G1 | 03 World continuity | Đã làm, gate chưa đóng (thiếu test máy thật), chờ duyệt. Xem `D03.md` | |
 | G1 | 01 Environment art | Tiếp theo | 03 |
 | G1 | 02 Modeling & material | Chưa làm | 01 |
 | G2 | 04 Sleigh & reindeer | Chưa làm | G1 |
