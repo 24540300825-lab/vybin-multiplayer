@@ -1,0 +1,2276 @@
+[
+{
+"asset": "SRC • Nordic townhouse",
+"H": 1,
+"F": 16,
+"M": 23,
+"B": 14,
+"P": 1,
+"px_max": 1080,
+"gan_nhat_m": 14.4,
+"canh": "S07B",
+"thay_bang": [
+"grand_nordic"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 08 • Stepped gable",
+"H": 1,
+"F": 13,
+"M": 41,
+"B": 83,
+"P": 21,
+"px_max": 920,
+"gan_nhat_m": 17.8,
+"canh": "S08B",
+"thay_bang": [
+"house_gable",
+"town_b",
+"town_d"
+]
+},
+{
+"asset": "Final approach • obelisk pair",
+"H": 2,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 904,
+"gan_nhat_m": 29.0,
+"canh": "S14A",
+"thay_bang": [
+"obelisk"
+]
+},
+{
+"asset": "SRC • stepped gable guildhall",
+"H": 1,
+"F": 15,
+"M": 23,
+"B": 16,
+"P": 1,
+"px_max": 848,
+"gan_nhat_m": 15.6,
+"canh": "S07A",
+"thay_bang": [
+"grand_nordic",
+"house_gable"
+]
+},
+{
+"asset": "Square tree • snow, baubles & star",
+"H": 2,
+"F": 4,
+"M": 2,
+"B": 0,
+"P": 0,
+"px_max": 836,
+"gan_nhat_m": 48.4,
+"canh": "S13A",
+"thay_bang": [
+"fest_tree"
+]
+},
+{
+"asset": "SRC • corner department store",
+"H": 1,
+"F": 17,
+"M": 20,
+"B": 12,
+"P": 1,
+"px_max": 816,
+"gan_nhat_m": 22.9,
+"canh": "S08E",
+"thay_bang": [
+"grand_brick",
+"house_mansard"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 03 • Lantern arcade",
+"H": 1,
+"F": 19,
+"M": 34,
+"B": 85,
+"P": 42,
+"px_max": 800,
+"gan_nhat_m": 13.9,
+"canh": "S07C",
+"thay_bang": [
+"town_a",
+"town_c"
+]
+},
+{
+"asset": "Chalet 15 • Bookshop",
+"H": 1,
+"F": 8,
+"M": 28,
+"B": 58,
+"P": 55,
+"px_max": 788,
+"gan_nhat_m": 21.6,
+"canh": "S09A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Opera • copper rotunda",
+"H": 1,
+"F": 0,
+"M": 0,
+"B": 1,
+"P": 0,
+"px_max": 740,
+"gan_nhat_m": 17.3,
+"canh": "S09C",
+"thay_bang": [
+"opera"
+]
+},
+{
+"asset": "SRC • timber inn",
+"H": 1,
+"F": 11,
+"M": 15,
+"B": 22,
+"P": 1,
+"px_max": 740,
+"gan_nhat_m": 16.9,
+"canh": "S08E",
+"thay_bang": [
+"house_timber"
+]
+},
+{
+"asset": "Hearth bandstand",
+"H": 1,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 732,
+"gan_nhat_m": 31.1,
+"canh": "S11C",
+"thay_bang": [
+"bandstand"
+]
+},
+{
+"asset": "Spruce 05",
+"H": 0,
+"F": 15,
+"M": 45,
+"B": 191,
+"P": 213,
+"px_max": 680,
+"gan_nhat_m": 15.8,
+"canh": "S09A",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "Chalet 09 • Chandler",
+"H": 0,
+"F": 15,
+"M": 35,
+"B": 103,
+"P": 51,
+"px_max": 676,
+"gan_nhat_m": 14.4,
+"canh": "S08A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Belfry • chapel",
+"H": 0,
+"F": 1,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 672,
+"gan_nhat_m": 61.3,
+"canh": "S09B",
+"thay_bang": [
+"belfry"
+]
+},
+{
+"asset": "Rosette gate • ironwork, scrolls and evergreen",
+"H": 0,
+"F": 5,
+"M": 6,
+"B": 3,
+"P": 0,
+"px_max": 660,
+"gan_nhat_m": 39.8,
+"canh": "S14A",
+"thay_bang": "giữ"
+},
+{
+"asset": "SRC • evergreen avenue swag",
+"H": 0,
+"F": 12,
+"M": 33,
+"B": 31,
+"P": 27,
+"px_max": 660,
+"gan_nhat_m": 27.4,
+"canh": "S14A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Chalet 30 • Bookshop",
+"H": 0,
+"F": 4,
+"M": 20,
+"B": 62,
+"P": 14,
+"px_max": 652,
+"gan_nhat_m": 22.1,
+"canh": "S08E",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "SRC • mansard hotel",
+"H": 0,
+"F": 12,
+"M": 16,
+"B": 22,
+"P": 3,
+"px_max": 628,
+"gan_nhat_m": 30.7,
+"canh": "S07A",
+"thay_bang": [
+"house_mansard"
+]
+},
+{
+"asset": "Spruce 06",
+"H": 0,
+"F": 18,
+"M": 57,
+"B": 194,
+"P": 217,
+"px_max": 620,
+"gan_nhat_m": 14.1,
+"canh": "S09A",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 12 • Lantern arcade",
+"H": 0,
+"F": 8,
+"M": 29,
+"B": 89,
+"P": 36,
+"px_max": 620,
+"gan_nhat_m": 22.2,
+"canh": "S07D",
+"thay_bang": [
+"town_a",
+"town_c"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 09 • Lantern arcade",
+"H": 0,
+"F": 4,
+"M": 18,
+"B": 52,
+"P": 46,
+"px_max": 608,
+"gan_nhat_m": 22.6,
+"canh": "S09A",
+"thay_bang": [
+"town_a",
+"town_c"
+]
+},
+{
+"asset": "Spruce 07",
+"H": 0,
+"F": 25,
+"M": 55,
+"B": 205,
+"P": 195,
+"px_max": 604,
+"gan_nhat_m": 14.7,
+"canh": "S08E",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "PREFAB • North Star Palace • entrance, towers & roofline",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 600,
+"gan_nhat_m": 48.0,
+"canh": "S15A",
+"thay_bang": [
+"palace"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 11 • Stepped gable",
+"H": 0,
+"F": 8,
+"M": 40,
+"B": 73,
+"P": 42,
+"px_max": 584,
+"gan_nhat_m": 23.5,
+"canh": "S12B",
+"thay_bang": [
+"house_gable",
+"town_b",
+"town_d"
+]
+},
+{
+"asset": "Spruce 04",
+"H": 0,
+"F": 13,
+"M": 59,
+"B": 174,
+"P": 146,
+"px_max": 580,
+"gan_nhat_m": 14.1,
+"canh": "S07C",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "Spruce 03",
+"H": 0,
+"F": 7,
+"M": 44,
+"B": 168,
+"P": 199,
+"px_max": 564,
+"gan_nhat_m": 15.0,
+"canh": "S09A",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 07 • Turret",
+"H": 0,
+"F": 16,
+"M": 31,
+"B": 69,
+"P": 38,
+"px_max": 560,
+"gan_nhat_m": 17.9,
+"canh": "S04D",
+"thay_bang": [
+"town_a",
+"town_d"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 06 • Lantern arcade",
+"H": 0,
+"F": 13,
+"M": 30,
+"B": 64,
+"P": 41,
+"px_max": 560,
+"gan_nhat_m": 20.1,
+"canh": "S08E",
+"thay_bang": [
+"town_a",
+"town_c"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 05 • Stepped gable",
+"H": 0,
+"F": 7,
+"M": 26,
+"B": 70,
+"P": 39,
+"px_max": 560,
+"gan_nhat_m": 18.5,
+"canh": "S07A",
+"thay_bang": [
+"house_gable",
+"town_b",
+"town_d"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 01 • Turret",
+"H": 0,
+"F": 3,
+"M": 27,
+"B": 53,
+"P": 52,
+"px_max": 556,
+"gan_nhat_m": 20.0,
+"canh": "S07B",
+"thay_bang": [
+"town_a",
+"town_d"
+]
+},
+{
+"asset": "Chalet 06 • Baker",
+"H": 0,
+"F": 4,
+"M": 25,
+"B": 59,
+"P": 35,
+"px_max": 552,
+"gan_nhat_m": 17.6,
+"canh": "S09A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 08 • Inn",
+"H": 0,
+"F": 11,
+"M": 18,
+"B": 81,
+"P": 61,
+"px_max": 540,
+"gan_nhat_m": 23.6,
+"canh": "S08B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "SRC • double lantern with wreath",
+"H": 0,
+"F": 5,
+"M": 67,
+"B": 103,
+"P": 40,
+"px_max": 520,
+"gan_nhat_m": 10.6,
+"canh": "S13E",
+"thay_bang": [
+"lamp_double"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 10 • Turret",
+"H": 0,
+"F": 10,
+"M": 34,
+"B": 66,
+"P": 36,
+"px_max": 500,
+"gan_nhat_m": 29.6,
+"canh": "S11A",
+"thay_bang": [
+"town_a",
+"town_d"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 02 • Stepped gable",
+"H": 0,
+"F": 6,
+"M": 38,
+"B": 69,
+"P": 43,
+"px_max": 500,
+"gan_nhat_m": 25.7,
+"canh": "S08B",
+"thay_bang": [
+"house_gable",
+"town_b",
+"town_d"
+]
+},
+{
+"asset": "Chalet 03 • Inn",
+"H": 0,
+"F": 7,
+"M": 16,
+"B": 62,
+"P": 30,
+"px_max": 496,
+"gan_nhat_m": 24.7,
+"canh": "S08B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "SRC • brick emporium",
+"H": 0,
+"F": 10,
+"M": 19,
+"B": 31,
+"P": 3,
+"px_max": 496,
+"gan_nhat_m": 33.4,
+"canh": "S07C",
+"thay_bang": [
+"grand_brick"
+]
+},
+{
+"asset": "Chalet 20 • Bookshop",
+"H": 0,
+"F": 7,
+"M": 33,
+"B": 53,
+"P": 77,
+"px_max": 476,
+"gan_nhat_m": 23.6,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 11 • Baker",
+"H": 0,
+"F": 3,
+"M": 19,
+"B": 75,
+"P": 57,
+"px_max": 472,
+"gan_nhat_m": 22.8,
+"canh": "S08A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 18 • Inn",
+"H": 0,
+"F": 10,
+"M": 37,
+"B": 62,
+"P": 65,
+"px_max": 472,
+"gan_nhat_m": 16.6,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 12 • Weaver",
+"H": 0,
+"F": 6,
+"M": 29,
+"B": 86,
+"P": 60,
+"px_max": 468,
+"gan_nhat_m": 16.4,
+"canh": "S06D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Ice rink • maintained surface and illuminated boards",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 468,
+"gan_nhat_m": 30.3,
+"canh": "S14A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Covered food hall",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 464,
+"gan_nhat_m": 18.0,
+"canh": "S07A",
+"thay_bang": [
+"foodhall"
+]
+},
+{
+"asset": "Palace • clock lantern, four dials and stepped spire",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 456,
+"gan_nhat_m": 36.8,
+"canh": "S16F",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Chalet 28 • Inn",
+"H": 0,
+"F": 3,
+"M": 11,
+"B": 45,
+"P": 19,
+"px_max": 448,
+"gan_nhat_m": 29.5,
+"canh": "S07A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Wintergarden • glazed barrel vault",
+"H": 0,
+"F": 1,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 448,
+"gan_nhat_m": 28.8,
+"canh": "S07B",
+"thay_bang": [
+"wintergarden"
+]
+},
+{
+"asset": "Chalet 14 • Chandler",
+"H": 0,
+"F": 7,
+"M": 27,
+"B": 61,
+"P": 59,
+"px_max": 444,
+"gan_nhat_m": 23.8,
+"canh": "S07D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 29 • Chandler",
+"H": 0,
+"F": 4,
+"M": 14,
+"B": 40,
+"P": 23,
+"px_max": 440,
+"gan_nhat_m": 21.1,
+"canh": "S08E",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Spruce 02",
+"H": 0,
+"F": 11,
+"M": 37,
+"B": 136,
+"P": 174,
+"px_max": 440,
+"gan_nhat_m": 17.4,
+"canh": "S07B",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "PREFAB • Crystal Exchange • shell",
+"H": 0,
+"F": 2,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 432,
+"gan_nhat_m": 54.1,
+"canh": "S10B",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Chalet 13 • Inn",
+"H": 0,
+"F": 6,
+"M": 20,
+"B": 47,
+"P": 48,
+"px_max": 428,
+"gan_nhat_m": 27.5,
+"canh": "S07A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Spruce 00",
+"H": 0,
+"F": 4,
+"M": 39,
+"B": 119,
+"P": 143,
+"px_max": 428,
+"gan_nhat_m": 18.6,
+"canh": "S08B",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "PREFAB • Crystal Exchange • entrance, towers & roofline",
+"H": 0,
+"F": 2,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 428,
+"gan_nhat_m": 47.3,
+"canh": "S13A",
+"thay_bang": [
+"crystal"
+]
+},
+{
+"asset": "Market • glazing, ridge & end posts",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 424,
+"gan_nhat_m": 57.5,
+"canh": "S07D",
+"thay_bang": [
+"market_hall"
+]
+},
+{
+"asset": "Chalet 25 • Bookshop",
+"H": 0,
+"F": 3,
+"M": 21,
+"B": 43,
+"P": 25,
+"px_max": 416,
+"gan_nhat_m": 21.8,
+"canh": "S07D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 02 • Weaver",
+"H": 0,
+"F": 2,
+"M": 8,
+"B": 43,
+"P": 30,
+"px_max": 400,
+"gan_nhat_m": 22.7,
+"canh": "S07D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Spruce 01",
+"H": 0,
+"F": 5,
+"M": 51,
+"B": 135,
+"P": 109,
+"px_max": 400,
+"gan_nhat_m": 16.9,
+"canh": "S08A",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "North terminal • platform canopy",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 400,
+"gan_nhat_m": 47.0,
+"canh": "S06C",
+"thay_bang": [
+"terminal"
+]
+},
+{
+"asset": "Chalet 10 • Bookshop",
+"H": 0,
+"F": 3,
+"M": 35,
+"B": 80,
+"P": 51,
+"px_max": 396,
+"gan_nhat_m": 25.8,
+"canh": "S05B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 21 • Baker",
+"H": 0,
+"F": 4,
+"M": 30,
+"B": 85,
+"P": 50,
+"px_max": 396,
+"gan_nhat_m": 21.0,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "INSTANCES • Townhouse 04 • Turret",
+"H": 0,
+"F": 5,
+"M": 51,
+"B": 75,
+"P": 31,
+"px_max": 376,
+"gan_nhat_m": 48.8,
+"canh": "S10C",
+"thay_bang": [
+"town_a",
+"town_d"
+]
+},
+{
+"asset": "Chalet 16 • Baker",
+"H": 0,
+"F": 1,
+"M": 24,
+"B": 55,
+"P": 41,
+"px_max": 364,
+"gan_nhat_m": 26.5,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 17 • Weaver",
+"H": 0,
+"F": 3,
+"M": 10,
+"B": 67,
+"P": 40,
+"px_max": 364,
+"gan_nhat_m": 16.2,
+"canh": "S11A",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 04 • Chandler",
+"H": 0,
+"F": 3,
+"M": 15,
+"B": 59,
+"P": 40,
+"px_max": 356,
+"gan_nhat_m": 21.3,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 05 • Bookshop",
+"H": 0,
+"F": 1,
+"M": 20,
+"B": 69,
+"P": 25,
+"px_max": 356,
+"gan_nhat_m": 31.5,
+"canh": "S04D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 19 • Chandler",
+"H": 0,
+"F": 7,
+"M": 36,
+"B": 47,
+"P": 62,
+"px_max": 356,
+"gan_nhat_m": 30.4,
+"canh": "S08E",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Astronomical observatory",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 344,
+"gan_nhat_m": 132.8,
+"canh": "S14A",
+"thay_bang": [
+"observatory"
+]
+},
+{
+"asset": "Chalet 07 • Weaver",
+"H": 0,
+"F": 2,
+"M": 13,
+"B": 72,
+"P": 66,
+"px_max": 340,
+"gan_nhat_m": 21.0,
+"canh": "S05B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Chalet 24 • Chandler",
+"H": 0,
+"F": 2,
+"M": 30,
+"B": 87,
+"P": 53,
+"px_max": 336,
+"gan_nhat_m": 24.8,
+"canh": "S12E",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "PREFAB • North Star Palace • shell",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 332,
+"gan_nhat_m": 103.5,
+"canh": "S14E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Royal avenue • suspended stars and swags",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 328,
+"gan_nhat_m": 29.4,
+"canh": "S13D",
+"thay_bang": "giữ"
+},
+{
+"asset": "Chalet shell.005",
+"H": 0,
+"F": 2,
+"M": 6,
+"B": 7,
+"P": 2,
+"px_max": 324,
+"gan_nhat_m": 17.0,
+"canh": "S13E",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Chalet 22 • Weaver",
+"H": 0,
+"F": 3,
+"M": 27,
+"B": 77,
+"P": 33,
+"px_max": 316,
+"gan_nhat_m": 26.0,
+"canh": "S12B",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "CELL -7 -2 • Proxy house 01",
+"H": 0,
+"F": 2,
+"M": 57,
+"B": 419,
+"P": 554,
+"px_max": 292,
+"gan_nhat_m": 41.5,
+"canh": "S11C",
+"thay_bang": [
+"grand_brick",
+"grand_nordic",
+"house_gable",
+"house_mansard",
+"house_timber",
+"town_a",
+"town_b",
+"town_c",
+"town_d"
+]
+},
+{
+"asset": "Postal exchange",
+"H": 0,
+"F": 1,
+"M": 0,
+"B": 0,
+"P": 0,
+"px_max": 276,
+"gan_nhat_m": 45.6,
+"canh": "S04C",
+"thay_bang": [
+"townhall"
+]
+},
+{
+"asset": "CELL -7 -2 • Proxy spruce 00",
+"H": 0,
+"F": 2,
+"M": 27,
+"B": 302,
+"P": 745,
+"px_max": 276,
+"gan_nhat_m": 106.4,
+"canh": "S11D",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "palace • facade bay",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 256,
+"gan_nhat_m": 105.7,
+"canh": "S14E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Ceremonial gate • banner, arches & stars",
+"H": 0,
+"F": 0,
+"M": 3,
+"B": 1,
+"P": 0,
+"px_max": 256,
+"gan_nhat_m": 35.7,
+"canh": "S14A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Chalet 23 • Inn",
+"H": 0,
+"F": 0,
+"M": 19,
+"B": 63,
+"P": 33,
+"px_max": 248,
+"gan_nhat_m": 34.4,
+"canh": "S12D",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "St Nicholas • town hall",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 240,
+"gan_nhat_m": 64.5,
+"canh": "S04D",
+"thay_bang": [
+"townhall"
+]
+},
+{
+"asset": "CELL -7 -1 • Proxy house 06",
+"H": 0,
+"F": 0,
+"M": 28,
+"B": 266,
+"P": 606,
+"px_max": 240,
+"gan_nhat_m": 158.1,
+"canh": "S12A",
+"thay_bang": [
+"grand_brick",
+"grand_nordic",
+"house_gable",
+"house_mansard",
+"house_timber",
+"town_a",
+"town_b",
+"town_c",
+"town_d"
+]
+},
+{
+"asset": "Chalet 27 • Weaver",
+"H": 0,
+"F": 0,
+"M": 25,
+"B": 58,
+"P": 31,
+"px_max": 236,
+"gan_nhat_m": 25.8,
+"canh": "S13C",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "Ceremonial arcade • canopy, finials & bulbs",
+"H": 0,
+"F": 0,
+"M": 8,
+"B": 5,
+"P": 3,
+"px_max": 236,
+"gan_nhat_m": 69.7,
+"canh": "S15D",
+"thay_bang": "giữ"
+},
+{
+"asset": "Gas lantern",
+"H": 0,
+"F": 0,
+"M": 99,
+"B": 153,
+"P": 71,
+"px_max": 232,
+"gan_nhat_m": 17.3,
+"canh": "S08B",
+"thay_bang": [
+"lamp_single"
+]
+},
+{
+"asset": "CELL -7 -2 • Proxy spruce 01",
+"H": 0,
+"F": 0,
+"M": 21,
+"B": 170,
+"P": 709,
+"px_max": 228,
+"gan_nhat_m": 147.7,
+"canh": "S16F",
+"thay_bang": [
+"spruce_a",
+"spruce_b"
+]
+},
+{
+"asset": "Chalet shell.004",
+"H": 0,
+"F": 0,
+"M": 6,
+"B": 7,
+"P": 2,
+"px_max": 224,
+"gan_nhat_m": 21.7,
+"canh": "S07A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Chalet 01 • Baker",
+"H": 0,
+"F": 0,
+"M": 6,
+"B": 53,
+"P": 25,
+"px_max": 216,
+"gan_nhat_m": 35.8,
+"canh": "S04C",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "CELL -7 -1 • Proxy house 03",
+"H": 0,
+"F": 0,
+"M": 29,
+"B": 304,
+"P": 607,
+"px_max": 216,
+"gan_nhat_m": 20.4,
+"canh": "S11B",
+"thay_bang": [
+"grand_brick",
+"grand_nordic",
+"house_gable",
+"house_mansard",
+"house_timber",
+"town_a",
+"town_b",
+"town_c",
+"town_d"
+]
+},
+{
+"asset": "Festival chalet • cabin & glass counter",
+"H": 0,
+"F": 0,
+"M": 12,
+"B": 3,
+"P": 0,
+"px_max": 212,
+"gan_nhat_m": 25.3,
+"canh": "S15B",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "SRC • fir trough and snow lip",
+"H": 0,
+"F": 0,
+"M": 6,
+"B": 159,
+"P": 222,
+"px_max": 208,
+"gan_nhat_m": 10.2,
+"canh": "S13E",
+"thay_bang": [
+"planter"
+]
+},
+{
+"asset": "CELL -6 -1 • Proxy house 07",
+"H": 0,
+"F": 0,
+"M": 28,
+"B": 292,
+"P": 623,
+"px_max": 208,
+"gan_nhat_m": 135.7,
+"canh": "S11D",
+"thay_bang": [
+"grand_brick",
+"grand_nordic",
+"house_gable",
+"house_mansard",
+"house_timber",
+"town_a",
+"town_b",
+"town_c",
+"town_d"
+]
+},
+{
+"asset": "Chalet 26 • Baker",
+"H": 0,
+"F": 0,
+"M": 18,
+"B": 48,
+"P": 32,
+"px_max": 204,
+"gan_nhat_m": 48.9,
+"canh": "S13C",
+"thay_bang": [
+"chalet_a",
+"chalet_b",
+"chalet_c",
+"chalet_d",
+"chalet_e",
+"chalet_f"
+]
+},
+{
+"asset": "SRC • low fir hedge with snow clumps",
+"H": 0,
+"F": 0,
+"M": 4,
+"B": 77,
+"P": 154,
+"px_max": 200,
+"gan_nhat_m": 15.1,
+"canh": "S12B",
+"thay_bang": [
+"hedge"
+]
+},
+{
+"asset": "Carousel pavilion",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 196,
+"gan_nhat_m": 77.4,
+"canh": "S06A",
+"thay_bang": [
+"carousel"
+]
+},
+{
+"asset": "Chalet shell.001",
+"H": 0,
+"F": 0,
+"M": 8,
+"B": 7,
+"P": 2,
+"px_max": 188,
+"gan_nhat_m": 48.2,
+"canh": "S09A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "CELL -7 -1 • Proxy house 02",
+"H": 0,
+"F": 0,
+"M": 10,
+"B": 210,
+"P": 544,
+"px_max": 188,
+"gan_nhat_m": 153.4,
+"canh": "S11C",
+"thay_bang": [
+"grand_brick",
+"grand_nordic",
+"house_gable",
+"house_mansard",
+"house_timber",
+"town_a",
+"town_b",
+"town_c",
+"town_d"
+]
+},
+{
+"asset": "Glassmakers • sawtooth works",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 184,
+"gan_nhat_m": 99.4,
+"canh": "S06D",
+"thay_bang": [
+"foodhall"
+]
+},
+{
+"asset": "Royal wing • windows, cornices & light",
+"H": 0,
+"F": 0,
+"M": 2,
+"B": 0,
+"P": 0,
+"px_max": 176,
+"gan_nhat_m": 102.0,
+"canh": "S15A",
+"thay_bang": "giữ"
+},
+{
+"asset": "SRC • snow fence with evergreen swag",
+"H": 0,
+"F": 0,
+"M": 52,
+"B": 131,
+"P": 145,
+"px_max": 172,
+"gan_nhat_m": 17.4,
+"canh": "S08B",
+"thay_bang": "giữ"
+},
+{
+"asset": "SRC • canopied pushcart • CACAO",
+"H": 0,
+"F": 0,
+"M": 5,
+"B": 15,
+"P": 4,
+"px_max": 172,
+"gan_nhat_m": 25.5,
+"canh": "S09A",
+"thay_bang": [
+"cart"
+]
+},
+{
+"asset": "Chalet shell",
+"H": 0,
+"F": 0,
+"M": 7,
+"B": 10,
+"P": 2,
+"px_max": 168,
+"gan_nhat_m": 39.4,
+"canh": "S15B",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Chalet shell.003",
+"H": 0,
+"F": 0,
+"M": 8,
+"B": 7,
+"P": 0,
+"px_max": 164,
+"gan_nhat_m": 14.4,
+"canh": "S07A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "palace • facade bay.001",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 1,
+"P": 0,
+"px_max": 160,
+"gan_nhat_m": 94.8,
+"canh": "S13A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "PREFAB • Crystal Exchange • roof lights",
+"H": 0,
+"F": 0,
+"M": 2,
+"B": 0,
+"P": 0,
+"px_max": 160,
+"gan_nhat_m": 57.5,
+"canh": "S10B",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Garden island • fountain, balusters & light",
+"H": 0,
+"F": 0,
+"M": 2,
+"B": 0,
+"P": 0,
+"px_max": 160,
+"gan_nhat_m": 24.3,
+"canh": "S13E",
+"thay_bang": "giữ"
+},
+{
+"asset": "SRC • winter garden with glasshouse, shed and log pile",
+"H": 0,
+"F": 0,
+"M": 5,
+"B": 54,
+"P": 82,
+"px_max": 148,
+"gan_nhat_m": 27.1,
+"canh": "S11A",
+"thay_bang": [
+"garden_shed"
+]
+},
+{
+"asset": "SRC • slatted bench with snow",
+"H": 0,
+"F": 0,
+"M": 12,
+"B": 95,
+"P": 118,
+"px_max": 144,
+"gan_nhat_m": 18.4,
+"canh": "S08A",
+"thay_bang": [
+"bench"
+]
+},
+{
+"asset": "Stocked display • WREATHS",
+"H": 0,
+"F": 0,
+"M": 3,
+"B": 6,
+"P": 3,
+"px_max": 144,
+"gan_nhat_m": 17.7,
+"canh": "S13E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Advent tree • illuminated",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 136,
+"gan_nhat_m": 111.6,
+"canh": "S04B",
+"thay_bang": [
+"fest_tree"
+]
+},
+{
+"asset": "Chalet shell.002",
+"H": 0,
+"F": 0,
+"M": 4,
+"B": 8,
+"P": 2,
+"px_max": 128,
+"gan_nhat_m": 61.8,
+"canh": "S14A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "PREFAB • North Star Palace • roof lights",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 120,
+"gan_nhat_m": 105.1,
+"canh": "S15B",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Crates • CANDY",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 3,
+"P": 8,
+"px_max": 116,
+"gan_nhat_m": 31.7,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "colonnade • facade bay",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 13,
+"P": 0,
+"px_max": 116,
+"gan_nhat_m": 78.8,
+"canh": "S15D",
+"thay_bang": "giữ"
+},
+{
+"asset": "Gifts • boxes, lids & ribbons",
+"H": 0,
+"F": 0,
+"M": 5,
+"B": 10,
+"P": 0,
+"px_max": 112,
+"gan_nhat_m": 28.3,
+"canh": "S14C",
+"thay_bang": [
+"gifts"
+]
+},
+{
+"asset": "Public market rink • INFRA.RINK.LANTERN",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 104,
+"gan_nhat_m": 82.5,
+"canh": "S05D",
+"thay_bang": "giữ"
+},
+{
+"asset": "Crates • GIFTS",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 3,
+"P": 9,
+"px_max": 100,
+"gan_nhat_m": 42.4,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Stocked display • CANDY",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 7,
+"P": 5,
+"px_max": 100,
+"gan_nhat_m": 31.3,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Planter • snow lip & twin lanterns",
+"H": 0,
+"F": 0,
+"M": 2,
+"B": 9,
+"P": 1,
+"px_max": 100,
+"gan_nhat_m": 12.5,
+"canh": "S14A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Bench",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 30,
+"P": 9,
+"px_max": 96,
+"gan_nhat_m": 27.2,
+"canh": "S09A",
+"thay_bang": [
+"bench"
+]
+},
+{
+"asset": "Fir bough • continuous snow and dark fringe",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 220,
+"P": 449,
+"px_max": 96,
+"gan_nhat_m": 45.3,
+"canh": "S13A",
+"thay_bang": "cành Meshy"
+},
+{
+"asset": "SRC • station passenger carriage",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 1,
+"P": 0,
+"px_max": 96,
+"gan_nhat_m": 77.3,
+"canh": "S06C",
+"thay_bang": "giữ"
+},
+{
+"asset": "Palace • ARRAY dormer cell",
+"H": 0,
+"F": 0,
+"M": 1,
+"B": 0,
+"P": 0,
+"px_max": 92,
+"gan_nhat_m": 108.8,
+"canh": "S14E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Market booth 00",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 15,
+"P": 1,
+"px_max": 88,
+"gan_nhat_m": 53.3,
+"canh": "S06A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Market booth 04",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 3,
+"P": 0,
+"px_max": 84,
+"gan_nhat_m": 71.8,
+"canh": "S14E",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Stocked display • GIFTS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 7,
+"P": 7,
+"px_max": 80,
+"gan_nhat_m": 42.4,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Public market rink • INFRA.RINK.NORTH",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 1,
+"P": 0,
+"px_max": 80,
+"gan_nhat_m": 54.3,
+"canh": "S13A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Market booth 01",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 3,
+"P": 0,
+"px_max": 76,
+"gan_nhat_m": 42.1,
+"canh": "S06A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Crates • WREATHS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 6,
+"P": 4,
+"px_max": 76,
+"gan_nhat_m": 17.5,
+"canh": "S13E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Market booth 02",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 3,
+"P": 1,
+"px_max": 72,
+"gan_nhat_m": 46.7,
+"canh": "S06A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Market booth 03",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 3,
+"P": 1,
+"px_max": 68,
+"gan_nhat_m": 62.9,
+"canh": "S06A",
+"thay_bang": [
+"stall_a",
+"stall_b"
+]
+},
+{
+"asset": "Stocked display • CACAO",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 8,
+"P": 3,
+"px_max": 68,
+"gan_nhat_m": 50.2,
+"canh": "S09A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Palace • roof parapet finials",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 1,
+"P": 0,
+"px_max": 68,
+"gan_nhat_m": 106.6,
+"canh": "S15A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "SRC • canopied pushcart • GIFTS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 6,
+"P": 1,
+"px_max": 64,
+"gan_nhat_m": 55.6,
+"canh": "S13A",
+"thay_bang": [
+"cart"
+]
+},
+{
+"asset": "SRC • canopied pushcart • BAKERY",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 3,
+"P": 4,
+"px_max": 60,
+"gan_nhat_m": 61.1,
+"canh": "S14A",
+"thay_bang": [
+"cart"
+]
+},
+{
+"asset": "Stocked display • BAKERY",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 10,
+"P": 5,
+"px_max": 56,
+"gan_nhat_m": 47.9,
+"canh": "S16B",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Crates • CACAO",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 7,
+"P": 6,
+"px_max": 52,
+"gan_nhat_m": 50.2,
+"canh": "S04A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "SRC • cast iron litter bin",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 33,
+"P": 54,
+"px_max": 52,
+"gan_nhat_m": 35.6,
+"canh": "S15B",
+"thay_bang": [
+"bin"
+]
+},
+{
+"asset": "Stocked display • TOYS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 4,
+"P": 6,
+"px_max": 48,
+"gan_nhat_m": 63.0,
+"canh": "S14A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Crates • BAKERY",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 6,
+"P": 7,
+"px_max": 48,
+"gan_nhat_m": 57.4,
+"canh": "S13A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Railway • 6m straight",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 9,
+"P": 6,
+"px_max": 44,
+"gan_nhat_m": 71.7,
+"canh": "S06C",
+"thay_bang": "giữ"
+},
+{
+"asset": "Crates • TOYS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 2,
+"P": 6,
+"px_max": 36,
+"gan_nhat_m": 80.0,
+"canh": "S05C",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "SRC • cafe table, stools and lantern",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 7,
+"P": 15,
+"px_max": 36,
+"gan_nhat_m": 34.3,
+"canh": "S15B",
+"thay_bang": "giữ"
+},
+{
+"asset": "Square tree • coloured baubles RUBY",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 12,
+"P": 123,
+"px_max": 32,
+"gan_nhat_m": 48.1,
+"canh": "S05C",
+"thay_bang": "cành Meshy"
+},
+{
+"asset": "Square tree • coloured baubles GOLD",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 16,
+"P": 112,
+"px_max": 32,
+"gan_nhat_m": 47.9,
+"canh": "S05C",
+"thay_bang": "cành Meshy"
+},
+{
+"asset": "Square tree • coloured baubles BLUE",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 13,
+"P": 59,
+"px_max": 32,
+"gan_nhat_m": 48.4,
+"canh": "S05C",
+"thay_bang": "cành Meshy"
+},
+{
+"asset": "Palace • four luminous clock dial faces",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 1,
+"P": 0,
+"px_max": 32,
+"gan_nhat_m": 158.2,
+"canh": "S13D",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Lettering • CONFISERIE",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 1,
+"P": 8,
+"px_max": 24,
+"gan_nhat_m": 31.7,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Lettering • CADEAUX",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 7,
+"px_max": 16,
+"gan_nhat_m": 42.6,
+"canh": "S07A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Frost Gardens • rink perimeter boards",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 1,
+"px_max": 12,
+"gan_nhat_m": 286.9,
+"canh": "S07A",
+"thay_bang": "giữ"
+},
+{
+"asset": "Lettering • NOEL",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 7,
+"px_max": 12,
+"gan_nhat_m": 19.3,
+"canh": "S13E",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Lettering • CACAO",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 5,
+"px_max": 8,
+"gan_nhat_m": 50.8,
+"canh": "S04A",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Lettering • JOUETS",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 4,
+"px_max": 8,
+"gan_nhat_m": 68.3,
+"canh": "S05C",
+"thay_bang": "gộp trong model"
+},
+{
+"asset": "Lettering • PAIN",
+"H": 0,
+"F": 0,
+"M": 0,
+"B": 0,
+"P": 7,
+"px_max": 4,
+"gan_nhat_m": 84.3,
+"canh": "S10B",
+"thay_bang": "gộp trong model"
+}
+]

@@ -7,9 +7,9 @@ Nguồn: *Production Master Bible R3* (154 trang, sha256 `1a19968c…`), video b
 |---|---|---|---|
 | G0 | 16 baseline · 15 profiling · 08/13 manifest | Xong phần đo được ở đây. GPU thật: NOT TESTED | |
 | G1 | 03 World continuity | Đã làm, gate chưa đóng (thiếu test máy thật), chờ duyệt. Xem `D03.md` | |
-| G1 | 01 Environment art | Tiếp theo | 03 |
-| G1 | 02 Modeling & material | Chưa làm | 01 |
-| G2 | 04 Sleigh & reindeer | Chưa làm | G1 |
+| G1 | 01 Environment art | Đã làm, gate chưa đóng (thiếu máy thật). Xem `D01_D02.md` | 03 |
+| G1 | 02 Modeling & material | 48 model Meshy xong, gate chưa đóng. Xem `D01_D02.md` | 01 |
+| G2 | 04 Sleigh & reindeer | Tiếp theo | G1 |
 | G2 | 05 Character rigging | Chưa làm | 04 |
 | G2 | 06 Animation | Chưa làm | 04, 05 |
 | G3 | 17 Voice (chọn take) | Chờ người dùng nghe | |
@@ -35,5 +35,5 @@ Nguồn: *Production Master Bible R3* (154 trang, sha256 `1a19968c…`), video b
 | R3-011 | P1 | 07 | S12E, S15C | Vy nhắm mắt kéo dài | Cần đo khung nhắm mắt |
 | R3-012 | P1 | 08 | S05E, S10B, S12E, S13D, S16F | Đảo hướng xe trên màn hình giữa hai cảnh liền nhau | Đo từ máy quay runtime |
 | R3-013 | P1 | 06 | S16E | Vy đứng sau khi xuống xe dùng clip `REST` (bị xoay 90°) thay vì `IDLE` | Đã biết từ ghi chú Secret Santa |
-| R3-014 | P1 | 01/02 | S07A–S08A | Cây thông tầng cứng, nhà khối hộp, ống khói đen ở tiền cảnh | Cây chỉ 306 tam giác, chưa có bản gần |
+| R3-014 | P1 | 01/02 | S07A–S08A | Cây thông tầng cứng, nhà khối hộp, ống khói đen ở tiền cảnh | Đã xác minh: cây chỉ 306 tam giác. **Đã sửa** bằng model Meshy |
 | R3-015 | P2 | 01 | S16D | Dải sáng trắng nằm ngang sát sàn cạnh tường nhà | Chưa rõ vật thể |
