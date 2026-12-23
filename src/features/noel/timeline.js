@@ -21,7 +21,7 @@ const CITY = [
   ['S15A', 2.0, 'STAR_CONTACT', 'post'], ['S15B', 6.0, 'GRAND_REVEAL', 'post'], ['S15C', 3.6, 'FACES_LIT'], ['S15D', 4.8, 'SCALE_OUTRO'],
   ['S16A', 3.8, 'INTIMACY'], ['S16B', 3.8, 'DEPART'],
   ['S16F', 5.8, 'SKY_GLIDE'], ['S16G', 4.3, 'SKY_QUIET'], ['S16C', 0.85, 'FADE_HOME']];   // S16F–G: đoạn bay thong thả trên thành phố, dài theo khúc mở đầu của nhạc kết
-const LAND = [['S16H', 3.7, 'HOME_HORIZON'], ['S16D', 4.2, 'TOUCHDOWN'], ['S16E', 4.0, 'DISMOUNT']];   // R3 03C: về từ chính chân trời đã bay đi (thành phố ở phía sau xe), qua cổng, mũi quay vào nhà
+const LAND = [['S16H', 4.55, 'HOME_HORIZON'], ['S16D', 3.35, 'TOUCHDOWN'], ['S16E', 4.0, 'DISMOUNT']];   // R3 03C: về từ chính chân trời đã bay đi (thành phố ở phía sau xe), qua cổng, mũi quay vào nhà
 const chain = (L, seg) => { let t = 0; return L.map(([id, d, name, phase]) => { const c = {id, name, phase: phase || '', seg, t0: t, t1: t + d, dur: d}; t += d; return c; }); };
 export const SHEET = {roof: chain(ROOF, 'roof'), city: chain(CITY, 'city'), land: chain(LAND, 'land')};
 export const LEN = {roof: SHEET.roof.at(-1).t1, city: SHEET.city.at(-1).t1, land: SHEET.land.at(-1).t1};

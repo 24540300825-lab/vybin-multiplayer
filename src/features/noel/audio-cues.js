@@ -6,4 +6,4 @@ export const CUES = {
   S09A: [['leather', .3, .9], ['cloth', .7, .8]], S09C: [['cloth', .1, 1]], S10A: [['catch', .02, 1], ['strap', .10, .7]], S10B: [['jingle', .5, .5]], S11B: [['pass', 1.9, .35]], S11D: [['leather', .2, .5], ['bell', .75, .22]],
   S12A: [['grip', .2, .6]], S12D: [['twinkle', .1, .8]], S13B: [['jingle', .8, .6]], S13E: [['jingle', 3.6, .35]], S14A: [['cloth', .15, .7], ['twinkle', .5, 1], ['cloth', 1.3, .5]], S14E: [['cloth', 0, .9], ['twinkle', .2, .9]], S15C: [['cloth', .9, .5]], S16A: [['cloth', .8, .5]], S16B: [['snap', .25, .7], ['jingle', .4, .8], ['creak', .6, .5]],
   S16F: [['cloth', .5, .4], ['jingle', 1.9, .35]], S16G: [['jingle', 1.2, .22]],
-  S16H: [['jingle', .8, .4], ['jingle', 2.6, .7]], S16D: [['jingle', .4, .9], ['creak', 2.3, .7], ['jingle', 3.1, .6]], S16E: [['cloth', .2, .8], ['cloth', .7, .8], ['jingle', 2.2, .3]]};
+  S16H: [['jingle', .8, .4], ['jingle', 2.6, .7]], S16D: [['jingle', .1, .9], ['creak', 1.5, .7], ['jingle', 2.3, .6]], S16E: [['cloth', .2, .8], ['cloth', .7, .8], ['jingle', 2.2, .3]]};
