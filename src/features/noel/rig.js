@@ -11,9 +11,11 @@ export const P = {
   seatA: new THREE.Vector3(0.105, 1.045, -0.90), seatB: new THREE.Vector3(-0.458, 1.045, -0.90),              // tâm hông trên đệm. A (người lái) ngồi bên trái, B bên phải
   headA: new THREE.Vector3(0.105, 1.66, -0.86), headB: new THREE.Vector3(-0.458, 1.62, -0.86), mid: new THREE.Vector3(-0.176, 1.52, -0.82),
   lantern: new THREE.Vector3(0.60, 1.22, 1.02), lanternR: new THREE.Vector3(-0.96, 1.22, 1.02), bag: new THREE.Vector3(-0.30, 1.30, -1.50), bell: new THREE.Vector3(-0.99, 0.62, 0.42), rail: new THREE.Vector3(-0.176, 0.86, 0.86),
+  // ổ gắn thật (đo từ lưới xe bằng tia: tay ghế trong x −0,76 … 0,42; mặt trên mũi xe y 1,22 tại z 0,70)
+  bar: new THREE.Vector3(-0.170, 1.150, -0.632), terret: [new THREE.Vector3(0.170, 1.272, 0.70), new THREE.Vector3(0.040, 1.272, 0.70)], handBell: new THREE.Vector3(-0.655, 1.092, -0.600), bellPull: new THREE.Vector3(-0.655, 1.214, -0.640), giftSeat: new THREE.Vector3(-0.182, 1.078, -0.905), starProw: new THREE.Vector3(-0.176, 0.985, 1.035),
   center: new THREE.Vector3(-0.15, 0.95, 0.2), deer: new THREE.Vector3(-0.17, 0.95, 3.3), team: new THREE.Vector3(-0.17, 1.0, 1.5),
 };
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const cl1 = (x, m) => Math.max(-m, Math.min(m, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 /** ống mềm cập nhật tại chỗ (không cấp phát mỗi khung) */
 class Tube {
@@ -25,7 +27,13 @@ class Tube {
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; }
 }
 
-export async function createRig({toon}) {
+// ánh sáng quay phim cho xe + tuần lộc + đạo cụ của xe: khối sáng–tối theo đèn chính của cảnh, viền trời lạnh tách khỏi nền. w = 0 → như cũ (xe đậu ngoài chuyến)
+export const RU = {uRK: {value: new THREE.Vector4(0, 1, 0, 0)}, uRKC: {value: new THREE.Vector3(1, 1, 1)}, uRSC: {value: new THREE.Vector3(1, 1, 1)}, uRR: {value: new THREE.Vector4(0, 1, 0, 0)}, uRRC: {value: new THREE.Vector3(0, 0, 0)}};
+function filmLight(m) { const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ''; m.onBeforeCompile = (sh, r) => { if (f0) f0.call(m, sh, r); Object.assign(sh.uniforms, RU); sh.fragmentShader = 'uniform vec4 uRK,uRR;uniform vec3 uRKC,uRSC,uRRC;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if(uRK.w>.001){vec3 nR=inverseTransformDirection(normalize(normal),viewMatrix),vR0=inverseTransformDirection(normalize(vViewPosition),viewMatrix);vec3 cR=gl_FragColor.rgb;float lR=smoothstep(-.25,.70,dot(nR,uRK.xyz));cR*=mix(vec3(1.),mix(uRSC,uRKC,lR),uRK.w);float fR=pow(1.-max(dot(nR,vR0),0.),2.2)*smoothstep(-.2,.5,dot(nR,uRR.xyz));cR+=uRRC*uRR.w*fR*(.10+.9*cR+.10*diffuseColor.rgb);gl_FragColor.rgb=cR;}
+#include <tonemapping_fragment>`); }; m.customProgramCacheKey = () => k0() + '|film'; return m; }
+
+export async function createRig({toon: toon0}) {
+  const toon = m => filmLight(toon0(m));
   const loader = new GLTFLoader(), [gS, gD] = await Promise.all([loader.loadAsync(vurl('assets/xmas-ride/santa-sleigh.glb')), loader.loadAsync(vurl('assets/xmas-ride/santa-deer.glb'))]);
   const conv = m => { const n = new THREE.MeshStandardMaterial({color: m.color, map: m.map || null, roughness: 0.85, metalness: 0}); if (n.map) n.map.colorSpace = THREE.SRGBColorSpace; n.name = m.name; return toon(n); };
   const toonify = root => root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); });
@@ -34,13 +42,18 @@ export async function createRig({toon}) {
 
   const rig = new THREE.Group(); rig.name = 'XR_Rig'; const body = new THREE.Group(); body.scale.setScalar(S); rig.add(body);
   const sleigh = gS.scene; toonify(sleigh); body.add(sleigh); const hitch = {L: sleigh.getObjectByName('HITCH_L'), R: sleigh.getObjectByName('HITCH_R')};
+  // chùm lông tuần lộc là thẻ phẳng: pháp tuyến riêng của thẻ làm ánh viền hiện mảng gãy → mượn pháp tuyến của điểm da gần nhất (chỉ đổi pháp tuyến để tô bóng, không đụng lưới / xương / trọng số)
+  { const all = []; gD.scene.traverse(o => { if (o.isMesh) all.push(o); }); const skin = all.find(o => o.material.name === 'HANA_Fabric' && o.geometry.attributes.position.count > 1000);
+    if (skin) for (const o of all) { if (!/^HANA_Fabric\.?00[67]$/.test(o.material.name)) continue; const P0 = o.geometry.attributes.position, S0 = skin.geometry.attributes.position, SN = skin.geometry.attributes.normal, N = new Float32Array(P0.count * 3);
+      for (let i = 0; i < P0.count; i++) { let bd = 1e9, bi = 0; const x = P0.getX(i), y = P0.getY(i), z = P0.getZ(i); for (let k = 0; k < S0.count; k++) { const dx = S0.getX(k) - x, dy = S0.getY(k) - y, dz = S0.getZ(k) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bi = k; } } N[i * 3] = SN.getX(bi); N[i * 3 + 1] = SN.getY(bi); N[i * 3 + 2] = SN.getZ(bi); }
+      o.geometry.setAttribute('normal', new THREE.BufferAttribute(N, 3)); window.__furN = (window.__furN || 0) + P0.count; } }
   toonify(gD.scene); const gallop = gD.animations[0];
   const deer = ['L', 'R'].map((s, i) => { const d = SkeletonUtils.clone(gD.scene); d.position.set(...LAY[s]); body.add(d); const mx = new THREE.AnimationMixer(d), a = mx.clipAction(gallop); a.play(); a.time = i * 0.21; a.timeScale = 0;
     return {d, mx, a, collar: d.getObjectByName('COLLAR'), neck: d.getObjectByName('neckx') || d.getObjectByName('neck.x'), head: null, base: d.position.clone(), nq: null}; });
 
   // ---- dây: hai dây kéo (móc xe → vòng cổ) + hai dây cương (vòng cổ → tay A)
-  const props = new THREE.Group(); props.name = 'XR_Props'; const leather = mat(0x2a0b06, {roughness: .9}), reinMat = mat(0x7a2c18, {roughness: .7});
-  const traces = [0, 1].map(() => new Tube(10, 5, .022, leather)), reins = [0, 1].map(() => new Tube(20, 5, .0062, reinMat)); for (const t of [...traces, ...reins]) props.add(t.m);
+  const props = new THREE.Group(); props.name = 'XR_Props'; const leather = mat(0x2a0b06, {roughness: .9}), reinMat = toon0(new THREE.MeshStandardMaterial({color: 0x5a2212, roughness: .8})), traceMat = toon0(new THREE.MeshStandardMaterial({color: 0x2a0d07, roughness: .9}));
+  const traces = [0, 1].map(() => new Tube(10, 5, .020, traceMat)), reins = [0, 1].map(() => new Tube(20, 5, .0062, reinMat)); for (const t of [...traces, ...reins]) props.add(t.m);
   const a = V(), b = V(), c = V(), q = new THREE.Quaternion(), side = V();
   // ---- đèn lồng hai góc mũi xe (nguồn sáng ấm có lý do) — hộp đồng + ruột sáng
   const hc = document.createElement('canvas'); hc.width = hc.height = 64; { const x = hc.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.22, 'rgba(255,255,255,.34)'); q.addColorStop(.6, 'rgba(255,255,255,.07)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); } const halo = new THREE.CanvasTexture(hc);
@@ -51,6 +64,18 @@ export async function createRig({toon}) {
   const strap = new THREE.Group(); strap.position.copy(P.bell); rig.add(strap); mesh(new THREE.BoxGeometry(.02, .035, .62), leather, V(0, .06, 0), strap);
   const bellG = new THREE.LatheGeometry([[0, .052], [.018, .050], [.030, .036], [.036, .012], [.050, -.012], [.054, -.020], [.046, -.020], [.0, -.004]].map(p => new THREE.Vector2(p[0], p[1])), 14), bellMat = mat(0xd9a13e, {roughness: .28, metalness: .35});
   const bells = [-.22, -.075, .07, .215].map((z, i) => { const g = new THREE.Group(); g.position.set(-.012, .045, z); strap.add(g); mesh(bellG, bellMat, V(0, -.055, 0), g); mesh(new THREE.SphereGeometry(.013, 8, 6), brass, V(0, -.078, 0), g); return {g, a: 0, v: 0, w: 15 + i * 1.7}; });
+  // ---- TAY VỊN NGANG LÒNG: gỗ bọc da, hai đầu bắt vào tay ghế bằng đế đồng. Vy bám bằng hai tay; cương của Bin chạy phía trên nó
+  { const wood = mat(0x6b3a1c, {roughness: .62}), B = P.bar, pts = [[.418, 1.118, -.770], [.405, 1.140, -.715], [.350, B.y, B.z + .004], [.10, B.y + .003, B.z], [-.17, B.y + .004, B.z], [-.45, B.y + .003, B.z], [-.690, B.y, B.z + .004], [-.745, 1.140, -.715], [-.758, 1.118, -.770]].map(p => V(...p)), cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    mesh(new THREE.TubeGeometry(cv, 56, .0165, 9), wood, null, rig); for (const x of [.105, -.458]) { const w = mesh(new THREE.CylinderGeometry(.0195, .0195, .235, 10), leather, V(x, B.y + .003, B.z), rig); w.rotation.z = Math.PI / 2; for (const e of [-.121, .121]) { const c = mesh(new THREE.TorusGeometry(.0195, .0042, 6, 14), brass, V(x + e, B.y + .003, B.z), rig); c.rotation.y = Math.PI / 2; } }
+    for (const x of [.418, -.758]) { const d = mesh(new THREE.CylinderGeometry(.034, .038, .016, 12), brass, V(x, 1.116, -.775), rig); d.rotation.z = x > 0 ? .5 : -.5; } }
+  // ---- hai khuyên đồng dẫn cương trên mép mũi xe (cương không cắt qua thành gỗ)
+  for (const p of P.terret) { const o = mesh(new THREE.TorusGeometry(.026, .0062, 6, 16), brass, V(p.x, p.y, p.z), rig); void o; mesh(new THREE.CylinderGeometry(.0085, .013, .044, 8), brass, V(p.x, p.y - .046, p.z), rig); }
+  // ---- chuông tay của Vy: cần đồng bắt vào tay ghế phải, chuông treo, dây giật có núm
+  const hbG = new THREE.Group(); hbG.position.copy(P.handBell); rig.add(hbG); { mesh(new THREE.TorusGeometry(.021, .0055, 6, 14), brass, V(-.655, 1.150, -.628), rig).rotation.y = Math.PI / 2; }
+  const hbSwing = new THREE.Group(); hbSwing.position.y = .045; hbSwing.scale.setScalar(.92); hbG.add(hbSwing); { const b = mesh(new THREE.LatheGeometry([[0, 0], [.020, -.004], [.034, -.020], [.041, -.050], [.056, -.082], [.062, -.094], [.053, -.094], [0, -.070]].map(p => new THREE.Vector2(p[0], p[1])), 18), mat(0xe0a63e, {roughness: .25, metalness: .4}), null, hbSwing); void b; mesh(new THREE.SphereGeometry(.015, 9, 7), brass, V(0, -.097, 0), hbSwing); } const hb = {a: 0, v: 0, pull: 0};
+  const cord = new Tube(8, 5, .0052, reinMat); props.add(cord.m); const knob = mesh(new THREE.CylinderGeometry(.012, .015, .052, 9), leather, null, props);
+  // ---- dải ruy băng trên hai cột đèn: báo hướng gió bằng vật thật
+  const ribM = toon0(new THREE.MeshStandardMaterial({color: 0x7d1016, roughness: .85, side: THREE.DoubleSide})), ribbons = [P.lantern, P.lanternR].map((p, k) => { const N = 9, g = new THREE.BufferGeometry(), a = new Float32Array((N + 1) * 6), I = []; for (let i = 0; i < N; i++) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(I); g.setAttribute('position', new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((N + 1) * 6), 3)); const m = new THREE.Mesh(g, ribM); m.frustumCulled = false; m.castShadow = true; rig.add(m); return {g, a, N, p: p.clone().add(V(0, -.10, 0)), k}; });
   // ---- túi quà: bao vải đỏ có nếp + cổ túi + dây buộc; quai da vắt tới tay B
   const red = mat(0x8f1a20, {roughness: .92}), prof = [[0, -.22], [.13, -.215], [.205, -.15], [.235, -.03], [.215, .09], [.15, .185], [.075, .235], [.055, .255], [.085, .29], [.115, .325], [.10, .33], [.0, .30]].map(p => new THREE.Vector2(p[0], p[1])), bagG = new THREE.LatheGeometry(prof, 22);
   { const p = bagG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), an = Math.atan2(z, x), k = 1 + .055 * Math.sin(an * 5 + y * 9) + .035 * Math.sin(an * 9 - y * 14) + (y > .22 ? .10 * Math.sin(an * 8) : 0); p.setX(i, x * k); p.setZ(i, z * k); } bagG.computeVertexNormals(); }
@@ -58,19 +83,27 @@ export async function createRig({toon}) {
   const quai = new Tube(14, 5, .016, leather); props.add(quai.m); const buckle = mesh(new THREE.TorusGeometry(.035, .009, 5, 12), brass, null, props);
   // ---- quà của A + sao của B (cầm tay). Sao khi bay lên đỉnh là chính ngôi sao của cây Royal trong thành phố.
   const giftOf = (col, rib, s) => { const g = new THREE.Group(); mesh(new THREE.BoxGeometry(s, s * .82, s), mat(col), V(), g); mesh(new THREE.BoxGeometry(s * 1.03, s * .84, s * .17), mat(rib), V(), g); mesh(new THREE.BoxGeometry(s * .17, s * .84, s * 1.03), mat(rib), V(), g); for (const e of [-1, 1]) { const l = mesh(new THREE.TorusGeometry(s * .15, s * .045, 5, 12), mat(rib), V(e * s * .15, s * .50, 0), g); l.rotation.set(0, 0, e * .5); l.scale.y = .7; } g.visible = false; return g; };
-  const gifts = [[0xb3202a, 0xf0d9a2], [0x1f6a4b, 0xe6c06a], [0xe6d3ab, 0xa8262d], [0x2a4c8f, 0xefe2c0], [0xb3202a, 0xffffff]].map(([x, y], i) => { const g = giftOf(x, y, .27); props.add(g); return g; });
+  const gifts = [[0x1d6a55, 0xf0d9a2], [0xb3202a, 0xe6c06a], [0xe6d3ab, 0xa8262d], [0x2a4c8f, 0xefe2c0], [0xb3202a, 0xffffff]].map(([x, y], i) => { const g = giftOf(x, y, .27); props.add(g); return g; });
   const starShape = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .062 : .145, an = Math.PI / 2 + i * Math.PI / 5; starShape[i ? 'lineTo' : 'moveTo'](Math.cos(an) * r, Math.sin(an) * r); } const starG = new THREE.ExtrudeGeometry(starShape, {depth: .026, bevelEnabled: true, bevelSize: .014, bevelThickness: .016, bevelSegments: 2, steps: 1}); starG.translate(0, 0, -.013);
-  const star = mesh(starG, new THREE.MeshBasicMaterial({color: 0xffffff, toneMapped: false}), null, props); star.material.color.setRGB(1.75, 1.18, .46); star.castShadow = false; star.visible = false;
+  const starM = mat(0xc98a2c, {roughness: .3, metalness: .4}); starM.emissive = new THREE.Color(0, 0, 0); const star = mesh(starG, starM, null, props), starHalo = new THREE.Sprite(new THREE.SpriteMaterial({map: halo, color: 0xffb860, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0})); starHalo.scale.setScalar(.62); star.add(starHalo); star.castShadow = false; star.visible = false;
   for (const o of gifts) o.traverse(x => { x.frustumCulled = false; });
 
-  const st = {bagS: 0, bagK: 0, hold: 0, sag: .1, slack: 0};
+  const lampS = {x: 0, z: 0, vx: 0, vz: 0};
+  // quầng ấm sau xe ở cảnh rộng (đèn lồng hắt vào hơi lạnh): tách xe khỏi nền phố, tự tắt khi máy ở gần
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({map: halo, color: 0xff9a48, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0})); aura.position.set(-.17, 1.1, .9); aura.renderOrder = -1; aura.visible = false; rig.add(aura);
+  const st = {bagS: 0, tension: 0,  bagK: 0, hold: 0, sag: .1, slack: 0};
   /** dây cương, dây kéo, chuông, quai — gọi sau khi rig + nhân vật đã đặt xong. hands = {l, r} vị trí tay A (thế giới) | null · gripB = tay B đang nắm quai | null */
-  function update(dt, {speed = 0, hands = null, gripB = null, t = 0, wind = 0} = {}) {
+  function update(dt, {speed = 0, hands = null, gripB = null, bellHand = null, t = 0, wind = 0, acc = 0, lat = 0} = {}) {
     rig.updateMatrixWorld(true); rig.getWorldQuaternion(q); side.set(1, 0, 0).applyQuaternion(q);
     ['L', 'R'].forEach((s, i) => { const T = traces[i], h = hitch[s], col = deer[i].collar; if (!h || !col) return; h.getWorldPosition(a); col.getWorldPosition(b); const sag = .07 + .12 * clamp(1 - speed / 10, 0, 1); for (let k = 0; k <= T.s; k++) { const u = k / T.s; T.c[k].lerpVectors(a, b, u); T.c[k].y -= sag * 4 * u * (1 - u); } T.build(); });
-    // cương: từ vòng cổ, vắt qua lan can mũi xe, vào tay A (hoặc móc ở lan can khi chưa ai cầm)
-    ['L', 'R'].forEach((s, i) => { const T = reins[i], col = deer[i].collar; if (!col) return; col.getWorldPosition(b); c.copy(P.rail).add(a.set(i ? .13 : -.13, .10, .04)); rig.localToWorld(c); if (hands) a.copy(i ? hands.l : hands.r); else a.copy(c).addScaledVector(side, i ? .05 : -.05);
-      const n1 = 7, sg = st.sag + .05 * Math.sin(t * 5.1 + i * 2) * clamp(speed / 14, 0, 1), sw = wind * .22 * Math.sin(t * 7.3 + i); for (let k = 0; k <= T.s; k++) { if (k <= n1) { const u = k / n1; T.c[k].lerpVectors(a, c, u); T.c[k].y -= (hands ? .035 + .10 * st.slack : 0) * 4 * u * (1 - u); } else { const u = (k - n1) / (T.s - n1); T.c[k].lerpVectors(c, b, u); T.c[k].y -= sg * 4 * u * (1 - u); T.c[k].addScaledVector(side, sw * 4 * u * (1 - u)); } } T.build(); });
+    // cương: tay A → khuyên đồng trên mũi xe → chạy cạnh sườn tuần lộc → vòng cổ. Chưa ai cầm: vắt trên tay vịn. st.tension 0..1 = độ căng (chùng thì võng, căng thì thẳng + rung nhẹ)
+    ['L', 'R'].forEach((s, i) => { const T = reins[i], col = deer[i].collar; if (!col) return; col.getWorldPosition(b); b.addScaledVector(side, i ? -.10 : .10); c.copy(P.terret[i]); rig.localToWorld(c); if (hands) a.copy(i ? hands.r : hands.l); else { a.set(P.seatA.x + (i ? -.07 : .07), P.bar.y + .022, P.bar.z); rig.localToWorld(a); }
+      const n1 = 8, ten = clamp(st.tension, 0, 1), sg = (.16 - .13 * ten) + .035 * (1 - ten) * Math.sin(t * 5.1 + i * 2) * clamp(speed / 14, 0, 1), vib = ten > .7 ? (ten - .7) * .02 : 0, sw = wind * .22 * Math.sin(t * 7.3 + i); for (let k = 0; k <= T.s; k++) { if (k <= n1) { const u = k / n1, w4 = 4 * u * (1 - u); T.c[k].lerpVectors(a, c, u); T.c[k].y -= (.050 * (1 - ten) + .012) * w4; T.c[k].y += vib * Math.sin(u * 9.4 + t * 60) * w4; } else { const u = (k - n1) / (T.s - n1); T.c[k].lerpVectors(c, b, u); T.c[k].y -= sg * 4 * u * (1 - u); T.c[k].addScaledVector(side, sw * 4 * u * (1 - u)); } } T.build(); });
+    // chuông tay + dây giật
+    hb.v += (-196 * hb.a - 3.2 * hb.v) * dt; hb.a += hb.v * dt; hb.a = clamp(hb.a, -.9, .9); hbSwing.rotation.z = hb.a; hbSwing.rotation.x = hb.a * .25; hbSwing.updateMatrixWorld(true); a.set(0, -.012, 0); hbSwing.localToWorld(a); if (bellHand) b.copy(bellHand); else { b.copy(P.bellPull); rig.localToWorld(b); } for (let k = 0; k <= cord.s; k++) { const u = k / cord.s; cord.c[k].lerpVectors(a, b, u); cord.c[k].y -= .012 * 4 * u * (1 - u); } cord.build(); knob.position.copy(b); knob.quaternion.copy(q);
+    // đèn lồng: con lắc nhẹ theo gia tốc; ruy băng bay ngược hướng bay + theo gió
+    for (const [k, x] of [['x', acc * .012], ['z', -lat * .5]]) { const v = 'v' + k; lampS[v] += (-90 * (lampS[k] - x) - 5 * lampS[v]) * dt; lampS[k] = clamp(lampS[k] + lampS[v] * dt, -.30, .30); } lamps.forEach(l => { l.g.rotation.set(lampS.x, 0, lampS.z); });
+    for (const r of ribbons) { const w0 = clamp(speed / 16, 0, 1), nx = r.g.attributes.normal.array; let x = 0, y = 0, z = 0; for (let i = 0; i <= r.N; i++) { const u = i / r.N, ph = t * (9 + 7 * wind) - u * 6.5 + r.k * 1.7, amp = (.10 + .10 * w0 + .22 * wind) * u; if (i) { const L = .042; const dx = wind * .95 + Math.sin(ph) * amp * 2.2, dy = -(1 - w0 * .82) - .10 + Math.cos(ph * .83) * amp, dz = -w0 * (1 - .35 * wind); const n = Math.hypot(dx, dy, dz) || 1; x += dx / n * L; y += dy / n * L; z += dz / n * L; } const hw = .013 * (1 - .15 * u), tw = Math.sin(ph * .6) * .5; for (const s of [0, 1]) { const o = (i * 2 + s) * 3, e = s ? hw : -hw; r.a[o] = r.p.x + x + e * Math.sin(tw); r.a[o + 1] = r.p.y + y + e * Math.cos(tw); r.a[o + 2] = r.p.z + z; nx[o] = Math.cos(tw); nx[o + 1] = -Math.sin(tw); nx[o + 2] = 0; } } r.g.attributes.position.needsUpdate = r.g.attributes.normal.needsUpdate = true; }
     for (const x of bells) { x.v += (-x.w * x.w * x.a - 2.6 * x.v) * dt; x.a += x.v * dt; x.g.rotation.set(0, 0, 0); x.g.rotation.x = x.a; x.g.rotation.z = -Math.abs(x.a) * .12; }
     // quai túi
     bag.updateMatrixWorld(true); a.set(.05, .24, .06); bag.localToWorld(a); if (gripB) b.copy(gripB); else { b.set(P.bag.x + .24, P.bag.y - .05, P.bag.z + .30); rig.localToWorld(b); } if (gripB) { c.set(P.seatB.x + .13, 1.475, -.98); rig.localToWorld(c); } else c.copy(a).lerp(b, .5).add(new THREE.Vector3(0, -.05, 0)); for (let k = 0; k <= quai.s; k++) { const u = k / quai.s, v = 1 - u; quai.c[k].set(0, 0, 0).addScaledVector(a, v * v).addScaledVector(c, 2 * v * u).addScaledVector(b, u * u); quai.c[k].y -= .10 * (1 - st.hold) * 4 * u * v * (gripB ? .3 : 1); if (gripB) quai.c[k].y += .05 * Math.sin(Math.PI * u); } quai.build(); buckle.position.copy(quai.c[5]); buckle.quaternion.copy(q);
@@ -78,8 +111,12 @@ export async function createRig({toon}) {
   const bagAt = (dx, dy, dz, rx, rz) => { bag.position.copy(P.bag).add(a.set(dx, dy, dz)); bag.rotation.set(rx, 0, rz); };
   bagAt(0, 0, 0, 0, 0);
   /** tuần lộc: nhịp phi, đầu quay đón hướng (yaw), nhấp nhô lệch pha */
-  function stepDeer(dt, rate, lead = 0, bob = 0, t = 0) { deer.forEach((d, i) => { d.a.timeScale += (rate - d.a.timeScale) * (1 - Math.exp(-dt * 5)); d.mx.update(dt); d.d.position.copy(d.base); d.d.position.y += bob * Math.sin(t * 7.4 + i * 1.9) * .016; d.d.rotation.set(0, lead * .35, 0); if (d.neck) { d.neck.rotation.y += 0; } }); }
+  const PIV = 1.18, dl = {y: 0, v: 0, r: 0, p: 0};
+  function stepDeer(dt, rate, lead = 0, bob = 0, t = 0, o = {}) { const w = 5.2, n = Math.max(1, Math.ceil(dt * 60)), h = dt / n; for (let i = 0; i < n; i++) { dl.v += (w * w * (lead - dl.y) - 2 * .72 * w * dl.v) * h; dl.y += dl.v * h; } dl.r += ((o.roll || 0) - dl.r) * (1 - Math.exp(-dt * 7)); dl.p += ((o.pitch || 0) - dl.p) * (1 - Math.exp(-dt * 6));
+    deer.forEach((d, i) => { d.a.timeScale += (rate * (1 + .035 * (i ? 1 : -1)) - d.a.timeScale) * (1 - Math.exp(-dt * 5)); d.wt = (d.wt || 0) + (clamp(rate / .34, 0, 1) - (d.wt || 0)) * (1 - Math.exp(-dt * 4.5)); d.a.setEffectiveWeight(Math.max(.0001, d.wt));   // đứng yên = dáng gốc (bốn chân chạm sàn), không phải khung phi bị dừng
+      d.mx.update(dt); const a = dl.y * .55, dz = d.base.z - PIV, cx = -.117, dx = d.base.x - cx, ca = Math.cos(a), sa = Math.sin(a); d.d.position.set(cx + dx * ca + dz * sa, d.base.y + bob * Math.sin(t * 7.4 + i * 1.9) * .022 - dl.p * dz * .55 + (i ? -1 : 1) * dl.r * .10, PIV - dx * sa + dz * ca); d.d.rotation.set(dl.p * .7, a * 1.25, dl.r * .6);
+      if (d.neck) { d.neck.rotation.y += cl1(dl.y * .5 + (o.look || 0), .35); if (o.ear) d.neck.rotation.x -= .10 * o.ear * (i ? .7 : 1); } }); }
   const ring = (k, i) => { bells.forEach((x, n) => { if (i == null || i === n) x.v += k * (n % 2 ? 1 : .86); }); };
-  const reset = () => { gifts.forEach(g => { g.visible = false; g.scale.setScalar(1); }); star.visible = false; star.scale.setScalar(1); bag.visible = quai.m.visible = buckle.visible = true; st.hold = 0; st.slack = 0; st.sag = .1; bagAt(0, 0, 0, 0, 0); deer.forEach(d => { d.a.timeScale = 0; d.d.rotation.set(0, 0, 0); d.d.position.copy(d.base); }); };
-  return {rig, body, props, deer, hitch, lamps, strap, bells, bag, bagAt, gifts, star, st, update, stepDeer, ring, reset, P, toWorld: (p, o = V()) => rig.localToWorld(o.copy(p)), sm};
+  const reset = () => { gifts.forEach(g => { g.visible = false; g.scale.setScalar(1); }); star.visible = false; star.scale.setScalar(1); bag.visible = quai.m.visible = buckle.visible = true; st.hold = 0; st.slack = 0; st.tension = 0; st.sag = .1; hb.a = hb.v = 0; dl.y = dl.v = dl.r = dl.p = 0; lampS.x = lampS.z = lampS.vx = lampS.vz = 0; bagAt(0, 0, 0, 0, 0); deer.forEach(d => { d.a.timeScale = 0; d.wt = 0; d.d.rotation.set(0, 0, 0); d.d.position.copy(d.base); }); };
+  return {rig, body, props, deer, hitch, lamps, strap, bells, bag, bagAt, gifts, star, st, update, stepDeer, ring, starGlow: g => { starM.emissive.setRGB(1.05 * g, .66 * g, .24 * g); starHalo.material.opacity = .42 * g; }, aura, auraAt: (d, k) => { const w = sm((d - 9) / 16) * k; aura.material.opacity = .34 * w; aura.scale.set(7.5 + d * .05, 5.2 + d * .04, 1); aura.visible = w > .01; lamps.forEach(l => l.h.scale.setScalar(.95 * Math.max(1, d / 11))); }, ringHand: k => { hb.v += k; }, reset, P, toWorld: (p, o = V()) => rig.localToWorld(o.copy(p)), sm};
 }

@@ -346,6 +346,7 @@ function unlock() {
 export const SFX = {
   get ready() { return !!E && E.ctx.state === 'running'; },
   get cfg() { return cfg; },
+  get engine() { return E; },      // chuyến xe Noel nối bus riêng vào master (src/features/noel/audio.js)
   init() {
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlock, {capture: true, passive: true}));
     document.addEventListener('visibilitychange', () => { if (E && !document.hidden && E.ctx.state === 'suspended') E.ctx.resume().catch(() => {}); });

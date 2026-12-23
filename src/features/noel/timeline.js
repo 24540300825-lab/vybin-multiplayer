@@ -1,22 +1,26 @@
-// CHUYẾN XE NOEL EXPANSE — bảng cảnh S00–S53, 5 sự kiện phối hợp E1–E5, phiên hai người. THUẦN LOGIC (node: tools/noel/ride_test.mjs).
+// CHUYẾN XE NOEL EXPANSE — bảng cảnh S01–S16 (Round 2), 5 sự kiện phối hợp E1–E5, phiên hai người. THUẦN LOGIC (node: tools/noel/ride_test.mjs).
 // Hợp đồng: Direction Bible 22.12.2026 (tr. 18–60). Ba đồng hồ nối tiếp: ROOF (sân thượng, lúc đi) → [màn đen, đổi thế giới, hai máy sẵn sàng] → CITY → [màn đen] → LAND (sân thượng, lúc về).
 // Cảnh có hậu tố chữ (S13b…) = cảnh thêm để người xem đi qua mốc thật của thành phố; 54 cảnh gốc giữ nguyên số hiệu.
 
-/** [id, thời lượng (s), tên, ghi chú pha] */
+/** [id, thời lượng (s), tên, ghi chú pha]. Số hiệu = shotbook Round 2 (S01–S16) + chữ cái cảnh con */
 const ROOF = [
-  ['S00', 1.5, 'ESTABLISH'], ['S01', 2.8, 'RUN'], ['S02', 0.7, 'STEP_CONTACT'], ['S03', 2.7, 'SETTLE_IN'], ['S04', 2.0, 'TWO_SHOT'], ['S05', 2.0, 'REACTION'],
-  ['S06', 0.7, 'REINS_PULL'], ['S07', 3.0, 'GROUND_ROLL'], ['S08', 1.4, 'LIFT'], ['S09', 3.0, 'AWAY'], ['S10', 0.75, 'FADE_OUT']];
+  ['S01A', 1.9, 'ESTABLISH'], ['S01B', 2.3, 'RUN_TRACK'], ['S01C', 0.8, 'FEET_RAIL'],
+  ['S02A', 0.75, 'REACH'], ['S02B', 0.7, 'STEP_INSERT'], ['S02C', 1.7, 'SEAT_SETTLE'], ['S02D', 2.3, 'SHARED_LOOK'],
+  ['S03A', 1.2, 'REIN_READY'], ['S03B', 1.1, 'TEAM_READY'], ['S03C', 2.4, 'GROUND_ROLL'], ['S03D', 2.7, 'TAKEOFF_SIDE'], ['S03E', 2.6, 'INTO_SKY'], ['S03F', 0.75, 'FADE_OUT']];
 const CITY = [
-  ['S11', 0.9, 'FADE_IN'], ['S12', 5.6, 'CITY_REVEAL'], ['S13', 4.0, 'MEDIUM_FLIGHT'], ['S13b', 4.0, 'ROOF_SKIM'], ['S13c', 4.8, 'SQUARE_TREE'],
-  ['S14', 2.8, 'WIND_SIGNS', 'pre'], ['S15', 1.4, 'WIND_GLANCE', 'pre'], ['S16', 0.75, 'WIND_INSERT', 'pre'], ['S17', 3.6, 'WIND_OPEN', 'open'], ['S18', 1.5, 'WIND_CONSEQUENCE', 'post'], ['S19', 3.0, 'WIND_RECOVERY', 'post'],
-  ['S19b', 4.2, 'MARKET_PASS'], ['S20', 3.6, 'CANAL_ESTABLISH'], ['S21', 4.0, 'CANAL_LOW'], ['S22', 1.4, 'CANAL_PREVIEW', 'pre'], ['S23', 3.5, 'CANAL_OPEN', 'open'], ['S24', 2.2, 'CANAL_PASS', 'post'], ['S25', 3.4, 'CANAL_PULLAWAY', 'post'],
-  ['S25b', 3.8, 'EXCHANGE_PASS'], ['S26', 2.2, 'BAG_LOOSE', 'pre'], ['S27', 0.9, 'STRAP_INSERT', 'pre'], ['S28', 0.8, 'GIFT_PREP', 'pre'], ['S29', 3.55, 'GIFT_OPEN', 'open'], ['S30', 1.0, 'GIFT_CONTACT', 'post'], ['S31', 3.2, 'GIFT_REACTION', 'post'],
-  ['S32', 3.6, 'COZY_TWO'], ['S33', 6.0, 'THEIR_VIEW'], ['S33b', 4.4, 'LAKE_PASS'],
-  ['S34', 2.8, 'BELLS_SETUP', 'pre'], ['S35', 1.1, 'BELLS_INSERT', 'pre'], ['S36', 4.7, 'BELLS_OPEN', 'open'], ['S37', 3.0, 'BELLS_PAYOFF', 'post'], ['S37b', 4.4, 'NORTH_QUARTER'],
-  ['S38', 6.4, 'FESTIVAL_REVEAL'], ['S39', 2.6, 'FESTIVAL_EYELINE'], ['S39b', 4.8, 'ROYAL_AVENUE'], ['S39c', 4.4, 'AVENUE_STARS'], ['S40', 4.6, 'TREE_ESTABLISH'], ['S41', 3.0, 'TREE_TWO'],
-  ['S42', 1.1, 'FINALE_PRE', 'pre'], ['S43', 3.2, 'FINALE_OPEN', 'open'], ['S44', 1.4, 'GIFT_LAUNCH', 'post'], ['S45', 1.0, 'STAR_RISE', 'post'], ['S46', 0.95, 'CONTACT', 'post'], ['S47', 5.6, 'GRAND_REVEAL', 'post'],
-  ['S48', 3.8, 'FACES_LIT'], ['S49', 5.2, 'QUIET_WIDE'], ['S50', 3.8, 'DEPART'], ['S51', 0.85, 'FADE_HOME']];
-const LAND = [['S52', 3.8, 'TOUCHDOWN'], ['S53', 3.9, 'DISMOUNT']];
+  ['S04A', 5.8, 'CITY_REVEAL'], ['S04B', 4.0, 'SCALE'], ['S04C', 3.2, 'AWE'], ['S04D', 3.8, 'SHARED_VIEW'],
+  ['S05A', 3.8, 'PASS_BY'], ['S05B', 3.4, 'QUIET'], ['S05C', 1.4, 'WIND_SIGN', 'pre'], ['S05D', 1.7, 'WIND_FACES', 'pre'], ['S05E', 1.6, 'WIND_POV', 'pre'],
+  ['S06A', 3.7, 'WIND_OPEN', 'open'], ['S06C', 1.6, 'WIND_RESOLVE', 'post'], ['S06D', 2.8, 'WIND_PAYOFF', 'post'],
+  ['S07A', 3.6, 'GEOGRAPHY'], ['S07B', 4.0, 'LEAD_DOWN'], ['S07C', 1.3, 'REIN_INSERT'], ['S07D', 4.6, 'RIVER_LEVEL'],
+  ['S08A', 1.5, 'BEND_AHEAD', 'pre'], ['S08B', 3.5, 'CANAL_OPEN', 'open'], ['S08C', 2.3, 'CANAL_PASS', 'post'], ['S08E', 2.4, 'RELIEF', 'post'],
+  ['S09A', 1.7, 'GIFT_SOCKET', 'pre'], ['S09B', 1.5, 'EYE_INTENT', 'pre'], ['S09C', 0.9, 'REACH', 'pre'], ['S09D', 3.55, 'GIFT_OPEN', 'open'], ['S10A', 1.1, 'GIFT_CONTACT', 'post'], ['S10B', 3.0, 'SHARED_JOY', 'post'], ['S10C', 4.4, 'PAYOFF_WIDE', 'post'],
+  ['S11A', 4.6, 'LAKE_VIEW'], ['S11B', 4.6, 'LAKE_PASS'], ['S11C', 3.8, 'LAKE_QUIET'], ['S11D', 1.4, 'BELL_STIR', 'pre'],
+  ['S12A', 1.2, 'BELL_SETUP', 'pre'], ['S12B', 4.7, 'BELLS_OPEN', 'open'], ['S12D', 3.6, 'BELLS_PAYOFF', 'post'], ['S12E', 1.8, 'BELLS_GLANCE', 'post'],
+  ['S13A', 5.6, 'ORIENTATION'], ['S13B', 5.6, 'LAYERED_REVEAL'], ['S13C', 2.6, 'REACTION'], ['S13D', 3.4, 'TREE_POV'], ['S13E', 5.6, 'GROUND_WIDE'],
+  ['S14A', 2.2, 'TAKE_PROPS'], ['S14B', 2.4, 'EYELINE'], ['S14C', 1.1, 'FINALE_PRE', 'pre'], ['S14D', 3.2, 'FINALE_OPEN', 'open'], ['S14E', 1.3, 'RELEASE', 'post'],
+  ['S15A', 2.0, 'STAR_CONTACT', 'post'], ['S15B', 6.0, 'GRAND_REVEAL', 'post'], ['S15C', 3.6, 'FACES_LIT'], ['S15D', 4.8, 'SCALE_OUTRO'],
+  ['S16A', 3.8, 'INTIMACY'], ['S16B', 3.8, 'DEPART'], ['S16C', 0.85, 'FADE_HOME']];
+const LAND = [['S16D', 3.8, 'TOUCHDOWN'], ['S16E', 3.9, 'DISMOUNT']];
 const chain = (L, seg) => { let t = 0; return L.map(([id, d, name, phase]) => { const c = {id, name, phase: phase || '', seg, t0: t, t1: t + d, dur: d}; t += d; return c; }); };
 export const SHEET = {roof: chain(ROOF, 'roof'), city: chain(CITY, 'city'), land: chain(LAND, 'land')};
 export const LEN = {roof: SHEET.roof.at(-1).t1, city: SHEET.city.at(-1).t1, land: SHEET.land.at(-1).t1};
@@ -26,9 +30,10 @@ export const cueAt = (seg, t) => { const L = SHEET[seg]; if (t <= 0) return L[0]
 const T = id => byId[id].t0, E = id => byId[id].t1;
 
 // ---------- mốc quãng đường (giây CITY → Y Blender) để xe tới đúng mốc thật khi cảnh cần: xem route.js buildMotion
-export const KEYS = [[0, -46], [T('S13'), 112], [T('S13b'), 238], [T('S13c'), 370], [T('S14'), 530], [T('S17'), 690], [T('S18'), 796], [T('S19b'), 932], [T('S20'), 1072], [T('S21'), 1196], [T('S22'), 1330], [T('S23'), 1375], [T('S24'), 1474], [T('S25'), 1542],
-  [T('S25b'), 1652], [T('S26'), 1782], [T('S29'), 1898], [T('S30'), 2002], [T('S32'), 2134], [T('S33'), 2252], [T('S33b'), 2440], [T('S34'), 2582], [T('S36'), 2706], [T('S37'), 2850], [T('S37b'), 2950], [T('S38'), 3112], [T('S39'), 3324], [T('S39b'), 3410], [T('S39c'), 3562], [T('S40'), 3680], [T('S42') - .4, 3768], [T('S50') - .2, 3768], [LEN.city, 3788]];
-export const HOLD = [T('S42') - .4, T('S50') - .2];
+export const KEYS = [[0, 20], [T('S04B'), 160], [T('S04C'), 262], [T('S04D'), 345], [T('S05A'), 448], [T('S05B'), 556], [T('S05C'), 655], [T('S05E'), 740], [T('S06A'), 782], [T('S06C'), 876], [T('S06D'), 918], [T('S07A'), 990], [T('S07B'), 1085], [T('S07C'), 1196], [T('S07D'), 1232],
+  [T('S08A'), 1348], [T('S08B'), 1386], [T('S08C'), 1486], [T('S08E'), 1556], [T('S09A'), 1628], [T('S09D'), 1756], [T('S10A'), 1868], [T('S10B'), 1902], [T('S10C'), 1998], [T('S11A'), 2142], [T('S11B'), 2296], [T('S11C'), 2450], [T('S11D'), 2574], [T('S12B'), 2660], [T('S12D'), 2808], [T('S12E'), 2925],
+  [T('S13A'), 2992], [T('S13B'), 3190], [T('S13C'), 3388], [T('S13D'), 3480], [T('S13E'), 3598], [T('S14A') - .3, 3750], [T('S14C') - .5, 3768], [T('S16B') - .2, 3768], [LEN.city, 3790]];
+export const HOLD = [T('S14C') - .5, T('S16B') - .2];
 
 // ---------------------------------------------------------------- 5 SỰ KIỆN
 // q0 = lúc bắt đầu nhận phím; q1 = hết; chốt ở q1 + GRACE (nhận nốt gói bấm ĐÚNG GIỜ còn trên đường truyền). Thời điểm trong roles tính từ q0.
@@ -39,11 +44,11 @@ export const KEYNAME = {Space: 'SPACE', KeyA: 'A', KeyD: 'D', KeyE: 'E'};
 export function buildEvents(turns = ['right', 'left']) {
   const ev = (id, shot, pre, dur, roles) => { const q0 = T(shot) + pre; return {id, shot, pre: q0 - PREVIEW, q0, q1: q0 + dur, end: q0 + dur + GRACE, roles}; };
   return {
-    wind: ev('wind', 'S17', 0.6, 2.6, {A: {type: 'hold', key: KEYMAP.A.main, need: 1.1, slack: 0.7, act: 'Ghì cương'}, B: {type: 'tap', key: KEYMAP.B.main, win: [0.9, 1.9], act: 'Bám chắc'}}),
-    canal: ev('canal', 'S23', 0.15, 3.0, {A: {type: 'seq', act: 'Lái theo dòng', steps: turns.map((d, i) => ({key: KEYMAP.A[d], dir: d, win: [0.15 + i * 1.5, 1.25 + i * 1.5]}))}, B: {type: 'seq', act: 'Lắc chuông', steps: [0.4, 1.9].map(t => ({key: KEYMAP.B.bell, win: [t, t + 1.0]}))}}),
-    gift: ev('gift', 'S29', 0, 3.2, {A: {type: 'hold', key: KEYMAP.A.main, need: 1.5, slack: 0.7, act: 'Giữ thăng bằng'}, B: {type: 'mash', key: KEYMAP.B.main, n: 3, within: 2.4, gap: 0.09, act: 'Kéo túi quà'}}),
-    bells: ev('bells', 'S36', 0.8, 3.55, {A: {type: 'beats', key: 'Space', at: [0.6, 1.8, 3.0], tol: 0.35, act: 'Rung chuông'}, B: {type: 'beats', key: 'Space', at: [0.6, 1.8, 3.0], tol: 0.35, act: 'Rung chuông'}}),
-    finale: ev('finale', 'S43', 0, 2.8, {A: {type: 'holdBeat', key: KEYMAP.A.main, need: 1.0, beat: 2.0, tol: 0.4, act: 'Thả quà'}, B: {type: 'tap', key: KEYMAP.B.main, win: [1.6, 2.4], beat: 2.0, act: 'Đưa sao'}}),
+    wind: ev('wind', 'S06A', 0.7, 2.6, {A: {type: 'hold', key: KEYMAP.A.main, need: 1.1, slack: 0.7, act: 'Ghì cương'}, B: {type: 'tap', key: KEYMAP.B.main, win: [0.9, 1.9], act: 'Bám chắc'}}),
+    canal: ev('canal', 'S08B', 0.15, 3.0, {A: {type: 'seq', act: 'Lái theo dòng', steps: turns.map((d, i) => ({key: KEYMAP.A[d], dir: d, win: [0.15 + i * 1.5, 1.25 + i * 1.5]}))}, B: {type: 'seq', act: 'Lắc chuông', steps: [0.4, 1.9].map(t => ({key: KEYMAP.B.bell, win: [t, t + 1.0]}))}}),
+    gift: ev('gift', 'S09D', 0, 3.2, {A: {type: 'hold', key: KEYMAP.A.main, need: 1.5, slack: 0.7, act: 'Giữ thăng bằng'}, B: {type: 'mash', key: KEYMAP.B.main, n: 3, within: 2.4, gap: 0.09, act: 'Kéo túi quà'}}),
+    bells: ev('bells', 'S12B', 0.8, 3.55, {A: {type: 'beats', key: 'Space', at: [0.6, 1.8, 3.0], tol: 0.35, act: 'Rung chuông'}, B: {type: 'beats', key: 'Space', at: [0.6, 1.8, 3.0], tol: 0.35, act: 'Rung chuông'}}),
+    finale: ev('finale', 'S14D', 0, 2.8, {A: {type: 'holdBeat', key: KEYMAP.A.main, need: 1.0, beat: 2.0, tol: 0.4, act: 'Thả quà'}, B: {type: 'tap', key: KEYMAP.B.main, win: [1.6, 2.4], beat: 2.0, act: 'Đưa sao'}}),
   };
 }
 export const ORDER = ['wind', 'canal', 'gift', 'bells', 'finale'];

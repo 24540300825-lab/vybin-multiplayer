@@ -135,7 +135,7 @@ uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
 #ifdef HANA_OUT
 // ngoài map: Shader-to-RGB của Diffuse trắng dưới mặt trời + trời / đất + đèn đêm của game (cùng thang giá trị với đèn studio)
-uniform vec3 uOExpo; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
+uniform vec3 uOExpo; uniform vec4 uORKey, uORRim; uniform vec3 uORKeyC, uORShC, uORRimC; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
 vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   vec3 s = uOSunC * max( dot( Nw, uOSunDir ), 0.0 ) + mix( uOGndC, uOSkyC, 0.5 + 0.5 * Nw.y );
   for ( int i = 0; i < 6; i++ ) { if ( float( i ) >= uOLN ) break; vec3 d = uOLP[ i ].xyz - Pw; float r2 = max( dot( d, d ), 1e-3 );
@@ -688,7 +688,12 @@ void main() {
   #endif
   gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
   #ifdef HANA_OUT
-  if ( uOExpo.x < 0.999 ) gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 1.0 ) ) * uOExpo;   // phơi sáng theo cảnh quay (chuyến xe Noel); mặc định 1 = y như cũ
+  if ( uOExpo.x < 0.999 ) {   // ánh sáng quay phim (chỉ chuyến xe Noel; mặc định uOExpo = 1 → bỏ qua, y như cũ): vai sáng mềm cho vải trắng, khối sáng–tối theo đèn chính, viền trời
+    vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) ); if ( m > 0.55 ) c *= ( 0.55 + 0.38 * ( 1.0 - exp( -( m - 0.55 ) / 0.42 ) ) ) / m;
+    vec3 Vr = normalize( cameraPosition - vWP ); float nl = dot( Nw, uORKey.xyz ), lk = smoothstep( -0.28, 0.62, nl ); c *= mix( vec3( 1.0 ), mix( uORShC, uORKeyC, lk ), uORKey.w );
+    float fr = pow( 1.0 - max( dot( Nw, Vr ), 0.0 ), 2.4 ) * smoothstep( -0.15, 0.55, dot( Nw, uORRim.xyz ) ); c += uORRimC * uORRim.w * fr * ( 0.16 + 0.9 * c );
+    gl_FragColor.rgb = c * uOExpo;
+  }
   #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

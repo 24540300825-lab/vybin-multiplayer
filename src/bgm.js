@@ -92,6 +92,7 @@ export function createBgm({userMusic = () => false} = {}) {
   document.addEventListener('visibilitychange', kick);
 
   return {
+    get level() { return level(); },      // âm lượng đang áp dụng (0 khi tắt / người chơi bật nhạc riêng / đang gọi)
     scene: setScene, unlock, skip, h, on(ev, fn) { (h[ev] ||= []).push(fn); },
     // trình nhạc HUD: đang phát gì (khi người chơi không bật nhạc riêng)
     get info() { const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },

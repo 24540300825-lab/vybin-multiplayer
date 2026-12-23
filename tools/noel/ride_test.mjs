@@ -2,7 +2,7 @@
 import * as T from '../../src/features/noel/timeline.js'; import {SHOTS} from '../../src/features/noel/shots.js'; import {perfAt, PERF, HAND} from '../../src/features/noel/perf.js';
 let p = 0, f = 0; const ok = (n, c) => { c ? p++ : (f++, console.log('FAIL', n)); };
 const EV = T.buildEvents(['right', 'left']), mk = (role, duo = true, ev = EV) => T.createSession({sid: 's', role, duo, events: ev});
-ok('54 cảnh gốc có đủ', Array.from({length: 54}, (_, i) => 'S' + String(i).padStart(2, '0')).every(id => T.cue(id) && SHOTS[id]));
+ok('S01–S16 đủ, cảnh nào cũng có bảng máy', Array.from({length: 16}, (_, i) => 'S' + String(i + 1).padStart(2, '0')).every(g => Object.values(T.SHEET).flat().some(c => c.id.startsWith(g))) && Object.values(T.SHEET).flat().every(c => SHOTS[c.id]));
 for (const k in T.SHEET) for (const c of T.SHEET[k]) ok('có máy quay ' + c.id, !!SHOTS[c.id]);
 for (const k of T.ORDER) { const e = EV[k], c = T.cue(e.shot); ok(k + ' nhận phím nằm gọn trong cảnh', e.q0 >= c.t0 - 1e-6 && e.q1 <= c.t1 + 1e-6); ok(k + ' xem trước ≥ 0,6 s', e.q0 - e.pre >= .6 - 1e-6); ok(k + ' máy khoá khi nhận phím', SHOTS[e.shot].e === 'still' && SHOTS[e.shot].p.length === 1 && !SHOTS[e.shot].hh); ok(k + ' có chỗ đặt phím trong lề 8 %', SHOTS[e.shot].q.every(v => v >= .08 && v <= .92)); }
 { const S = mk('A'), e = EV.wind; S.advance(e.q0); ok('hold: thả sớm không tính', (S.down('Space', e.q0 + .1), S.up('Space', e.q0 + .6).hit) === null); S.down('Space', e.q0 + .7); const r = S.up('Space', e.q0 + 1.9); ok('hold: giữ đủ rồi thả', !!r.hit); ok('lặp phím bị bỏ', S.down('Space', e.q0 + 2, true).hit === null); }

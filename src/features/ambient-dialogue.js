@@ -11,7 +11,7 @@ export default {
   id: 'ambient-dialogue',
   async init(ctx) {
     const V = window.VY, {api, sess, slot, other, mapId} = ctx; if (!V || !V.local || !slot) return;
-    const cfg = {on: true, voice: true, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+    const cfg = {on: true, voice: false, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} if (cfg.vo !== 2) { cfg.voice = false; cfg.vo = 2; }      // 23/12: giọng đợt 1 bị loại → mặc định chỉ phụ đề, chờ chốt casting mới const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
     const bank = await fetch(vurl('src/dialogue/bank.en-vo.json')).then(r => r.json()), voice = await createVoice({cfg}), sub = mountAmbientSubtitle();
     const now = () => (performance.timeOrigin + performance.now()) / 1000, C = createContext({V, api, sess, slot, mapId, now});
     const lines = Object.fromEntries(bank.entries.flatMap(e => e.turns.map(t => [t.lineId, t]))), call = () => { const v = window.VYNET && window.VYNET.voice; return !!(v && (v.active || v.incoming || v.outgoing)); }; let dk = 1;
@@ -31,9 +31,9 @@ export default {
     const stop = () => { voice.stop(); sub.hide(); duck(1); quietFace(); };
     // ---- hai người: Bin là máy dẫn (xác định, không cần chủ phòng); dẫn đề nghị → bên kia đồng ý → dẫn chốt giờ chung
     const pair = sess ? {leader: () => slot === 'bin', send: (k, d) => { if (k === 'prop') { pair.t0 = now() * 1000; ctx.send('prop', {...d, t0: pair.t0, m: mapId}); } else ctx.send(k, d); }} : null;
-    const D = createDirector({bank, slot, now, facts: C.facts, blocked: C.blocked, play, stop, durOf: voice.dur, pair, prep: e => e.turns.slice(0, 2).forEach(u => voice.load(u.lineId))}); D.enabled.v = cfg.on;
+    const D = createDirector({bank, slot, now, facts: C.facts, blocked: C.blocked, play, stop, durOf: voice.dur, pair, prep: e => cfg.voice && e.turns.slice(0, 2).forEach(u => voice.load(u.lineId))}); D.enabled.v = cfg.on;
     if (pair) {
-      ctx.on('prop', d => { const t1 = now() * 1000; if (!d || d.m !== mapId) return; C.sample(); const r = D.onProp(d), e = D.byId[d.e]; if (r.ok && e) e.turns.slice(0, 2).forEach(u => voice.load(u.lineId)); ctx.send('ack', {...r, t0: d.t0, t1, t2: now() * 1000}); });
+      ctx.on('prop', d => { const t1 = now() * 1000; if (!d || d.m !== mapId) return; C.sample(); const r = D.onProp(d), e = D.byId[d.e]; if (r.ok && e) cfg.voice && e.turns.slice(0, 2).forEach(u => voice.load(u.lineId)); ctx.send('ack', {...r, t0: d.t0, t1, t2: now() * 1000}); });
       ctx.on('ack', d => { if (!d) return; const ck = clockOffset({t0: pair.t0, t1: d.t1, t2: d.t2, t3: now() * 1000}); C.sample(); const c = D.onAck(d); if (c) { c.turns.forEach(x => voice.load(x[0])); ctx.send('go', {...c, at: c.at + (ck ? ck.off / 1000 : 0), off: !!ck}); } });   // at gửi đi đã đổi sang đồng hồ của máy nhận
       ctx.on('go', d => { if (!d) return; const n = now(), at = d.off && d.at > n - 2 && d.at < n + 4 ? d.at : n + .15; D.onCommit(d, at); }); ctx.on('end', d => D.onEnd(d)); ctx.onPeer(p => { if (!p || !p.present) { if (D.S.active && D.S.active.kind === 'duo') D.cancel('peer', false); D.S.prop = null; } });
     }
