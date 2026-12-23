@@ -23,9 +23,10 @@ export const LOOK = {
   S14A: {k: [-.30, 1.30, .60], kc: [1.14, .96, .72], sh: [.32, .36, .60], rw: 1.2, em: .56}, S14B: {k: [-.35, 1.05, .9], kc: [1.14, .96, .72], sh: [.32, .36, .60], rw: 1.2, em: .56}, S14C: {k: [.1, 1.1, 1.4], kc: [1.14, .95, .70], sh: [.34, .38, .62], rw: 1.4, em: .54}, S14D: {k: [.1, 1.1, 1.4], kc: [1.14, .95, .70], sh: [.34, .38, .62], rw: 1.4, em: .54}, S14E: {rw: 1.4, em: .52, sh: [.36, .40, .64]},
   S15A: {em: .46, mo: 1.1}, S15B: {em: .60, dx: 1.25, rw: 1.5}, S15C: {k: [2.6, 1.8, 1.5], kc: [1.16, .98, .70], sh: [.34, .34, .52], r: [-1, .5, -.6], rw: 1.1, em: .60}, S15D: {em: .64, dx: 1.3, rw: 1.4},
   S16A: {k: [2.6, 1.9, 1.2], kc: [1.16, .97, .68], sh: [.32, .34, .54], r: [1, .6, .3], rc: [1.0, .72, .36], rw: 1.3, em: .60}, S16B: {em: .64, dx: 1.25, rw: 1.6, r: [1, .4, .5], rc: [1.0, .70, .34]},
+  S16F: {em: .62, mo: 1.25, k: [-1.8, 1.4, 2.6], kc: [1.12, .97, .78], sh: [.34, .39, .64], rw: 1.7, dx: 1.25, fg: .00034}, S16G: {em: .64, mo: 1.3, dx: 1.35, rw: 1.9, fg: .00034},
   S16D: {...ROOF, k: [-1.6, .9, 2.5], rw: 1.6}, S16E: {...ROOF, k: [2.2, 1.6, 1.2]},
 };
-LOOK.S03F = LOOK.S03E; LOOK.S16C = LOOK.S16B;
+LOOK.S03F = LOOK.S03E; LOOK.S16C = LOOK.S16G;
 export const lookOf = id => ({...BASE, ...(LOOK[id] || {})});
 /** trộn hai bảng (cùng không gian, chuyển êm trong một cảnh) */
 export function mixLook(a, b, k) { const o = {}; for (const n in b) { const x = a[n], y = b[n]; o[n] = Array.isArray(y) ? (Array.isArray(x) ? y.map((v, i) => x[i] + (v - x[i]) * k) : y.slice()) : typeof y === 'number' && typeof x === 'number' ? x + (y - x) * k : y; } return o; }

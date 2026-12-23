@@ -19,7 +19,8 @@ const CITY = [
   ['S13A', 5.6, 'ORIENTATION'], ['S13B', 5.6, 'LAYERED_REVEAL'], ['S13C', 2.6, 'REACTION'], ['S13D', 3.4, 'TREE_POV'], ['S13E', 5.6, 'GROUND_WIDE'],
   ['S14A', 2.2, 'TAKE_PROPS'], ['S14B', 2.4, 'EYELINE'], ['S14C', 1.1, 'FINALE_PRE', 'pre'], ['S14D', 3.2, 'FINALE_OPEN', 'open'], ['S14E', 1.3, 'RELEASE', 'post'],
   ['S15A', 2.0, 'STAR_CONTACT', 'post'], ['S15B', 6.0, 'GRAND_REVEAL', 'post'], ['S15C', 3.6, 'FACES_LIT'], ['S15D', 4.8, 'SCALE_OUTRO'],
-  ['S16A', 3.8, 'INTIMACY'], ['S16B', 3.8, 'DEPART'], ['S16C', 0.85, 'FADE_HOME']];
+  ['S16A', 3.8, 'INTIMACY'], ['S16B', 3.8, 'DEPART'],
+  ['S16F', 5.8, 'SKY_GLIDE'], ['S16G', 4.3, 'SKY_QUIET'], ['S16C', 0.85, 'FADE_HOME']];   // S16F–G: đoạn bay thong thả trên thành phố, dài theo khúc mở đầu của nhạc kết
 const LAND = [['S16D', 3.8, 'TOUCHDOWN'], ['S16E', 3.9, 'DISMOUNT']];
 const chain = (L, seg) => { let t = 0; return L.map(([id, d, name, phase]) => { const c = {id, name, phase: phase || '', seg, t0: t, t1: t + d, dur: d}; t += d; return c; }); };
 export const SHEET = {roof: chain(ROOF, 'roof'), city: chain(CITY, 'city'), land: chain(LAND, 'land')};
@@ -32,7 +33,7 @@ const T = id => byId[id].t0, E = id => byId[id].t1;
 // ---------- mốc quãng đường (giây CITY → Y Blender) để xe tới đúng mốc thật khi cảnh cần: xem route.js buildMotion
 export const KEYS = [[0, 20], [T('S04B'), 160], [T('S04C'), 262], [T('S04D'), 345], [T('S05A'), 448], [T('S05B'), 556], [T('S05C'), 655], [T('S05E'), 740], [T('S06A'), 782], [T('S06C'), 876], [T('S06D'), 918], [T('S07A'), 990], [T('S07B'), 1085], [T('S07C'), 1196], [T('S07D'), 1232],
   [T('S08A'), 1348], [T('S08B'), 1386], [T('S08C'), 1486], [T('S08E'), 1556], [T('S09A'), 1628], [T('S09D'), 1756], [T('S10A'), 1868], [T('S10B'), 1902], [T('S10C'), 1998], [T('S11A'), 2142], [T('S11B'), 2296], [T('S11C'), 2450], [T('S11D'), 2574], [T('S12B'), 2660], [T('S12D'), 2808], [T('S12E'), 2925],
-  [T('S13A'), 2992], [T('S13B'), 3190], [T('S13C'), 3388], [T('S13D'), 3480], [T('S13E'), 3598], [T('S14A') - .3, 3750], [T('S14C') - .5, 3768], [T('S16B') - .2, 3768], [LEN.city, 3790]];
+  [T('S13A'), 2992], [T('S13B'), 3190], [T('S13C'), 3388], [T('S13D'), 3480], [T('S13E'), 3598], [T('S14A') - .3, 3750], [T('S14C') - .5, 3768], [T('S16B') - .2, 3768], [T('S16F'), 3786], [T('S16F') + 3.95, {e: 368}], [LEN.city, {e: 186}]];   // {e: m} = cách cuối tuyến m mét
 export const HOLD = [T('S14C') - .5, T('S16B') - .2];
 
 // ---------------------------------------------------------------- 5 SỰ KIỆN

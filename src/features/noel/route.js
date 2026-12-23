@@ -8,7 +8,7 @@ export const PTS = [   // v2 (Round 2): bay THẤP — trong lòng sông giữa 
   [-12, 2000, 23], [-48, 2090, 22], [-90, 2180, 20], [-124, 2265, 12.5], [-147, 2340, 9.6], [-151, 2400, 9.6], [-144, 2460, 8], [-128, 2530, 9],   // qua mái nhà → sà xuống mặt băng Frostmere, qua cầu Aurora
   [-104, 2600, 18.5], [-78, 2680, 22], [-62, 2760, 24], [-58, 2850, 25], [-61, 2935, 27], [-55, 3020, 26],                               // Chuông, cây thông Quận Bắc (−31, 2915)
   [-36, 3130, 24], [-14, 3250, 22], [-4, 3360, 21], [-6, 3460, 20], [-14, 3550, 18], [-23, 3612, 21], [-23, 3672, 29.5], [-7, 3738, 29], [8, 3768, 27],   // Đại lộ Hoàng gia → neo trước cây Royal (−35,6, 3815)
-  [30, 3796, 28.5], [62, 3838, 35], [100, 3890, 48], [142, 3950, 62], [190, 4020, 78]];                                               // rời quảng trường
+  [30, 3796, 28.5], [50, 3832, 36], [46, 3872, 48], [12, 3902, 60], [-34, 3909, 69], [-76, 3888, 75], [-103, 3844, 80], [-114, 3790, 84], [-117, 3732, 87], [-118, 3680, 89]];   // rời quảng trường → lượn một vòng trên đỉnh cây Royal, quay mũi về phía trăng, cả thành phố nằm bên dưới
 export const HOVER_I = 42;                       // chỉ số điểm neo dừng
 export const TREE = {x: -35.6, y: 3815, z: 0, h: 48.3, r: 12.2};
 export const LAND = {squareTree: [-24.8, 645], market: [-17.4, 1210], exchange: [41.2, 1810], causeway: [-192.6, 2370], lake: [-187, 2430], northTree: [-31, 2915], northExchange: [-3.7, 2980], avenueTree: [18.8, 3460], tree: [-35.6, 3815], palace: [2.7, 3910]};
@@ -30,7 +30,7 @@ export function buildCurve(P = PTS) {
   for (let it = 0; it < 4; it++) { const w = 11, Q = S.map((p, i) => { const r = Math.min(w, i, S.length - 1 - i); if (!r) return p.slice(); const o = [0, 0, 0]; for (let d = -r; d <= r; d++) for (let c = 0; c < 3; c++) o[c] += S[i + d][c]; return o.map(v => v / (2 * r + 1)); }); S = Q; }
   const acc = [0]; for (let i = 1; i < S.length; i++) acc.push(acc[i - 1] + len(sub(S[i], S[i - 1]))); const L = acc[acc.length - 1];
   const at = (s, o = [0, 0, 0]) => { s = Math.max(0, Math.min(L, s)); let lo = Math.min(S.length - 2, Math.floor(s / L * (S.length - 1))); while (lo > 0 && acc[lo] > s) lo--; while (lo < S.length - 2 && acc[lo + 1] < s) lo++; const f = (s - acc[lo]) / Math.max(1e-6, acc[lo + 1] - acc[lo]); for (let c = 0; c < 3; c++) o[c] = S[lo][c] + (S[lo + 1][c] - S[lo][c]) * f; return o; };
-  const sOfY = y => { let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m][1] < y) lo = m; else hi = m; } return acc[lo] + (y - S[lo][1]) / Math.max(1e-6, S[hi][1] - S[lo][1]) * (acc[hi] - acc[lo]); };
+  let top = 0; S.forEach((p, i) => { if (p[1] > S[top][1]) top = i; }); const sOfY = y => { let lo = 0, hi = top;   /* chỉ dò trong đoạn bay lên phía bắc, vòng về không tính */ while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m][1] < y) lo = m; else hi = m; } return acc[lo] + (y - S[lo][1]) / Math.max(1e-6, S[hi][1] - S[lo][1]) * (acc[hi] - acc[lo]); };
   return {S, acc, L, at, sOfY};
 }
 
@@ -48,7 +48,7 @@ function solve(n, H, pins, mu) {   // n+1 ẩn s_k, ma trận băng nửa rộng
 }
 /** keys = [[t, y | {s}], …]; hold = [t0, t1] đứng yên ở neo. Trả s(t), v(t) (bảng 60 Hz). soft = trọng số bám mốc (nhỏ = êm hơn) */
 export function buildMotion(curve, keys, hold, soft = 0.012) {
-  const K = keys.map(([t, y]) => [t, typeof y === 'number' ? curve.sOfY(y) : y.s]), tEnd = K.at(-1)[0], H = 1 / 60, n = Math.ceil(tEnd / H), s = new Float64Array(n + 1), v = new Float64Array(n + 1), HARD = 1e7;
+  const K = keys.map(([t, y]) => [t, typeof y === 'number' ? curve.sOfY(y) : y.e != null ? curve.L - y.e : y.s]), tEnd = K.at(-1)[0], H = 1 / 60, n = Math.ceil(tEnd / H), s = new Float64Array(n + 1), v = new Float64Array(n + 1), HARD = 1e7;
   const run = (ta, tb, stopA, stopB) => { const h = .1, m = Math.max(6, Math.round((tb - ta) / h)), hh = (tb - ta) / m, pins = [], Ks = K.filter(k => k[0] >= ta - 1e-6 && k[0] <= tb + 1e-6);
     for (const [t, x] of Ks) { const i = Math.max(0, Math.min(m, Math.round((t - ta) / hh))); pins.push([i, x, i === 0 || i === m ? HARD : soft]); }
     if (stopA) for (const i of [1, 2]) pins.push([i, Ks[0][1], HARD]); if (stopB) for (const i of [m - 1, m - 2]) pins.push([i, Ks.at(-1)[1], HARD]);

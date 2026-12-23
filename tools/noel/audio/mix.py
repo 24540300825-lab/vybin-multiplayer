@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Trộn tiếng cho phim quay từ mô phỏng: dùng đúng nhật ký phát tiếng của game (window.__noelAudioLog) + đúng tệp nhạc / tiếng động trong assets/noel-audio.
 mix.py audio.json thư_mục_wav (ride-*.wav, ride-sfx.wav/json) ra.wav [from to]   — trục thời gian: roof | city | land nối liền"""
-import sys,json,wave,numpy as np
+import sys,os,json,wave,numpy as np
 from scipy.signal import lfilter
-log,D,out=json.load(open(sys.argv[1])),sys.argv[2],sys.argv[3]; SR=44100; LR,LC,LL=21.2,159.7,7.7; T=LR+LC+LL+3.4
+log,D,out=json.load(open(sys.argv[1])),sys.argv[2],sys.argv[3]; SR=44100; LR,LC,LL=21.2,float(os.environ.get('CITY',169.8)),7.7; T=LR+LC+LL+3.4
 def rd(f): w=wave.open(f); return (np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2).T/32768).astype('f4')
 sfx=rd(f'{D}/ride-sfx.wav'); M=json.load(open(f'{D}/ride-sfx.json')); n=int(T*SR); fx=np.zeros((2,n),'f4'); mu=np.zeros((2,n),'f4'); base={'roof':0,'city':LR,'land':LR+LC}
 segs=[(e[1],e[2],e[3]) for e in log if e[0]=='m']; end=[e[1] for e in log if e[0]=='x']
@@ -28,7 +28,7 @@ for k in base:
     x=rd(f'{D}/ride-{k}.wav'); i=int(base[k]*SR); x=x[:,:n-i]; nx={'roof':LR,'city':LR+LC}.get(k)
     if nx: j=int((nx-base[k])*SR); f=np.ones(x.shape[1]); m=min(len(f)-j,int(1.6*SR)); f[j:j+m]=np.linspace(1,0,m)**2; f[j+m:]=0; x=x*f
     mu[:,i:i+x.shape[1]]+=x
-y=mu*duck*.45*1.25+fx; fo=int(1.2*SR); y[:,-fo:]*=np.linspace(1,0,fo)**2; y*=min(1.6,.89/np.abs(y).max())
+y=mu*duck*.45*1.25+fx; fo=int(1.2*SR); y[:,-fo:]*=np.linspace(1,0,fo)**2; y*=float(os.environ['GAIN']) if 'GAIN' in os.environ else min(1.6,.89/np.abs(y).max())
 if len(sys.argv)>5: y=y[:,int(float(sys.argv[4])*SR):int(float(sys.argv[5])*SR)]
 w=wave.open(out,'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y.T,-1,1)*32767).astype('<i2').tobytes()); w.close()
 rm=lambda z:round(20*np.log10(np.sqrt((z**2).mean())+1e-9),1); print('nhạc',rm(mu*duck*.5625),'· tiếng động',rm(fx),'· tổng',rm(y),'dB · đỉnh',round(float(np.abs(y).max()),3))
