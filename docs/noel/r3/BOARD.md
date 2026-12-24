@@ -1,6 +1,6 @@
 # Riding Santa, Round 3: bảng việc
 
-Nhánh riêng `r3/riding-santa` (chỉ ở máy làm việc, chưa đẩy GitHub, chưa deploy). Điểm phục hồi: tag `r3-baseline` = `b1310be`.
+Nhánh riêng `r3/riding-santa` (đã đẩy lên GitHub, bản thử riêng `vibelab-world-r3.vercel.app`; chưa vào `main`). Điểm phục hồi: tag `r3-baseline` = `b1310be`.
 Nguồn: *Production Master Bible R3* (154 trang, sha256 `1a19968c…`), video baseline `Chuyen_xe_nhac_moi.mp4` (sha256 `29df39ad…`).
 
 | Gate | Department | Trạng thái | Phụ thuộc |
@@ -9,14 +9,13 @@ Nguồn: *Production Master Bible R3* (154 trang, sha256 `1a19968c…`), video b
 | G1 | 03 World continuity | Đã làm, gate chưa đóng (thiếu test máy thật), chờ duyệt. Xem `D03.md` | |
 | G1 | 01 Environment art | Đã làm, gate chưa đóng (thiếu máy thật). Xem `D01_D02.md` | 03 |
 | G1 | 02 Modeling & material | 48 model Meshy xong, gate chưa đóng. Xem `D01_D02.md` | 01 |
-| G2 | 04 Sleigh & reindeer | Tiếp theo | G1 |
-| G2 | 05 Character rigging | Chưa làm | 04 |
-| G2 | 06 Animation | Chưa làm | 04, 05 |
-| G3 | 17 Voice (chọn take) | Chờ người dùng nghe | |
-| G3 | 07 Facial · 08 Cinematography | Chưa làm | 17 |
-| G4 | 09 Lighting · 10 Atmosphere · 13 Event & prop | Chưa làm | G3 |
-| G5 | 11 VFX · 12 QTE UI · 14 Audio mix | Chưa làm. 14 cần chốt bài nhạc chính | G4 |
-| G6 | 15 Optimization · 16 Release QA | Chưa làm | tất cả |
+| G2 | 04 · 05 · 06 | Đã làm, gate chờ duyệt hình. Xem `D04_D17.md` | G1 |
+| G3 | 07 · 08 | Đã làm, gate chờ duyệt hình | G2 |
+| G3 | 17 Voice | Đã ghép, mặc định tắt, chờ nghe (`?vo=1`) | |
+| G4 | 09 · 10 · 13 | Đã làm, midtone đã đo lại, chờ duyệt hình | G3 |
+| G5 | 11 · 12 · 14 | Đã làm. 14 chờ tai người nghe | G4 |
+| G6 | 15 Optimization | Đã đo máy thật, ổn định. Bản cuối chưa đo lại trọn chuyến | tất cả |
+| G6 | 16 Release QA | Qua trên máy giả lập. Hai máy thật: NOT TESTED | tất cả |
 
 ## Phiếu lỗi đã có bằng chứng (gom lúc đo baseline)
 
