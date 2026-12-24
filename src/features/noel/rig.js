@@ -40,7 +40,7 @@ const SURF = {
   rope: `cR=diffuseColor.rgb*(mix(uRSC,uRKC,lR)*1.25+.10)+uRRC*.05*fR;`,
   glass: `float gc=.55+.45*pow(nvR,1.6);cR=vec3(2.5,1.30,.46)*gc;`,
   // mắt: ảnh vẽ tay gốc "Sphere.001 Layer" (kênh alpha = con ngươi đen trên tròng trắng) + đốm sáng của HANA (tông xanh ngọc nhạt) bám hướng đèn chính
-  eye: `float pu=texture2D(uEyeT,vEu).a;vec3 bl=vec3(.90,.90,.88)*(mix(uRSC*vec3(1.05,1.,1.),uRKC,lR)*.86+.04);cR=mix(bl,vec3(.006,.006,.008),pu);vec3 hd=normalize(normalize(uRK.xyz)*.55+vR0*1.05+vec3(0.,.42,0.));float hg=smoothstep(.930,.950,dot(nR,hd));cR=mix(cR,vec3(.60,.74,.71)*(.75+.35*lR),hg*(.35+.55*pu));`,
+  eye: `float pu=texture2D(uEyeT,vEu).a;vec3 bl=vec3(.90,.90,.88)*(mix(uRSC*vec3(1.05,1.,1.),uRKC,lR)*.62+.04);cR=mix(bl,vec3(.006,.006,.008),pu);vec3 hd=normalize(normalize(uRK.xyz)*.55+vR0*1.05+vec3(0.,.42,0.));float hg=smoothstep(.930,.950,dot(nR,hd));cR=mix(cR,vec3(.60,.74,.71)*(.75+.35*lR),hg*(.35+.55*pu));`,
   // lông + da vẽ tay: ba tông bóng / giữa / sáng của vật liệu HANA_Fabric, loang nét cọ theo toạ độ lưới
   hana: `float nz=hn3(vOp*vec3(20.,11.,20.))*.62+hn3(vOp*vec3(52.,24.,52.)+7.)*.38,lk=lR+(nz-.5)*.62;vec3 rs=mix(vec3(1.),max(uHS/max(diffuseColor.rgb,vec3(.01)),vec3(.46,.40,.34)),1.-smoothstep(.10,.52,lk)),rl=mix(vec3(1.),min(uHL/max(diffuseColor.rgb,vec3(.01)),vec3(2.)),smoothstep(.52,.95,lk));cR*=rs*rl;`,
 };
