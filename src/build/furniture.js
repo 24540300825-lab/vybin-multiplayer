@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MAP_CONFIGS} from '../map-configs.js';
+import {MAP_LIST} from '../maps.js';
 import {ic} from '../ui/icons.js';
 
 const $ = id => document.getElementById(id);
@@ -22,7 +23,7 @@ const ERR = {outdoor_only: 'Cây cối chỉ trồng được ngoài Vườn.', 
 const errText = e => { const m = String(e && e.message || e); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'Có lỗi, thử lại sau. (' + m + ')'; };
 const ROT = Math.PI / 4;
 const body = o => (o && o.userData.inner) || o;   // phần thân món đồ (không tính quầng sáng đèn) — dùng cho va chạm, chọn, khung viền
-const ROOM_NAME = {living: 'Phòng khách', vy: 'Phòng Vy', bin: 'Phòng Bin', exterior: 'Vườn'};
+const ROOM_NAME = {...Object.fromEntries(Object.entries(MAP_LIST).map(([k, m]) => [k, m.name])), exterior: 'Vườn'};
 
 export async function mountFurniture({prog, sess, api, mapId, slot, toast}) {
   const VY = window.VY, GG = window.__G;
@@ -209,7 +210,7 @@ export async function mountFurniture({prog, sess, api, mapId, slot, toast}) {
   // ---------- vẽ cây vườn: 1 InstancedMesh cho mỗi (loại, biến thể, mảnh mesh) ----------
   const instRoot = new THREE.Group(); instRoot.name = 'PlacedGarden'; scene.add(instRoot);
   let instMeshes = [];
-  const EXT = api.ext && api.ext.setUser ? api.ext : null, OFF = api.extOff || {dx: 0, dz: 0};
+  const EXT = api.ext && api.ext.setUser ? api.ext : null, OFF = api.extOff || {dx: 0, dy: 0, dz: 0};
   let outdoorView = [];     // map trong nhà: cây đã rải ngoài vườn (chỉ để vẽ qua khung cửa — không chặn, không chọn)
   function rebuildInst() {
     instMeshes.forEach(m => { instRoot.remove(m); m.dispose && m.dispose(); }); instMeshes = [];
@@ -220,7 +221,7 @@ export async function mountFurniture({prog, sess, api, mapId, slot, toast}) {
     const want = new Set();
     groups.forEach((G0, key) => {
       const parts = partsOf(G0.def, G0.v); if (!parts || !parts.length) return;
-      const mats = G0.list.map(({rec, dx, dz}) => { rec.obj.updateMatrix(); const m = rec.obj.matrix.clone(); if (dx || dz) m.premultiply(T.makeTranslation(dx, 0, dz)); m.pid = rec.id; return m; });
+      const mats = G0.list.map(({rec, dx, dz}) => { rec.obj.updateMatrix(); const m = rec.obj.matrix.clone(); if (dx || dz || OFF.dy) m.premultiply(T.makeTranslation(dx, OFF.dy || 0, dz)); m.pid = rec.id; return m; });
       if (EXT) {      // đi chung đường ống cây cối của vườn
         EXT.setUser('u:' + key, parts.map(p => ({geometry: p.geometry, material: p.raw ? toonOf(p.material, G0.def) : p.material, raw: p.raw})), clsOf(G0.def), mats); want.add('u:' + key);
         return;

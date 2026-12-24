@@ -8,7 +8,7 @@
 // Iframe dùng thẳng các đối tượng trên (cùng origin → chia sẻ được object JS). Khi iframe cũ bị gỡ, mọi callback nó đã đăng ký
 // vào các đối tượng chung được dọn (purge) để không gọi vào trang đã chết.
 import {CONFIG} from './config.js';
-import {MAP_LIST, isMap} from './maps.js';
+import {MAP_LIST, isMap, mapOpen, mapAssets} from './maps.js';
 import {FILES} from './manifest.js';
 import {connectStep} from './boot-session.js';
 import {APP_NAME} from './version.js';
@@ -17,15 +17,19 @@ const $ = id => document.getElementById(id);
 const LB = (p, t) => { const b = $('lb'); if (b) b.style.width = Math.round(p) + '%'; const n = $('lpct'); if (n) n.textContent = Math.round(p) + '%'; if (t) $('lmsg').textContent = t; };
 const GESTURES = ['pointerdown', 'keydown', 'touchstart'];
 
+// tải sẵn BYTE (HTTP cache) của map + nhân vật đoán trước — iframe sẽ parse; vỏ không parse để khỏi tốn CPU 2 lần
+let pre = 0;
+export function prefetchFirst() {
+  if (pre) return; pre = 1;
+  let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!mapOpen(gm)) gm = 'living';
+  const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
+  const ids = [...mapAssets(gm), ...(gc ? ['char-' + gc] : [])];
+  ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`).then(r => r.arrayBuffer()).catch(() => {}); });
+}
+
 export async function bootShell() {
   document.documentElement.classList.add('shell');
-  // tải sẵn BYTE (HTTP cache) của map + nhân vật đoán trước — iframe sẽ parse; vỏ không parse để khỏi tốn CPU 2 lần
-  {
-    let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!isMap(gm)) gm = 'living';
-    const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
-    const ids = [...MAP_LIST[gm].assets, ...(gc ? ['char-' + gc] : [])];
-    ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`).then(r => r.arrayBuffer()).catch(() => {}); });
-  }
+  prefetchFirst();
   const {mountGate, toast: ownToast} = await import('./ui/mp-ui.js');
   const gate = mountGate();
   const hide = () => { $('load').classList.add('out'); setTimeout(() => $('load').style.display = 'none', 750); };
@@ -83,6 +87,12 @@ export async function bootShell() {
       }
     }
   }
+  {   // nhạc nền game (src/bgm.js): sống ở vỏ → đổi map không cắt nhạc; nhường khi người chơi bật Lofi / YouTube
+    const {createBgm} = await import('./bgm.js');
+    SH.bgm ||= createBgm({userMusic: () => !!((SH.Lofi && SH.Lofi.on) || (SH.ytm && SH.ytm.playing))});
+    if (SH._bgmWant) { SH.bgm.scene(SH._bgmWant); SH._bgmWant = null; }
+    if (SH.voice && SH.voice.on) SH.voice.on('state', st => { const talk = st && (st.active || st.incoming || st.outgoing); if (talk) SH.bgm.duck(0.25); else SH.bgm.unduck(); });   // đang gọi / chuông: nhạc nền lùi xuống
+  }
   // cú bấm/nhấn phím trong iframe không nổi lên trang vỏ → iframe chuyển tiếp để các bộ "chờ cú bấm đầu" (nhạc, tiếng cuộc gọi) chạy.
   // Kích hoạt người dùng (user activation) của iframe cũng lan lên trang cha nên play() gọi ở đây vẫn được phép.
   SH.gesture = type => {
@@ -93,7 +103,7 @@ export async function bootShell() {
   SH.purge = win => {
     let F; try { F = win.Function; } catch (e) { return; }
     const old = f => { try { return f instanceof F; } catch (e) { return false; } };
-    for (const o of [SH.sess, SH.chat, SH.voice, SH.ytm]) {
+    for (const o of [SH.sess, SH.chat, SH.voice, SH.ytm, SH.bgm]) {
       if (!o || !o.h) continue;
       for (const k of Object.keys(o.h)) if (Array.isArray(o.h[k])) o.h[k] = o.h[k].filter(f => !old(f));
     }
@@ -106,7 +116,7 @@ export async function bootShell() {
 
   // ---------- dựng iframe game ----------
   // gỡ HUD tĩnh của index.html ở trang vỏ (chỉ trang game cần) — giữ màn loading, cổng trạng thái, toast
-  const KEEP = new Set(['load', 'mpGate', 'toast', 'ytDock']);
+  const KEEP = new Set(['vlIntro', 'load', 'mpGate', 'toast', 'ytDock']);
   [...document.body.children].forEach(el => { if (el.tagName !== 'SCRIPT' && !KEEP.has(el.id)) el.remove(); });
   // map nằm cả trong query (m=) chứ không chỉ trong #hash: chỉ đổi #hash thì trình duyệt KHÔNG tải lại trang → kẹt màn đen khi đổi map
   const url = id => location.pathname + (location.search ? location.search + '&' : '?') + 'g=1&m=' + id + '#map=' + id;
@@ -119,7 +129,7 @@ export async function bootShell() {
   f.addEventListener('load', () => { try { f.focus(); f.contentWindow.focus(); } catch (e) {} });
   SH.setTitle = t => { document.title = t; };
   SH.go = id => {
-    if (!isMap(id)) return;
+    if (!mapOpen(id)) return;
     mapId = SH.mapId = id; SH.first = false;
     try { localStorage.setItem('vyMap', id); } catch (e) {}
     history.replaceState(null, '', location.pathname + location.search + '#map=' + id);

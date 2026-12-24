@@ -1,0 +1,646 @@
+{
+ "garden": {
+  "bench": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_03_Cozy_Bench__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "cane": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_11_Candy_Cane_Stake__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 215,
+   "role": "near"
+  },
+  "deer": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_10_Illuminated_Reindeer__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "fence": {
+   "nodes": [
+    [
+     "map-exterior-l2",
+     [
+      "FENCE",
+      "GATE"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 95,
+   "role": "back"
+  },
+  "fgFir": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_01_Grand_Christmas_Fir__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 343.2,
+   "role": "wipe"
+  },
+  "fgSpruce": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_16_Snowy_Evergreen_Bundle__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 520,
+   "role": "fg"
+  },
+  "fir": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_01_Grand_Christmas_Fir__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "gate": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_02_Winter_Gateway__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 215,
+   "role": "near"
+  },
+  "gifts": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_08_Christmas_Gifts__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 215,
+   "role": "near"
+  },
+  "house": {
+   "nodes": [
+    [
+     "map-exterior-l2",
+     [
+      "HOUSE_L1",
+      "HOUSE_L2"
+     ]
+    ],
+    [
+     "season-christmas-house",
+     [
+      "exterior@L2-2",
+      "/^XMD[4678]/"
+     ]
+    ]
+   ],
+   "yaw": 0.3,
+   "pitch": 0.04,
+   "p": 25,
+   "role": "far"
+  },
+  "lamp": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_05_Snow_Path_Lantern__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 215,
+   "role": "near"
+  },
+  "post": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_04_Twin_Lantern_Post__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "sleigh": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_17_Festive_Sleigh__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "snowman": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_09_Snowman__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "spruceF": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_16_Snowy_Evergreen_Bundle__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 25,
+   "role": "far"
+  },
+  "spruceM": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_16_Snowy_Evergreen_Bundle__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 160,
+   "role": "mid"
+  },
+  "spruceS": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_16_Snowy_Evergreen_Bundle__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 14,
+   "role": "sky"
+  },
+  "urn": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_06_Winter_Urn__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 215,
+   "role": "near"
+  },
+  "stone": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Fireplace"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 300,
+   "role": "wipe"
+  }
+ },
+ "game": {
+  "bball": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Basketball_1"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 154,
+   "role": "mid"
+  },
+  "board": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Score_Board"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 154,
+   "role": "board"
+  },
+  "dance": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Dance_Machine"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 154,
+   "role": "mid"
+  },
+  "fgArcade": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Arcade_Tetris"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 520,
+   "role": "wipe"
+  },
+  "fgPlant": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "P_Plant_Desk"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 520,
+   "role": "fg"
+  },
+  "foos": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Foosball"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.16,
+   "p": 208,
+   "role": "near"
+  },
+  "garl": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_12_Fence_Garland_2m__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 154,
+   "role": "decor"
+  },
+  "hockey": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Air_Hockey"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.16,
+   "p": 208,
+   "role": "near"
+  },
+  "pong": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Arcade_Pong"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 154,
+   "role": "mid"
+  },
+  "pouf": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "P_Pouf"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 208,
+   "role": "near"
+  },
+  "quiz": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Quiz_Booth"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 208,
+   "role": "near"
+  },
+  "wall": {
+   "nodes": [
+    [
+     "map-game",
+     [
+      "Walls",
+      "Mezzanine",
+      "Mezz_Rail",
+      "Stair",
+      "Stair_Rail",
+      "Spiral_Stair",
+      "P_Sofa",
+      "/Plant/"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 154,
+   "role": "far"
+  }
+ },
+ "xmasin": {
+  "arm": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Armchair",
+      "Pendant_Reading_Bulb"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 205,
+   "role": "near"
+  },
+  "bench": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_GiftBench",
+      "/XMD4_Bench/",
+      "DeskLamp_Head"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.13,
+   "p": 205,
+   "role": "near"
+  },
+  "decor": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Garland",
+      "XM_In_WallDecor",
+      "/NeedleSprays_XM_In_(Garland|WallDecor)/",
+      "XM_In_Sconce_Iron",
+      "/Pendant_Sconce/"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 165,
+   "role": "decor"
+  },
+  "fgDresser": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_CardDresser",
+      "/XMD4_Dresser/"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 520,
+   "role": "wipe"
+  },
+  "fgGifts": {
+   "nodes": [
+    [
+     "assets/xmas-garden/kit.glb",
+     [
+      "WG_08_Christmas_Gifts__L0"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 520,
+   "role": "fg"
+  },
+  "furn": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Fireplace",
+      "/Pendant_Hearth/",
+      "XM_In_Mantel_Decor",
+      "XM_In_Hearth",
+      "/NeedleSprays_XM_In_Mantel/",
+      "/XMD4_Mantel/",
+      "/XMD5_Mantel/",
+      "XMD6_Hearth_Ember_Bed",
+      "XMD7_Continuous_Arch_Mortar",
+      "XMD7_Radial_Arch_Stonework",
+      "XMD7_Knitted_Stockings",
+      "XM_In_HearthProps",
+      "/[Ff]ire/",
+      "XM_In_Tree",
+      "/XMD4_Tree/",
+      "XM_In_OrnamentBox",
+      "XMD5_Winter_Village_Console",
+      "XMD5_Candle_Window_Console",
+      "/NeedleSprays_XMD5_Candle/",
+      "XM_In_Easel"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 165,
+   "role": "mid"
+  },
+  "hang": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "/XMD5_(Ceiling_Festoon|Ceiling_Supports|Hanging_Stars|Pendant_Lanterns)/",
+      "XMD6_Ceiling_Eyelets"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 205,
+   "role": "decor"
+  },
+  "table": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_CoffeeTable",
+      "XMD7_Turned_Coffee_Tabletop",
+      "XMD5_Cocoa_And_Cookies",
+      "XMD7_Sculpted_Holly_Centerpiece"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.13,
+   "p": 205,
+   "role": "near"
+  },
+  "wall": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Shell",
+      "XM_In_Windows",
+      "XM_In_SillSnow",
+      "XM_In_Skirting"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 165,
+   "role": "far"
+  },
+  "wrap": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XMD5_Gift_Wrapping_Corner"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0.1,
+   "p": 205,
+   "role": "near"
+  },
+  "stone": {
+   "nodes": [
+    [
+     "map-xmasin",
+     [
+      "XM_In_Fireplace"
+     ]
+    ]
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "p": 300,
+   "role": "wipe"
+  }
+ }
+}

@@ -1,0 +1,9 @@
+import {chromium} from '/opt/npm-tools/node_modules/playwright/index.mjs';import fs from 'fs';
+const [,,qs,outdir]=process.argv; fs.mkdirSync(outdir,{recursive:true});
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--js-flags=--max-old-space-size=8192']});
+const p=await b.newPage({viewport:{width:256,height:256}});p.on('pageerror',e=>console.log('ERR',e.message));let nerr=0;
+p.on('console',m=>{const t=m.text();if(t.startsWith('INFO'))console.log(t);else if((m.type()==='error'||m.type()==='warning')&&nerr++<8)console.log(t.slice(0,2500))});
+await p.exposeFunction('saveFile',(name,url)=>{const i=url.indexOf(',');const meta=url.slice(0,i),data=url.slice(i+1);fs.writeFileSync(outdir+'/'+name,meta.includes('base64')?Buffer.from(data,'base64'):decodeURIComponent(data));return true;});
+await p.route('**/*',r=>{const u=new URL(r.request().url());let f;if(u.pathname.startsWith('/three/'))f='/home/claude/three-r160/'+u.pathname.slice(7);else if(u.pathname.startsWith('/repo/'))f='/home/claude/24540300825-lab/vybin-multiplayer/'+decodeURIComponent(u.pathname.slice(6));else if(u.pathname.startsWith('/bk/'))f='/home/claude/bake/'+decodeURIComponent(u.pathname.slice(4));else f='/home/claude/pbtool'+decodeURIComponent(u.pathname);
+ if(fs.existsSync(f)&&fs.statSync(f).isFile()){const ct=f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':f.endsWith('.png')?'image/png':f.endsWith('.json')?'application/json':'application/octet-stream';return r.fulfill({body:fs.readFileSync(f),contentType:ct})}return r.fulfill({status:404,body:''})});
+await p.goto('http://t.test/bake.html?'+qs);await p.waitForFunction(()=>document.title==='READY',null,{timeout:3600000,polling:2000});await b.close();

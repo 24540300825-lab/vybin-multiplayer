@@ -1,4 +1,7 @@
 import {$} from './shared.js';
+import {houseLevel} from './house.js';
+import {MAP_LIST, mapReplacedBy} from './maps.js';
+import {activeSeason} from './season/calendar.js';
 import {SFX} from './sfx.js';
 import {Lofi as Lofi0} from './lofi.js';
 import {createYTMusic} from './music-yt.js';
@@ -8,14 +11,19 @@ import {Notify} from './ui/notify.js';
 import {mountShortcuts} from './ui/shortcuts.js';
 import {mountKeyHints} from './ui/keyhints.js';
 import {Fx} from './ui/fx.js';
+import {mountSettings} from './ui/vl-settings.js';
+import {mountMotion} from './ui/vl-motion.js';
+import {mountOrbit} from './ui/orbit.js';
+import {mountHudFx} from './ui/hud-fx.js';
 // ===== HUD / UI mới (kiểu game) =====
 (function buildHUD(){
   const $=id=>document.getElementById(id),V=()=>window.VY;
-  const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.opacity=0,1800)};
+  const toast=m=>window.__vlOverlay.toast(m,1800);
   // icon thời tiết (SVG, tên trong ui/icons.js) — dùng cho đồng hồ; emoji chỉ còn dùng ở chip chọn thời tiết trong Cài đặt
   const WI={clear:'☀️',cloudy:'🌤️',overcast:'☁️',drizzle:'🌦️','light rain':'🌦️',rain:'🌧️','heavy rain':'🌧️',storm:'⛈️',snow:'🌨️',blizzard:'❄️',fog:'🌫️',windy:'🍃'};
   const WSVG={clear:'w_clear',cloudy:'w_cloudy',overcast:'w_overcast',drizzle:'w_drizzle','light rain':'w_drizzle',rain:'w_rain','heavy rain':'w_heavy',storm:'w_storm',snow:'w_snow',blizzard:'w_blizzard',fog:'w_fog',windy:'w_wind'};
   paintIcons(document);
+  mountSettings();
   const WV={clear:'Trời quang',cloudy:'Ít mây',overcast:'Nhiều mây',drizzle:'Mưa phùn','light rain':'Mưa nhẹ',rain:'Mưa','heavy rain':'Mưa lớn',storm:'Giông bão',snow:'Tuyết',blizzard:'Bão tuyết',fog:'Sương mù',windy:'Gió lớn'};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   // --- settings DOM: chuyển panel cũ vào "Nâng cao" + điều khiển cũ vào "Điều khiển"
@@ -26,12 +34,21 @@ import {Fx} from './ui/fx.js';
   $('sWho').textContent=(window.LOCAL_SLOT==='bin')?'Bin':'Vy';
   // bản tài khoản: nút này = Đăng xuất (để đăng nhập Gmail khác). Chơi một mình (?solo): đổi nhân vật như cũ.
   {const acc=()=>{const s=window.VYNET&&window.VYNET.sess;return s&&s.account?s:null};
-   if(!window.CONFIG_SOLO&&!/[?&]solo/.test(location.search)&&!/[?&]mock=/.test(location.search))$('sChg').textContent='Đăng xuất';
-   $('sChg').onclick=async()=>{const s=acc();
+   if(!window.CONFIG_SOLO&&!/[?&]solo/.test(location.search)&&!/[?&]mock=/.test(location.search)&&!window.__VL_RV)$('sChg').textContent='Đăng xuất';
+   $('sChg').onclick=async()=>{if(window.__VL_REVIEW){window.__VL_REVIEW.switchChar();return}const s=acc();
     if(s){if(!confirm('Đăng xuất khỏi tài khoản này? Tiến trình vẫn được lưu — đăng nhập lại là vào đúng nhân vật.'))return;await s.signOut();(window.top||window).location.reload();return}
     if(!confirm('Đổi nhân vật? Trang sẽ tải lại và hiện màn chọn Bin / Vy.'))return;try{localStorage.removeItem('vyChar')}catch(e){}const W=window.top||window,u=new URL(W.location.href);u.searchParams.delete('as');u.searchParams.delete('g');W.location.href=u.toString()}}
-  {const MAPID=window.MAPID,MI={living:['home','Phòng khách','Phòng khách 2 tầng, cửa sang phòng Vy & Bin'],vy:['home','Phòng Vy','Studio của Vy (gác lửng)'],bin:['home','Phòng Bin','Studio của Bin (gác lửng)'],exterior:['building','Vườn ngoài nhà','Sân vườn quanh nhà, cổng & hàng rào']};
-   $('mpList').innerHTML=Object.keys(MI).map(k=>`<div class="mapc${k===MAPID?' cur':''}" data-m="${k}"><span class="ic">${ic(MI[k][0])}</span><div><b>${MI[k][1]}${k===MAPID?' · đang ở':''}</b><small>${MI[k][2]}</small></div></div>`).join('');
+  {const MAPID=window.MAPID,MI={living:['home','Phòng khách','Phòng khách 2 tầng, cửa sang phòng Vy & Bin'],vy:['home','Phòng Vy','Studio của Vy (gác lửng)'],bin:['home','Phòng Bin','Studio của Bin (gác lửng)'],exterior:['building','Vườn ngoài nhà','Sân vườn quanh nhà, cổng & hàng rào'],
+     game:['home','Phòng Game','Tầng 2 · arcade, bi lắc, cờ, sofa xem TV'],workshop:['home','Xưởng thủ công','Tầng 2 · chế tạo, vẽ tranh + hiên ăn ngoài trời'],memory:['home','Phòng kỷ niệm','Tầng 2 · tường ảnh, hộp thư, quỹ chung'],greenhouse:['home','Vườn kính','Sân thượng · trồng cây + góc nghe nhạc'],
+     karaoke:['home','Karaoke & phòng nhạc','Nhà vườn · sân khấu, màn hình, đàn'],spa:['home','Spa / onsen','Nhà vườn · bồn onsen, massage'],library:['home','Thư viện','Tháp · kệ sách, góc đọc, sân ngắm sao'],cinema:['home','Rạp phim','Tầng hầm · màn chiếu lớn, bắp nước'],master:['home','Phòng ngủ master','Tháp · giường đôi, ban công, bồn tắm'],pets:['home','Phòng thú cưng','Nhà vườn · ổ nằm, bát ăn, sân chơi'],cafe:['home','Café bên hồ','Nhà vườn · quầy, tủ bánh, hiên trên hồ'],bowling:['home','Hầm bowling & bể cá','Tầng hầm · 2 làn bowling, bể cá'],
+     xmasin:['home','Nhà Giáng sinh','Sân thượng · lò sưởi, cây thông, bàn gói quà'],xmasdeck:['building','Sân thượng Giáng sinh','Ban công · góc photobooth, bãi tuần lộc']};
+   {const L=document.createElement('div');L.id='lmLoc';L.className='lm-scrim';L.innerHTML='<i class="ic">'+ic('mappin')+'</i><b></b>';L.querySelector('b').textContent=(MI[MAPID]||[])[1]||'';const c=$('hClock');if(c){const d=document.createElement('i');d.className='sep';L.appendChild(d);L.appendChild(c)}$('hProf').after(L);$('hProf').classList.add('lm-scrim')}   // LUMINA: vị trí + giờ + thời tiết gom vào cụm trạng thái trái trên
+   const HL=houseLevel(),NEED={game:2,workshop:2,memory:2,greenhouse:2,karaoke:3,spa:3,library:3,cinema:3,master:4,pets:4,cafe:4,bowling:4,xmasin:2,xmasdeck:2};
+   // mùa lễ: map theo mùa chỉ hiện khi mùa bật (và đúng cấp nhà); map bị thay (Vườn kính → Nhà Giáng sinh) ẩn khỏi danh sách
+   const vis=k=>{const M=MAP_LIST[k];if(!M)return true;if(M.season&&activeSeason()!==M.season)return false;if(M.maxHouse&&HL>M.maxHouse)return false;return !mapReplacedBy(k)};
+   const FLOOR=[['Tầng trệt',['living','vy','bin']],['Tầng 2',['game','workshop','memory']],['Sân thượng',['greenhouse','xmasin','xmasdeck']],['Tháp',['library','master']],['Tầng hầm',['cinema','bowling']],['Ngoài trời',['exterior','karaoke','spa','pets','cafe']]];
+   const row=k=>{const lk=(NEED[k]||1)>HL,cur=k===MAPID,ds=MI[k][2].replace(/^(Tầng 2|Sân thượng|Tháp|Tầng hầm) · /,'');return `<button type="button" class="mapc${cur?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' aria-disabled="true"':''}${cur?' aria-current="true"':''}><img src="assets/ui/maps/${k}.v1.webp" alt="" width="64" height="36" loading="lazy" decoding="async"><div><b>${MI[k][1]}</b><small>${ds.charAt(0).toUpperCase()+ds.slice(1)}</small></div>${cur?'<em class="here">'+ic('mappin')+'Đang ở đây</em>':lk?'<span class="lk">'+ic('lock')+'Cần nhà L'+NEED[k]+'</span>':''}</button>`};
+   $('mpList').innerHTML=FLOOR.map(([f,ks])=>{const v=ks.filter(k=>MI[k]&&vis(k));return v.length?`<h4>${f}</h4>`+v.map(row).join(''):''}).join('');
    $('iMap').onclick=()=>$('hMap').classList.add('on');$('mX').onclick=()=>$('hMap').classList.remove('on');$('hMap').onclick=e=>{if(e.target.id==='hMap')$('hMap').classList.remove('on')};
    $('mpList').onclick=e=>{const c=e.target.closest('.mapc');if(!c||c.classList.contains('cur'))return;const m=c.dataset.m;$('hMap').classList.remove('on');window.__switchMap&&window.__switchMap(m)}
    $('mpList').onmouseover=e=>{const c=e.target.closest('.mapc');if(c&&window.__prefetchMap)window.__prefetchMap(c.dataset.m)}}
@@ -39,7 +56,7 @@ import {Fx} from './ui/fx.js';
   // --- preset đồ họa
   const GFX={'Tiết kiệm':{quality:'low',post:false,rays:0,motes:0,bloom:0,garden:true,ao:0},'Cân bằng':{quality:'medium',post:true,rays:0.6,motes:0.5,bloom:0.15,ao:0.6},'Đẹp':{quality:'high',post:true,rays:1,motes:1,bloom:0.22,ao:0.75},'Điện ảnh':{quality:'ultra',post:true,rays:1.7,motes:1.6,bloom:0.4,vig:0.3,ao:0.85},'Tự động':{quality:'auto',post:true,rays:1,motes:1,bloom:0.22,ao:0.7}};
   const gfxCur=load('vyGfx','Tự động');
-  function chips(el,items,cur,fn){el.innerHTML='';items.forEach(([k,l])=>{const c=document.createElement('div');c.className='chip'+(k===cur?' on':'');c.textContent=l;c.onclick=()=>{[...el.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(k)};el.appendChild(c)})}
+  function chips(el,items,cur,fn){el.innerHTML='';items.forEach(([k,l])=>{const c=document.createElement('button');c.type='button';c.className='chip'+(k===cur?' on':'');c.textContent=l;c.onclick=()=>{[...el.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(k)};el.appendChild(c)})}
   function syncOld(){try{window.__tpSync&&window.__tpSync()}catch(e){}}
   const AOV=[['0','Tắt'],['0.4','Nhẹ'],['0.7','Vừa'],['1','Mạnh']];
   function aoChips(){const cur=AOV.reduce((b,x)=>Math.abs(+x[0]-(window.TPX.ao==null?0.7:window.TPX.ao))<Math.abs(+b[0]-(window.TPX.ao==null?0.7:window.TPX.ao))?x:b,AOV[0])[0];chips($('sAO'),AOV,cur,k=>{window.TPX.ao=+k;syncOld();window.__applyToon()})}
@@ -47,10 +64,10 @@ import {Fx} from './ui/fx.js';
   chips($('sGfx'),Object.keys(GFX).map(k=>[k,k]),gfxCur,setGfx);aoChips();
   {const FXH={lite:'Nhẹ: mọi thứ đổi tức thì, tắt làm mờ nền kính và animation — hợp máy yếu / muốn phản hồi nhanh nhất.',high:'Đồ họa cao (Smart Animate): chữ, biểu tượng, avatar, thẻ và panel chuyển trạng thái có chuyển động mượt (chỉ dùng hiệu ứng nhẹ cho GPU).'};
    const showFx=()=>{$('sFxH').textContent=FXH[Fx.mode]};
-   chips($('sFx'),[['lite','⚡ Nhẹ (tức thì)'],['high','✨ Đồ họa cao (Smart Animate)']],Fx.mode,k=>{Fx.set(k);showFx()});showFx()}
+   chips($('sFx'),[['lite','Nhẹ (tức thì)'],['high','Đồ họa cao (Smart Animate)']],Fx.mode,k=>{Fx.set(k);showFx()});showFx()}
   if(gfxCur!==load('vyGfxApplied',null)){}
   setGfx(gfxCur);
-  chips($('sWea'),Object.keys(WI).map(k=>[k,WI[k]+' '+WV[k]]),window.TPX.weather,k=>{window.TPX.weather=k;syncOld();window.__applyToon();window.__envChanged&&window.__envChanged()});
+  chips($('sWea'),Object.keys(WI).map(k=>[k,WV[k]]),window.TPX.weather,k=>{window.TPX.weather=k;syncOld();window.__applyToon();window.__envChanged&&window.__envChanged()});
   chips($('sLook'),Object.keys(window.TOON_PRESETS).map(k=>[k,k]),null,k=>{const keep={quality:window.TPX.quality,post:window.TPX.post};Object.assign(window.TPX,window.TOON_DEF,window.TOON_PRESETS[k],keep);syncOld();window.__applyToon();$('sWea').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.textContent.slice(2).trim()===WV[window.TPX.weather]))});
   const sT=$('sTime');sT.value=window.TPX.time;$('sTimeV').textContent=fmt(window.TPX.time);
   function fmt(h){h=((h%24)+24)%24;const H=Math.floor(h),M=Math.floor((h-H)*60);return String(H).padStart(2,'0')+':'+String(M).padStart(2,'0')}
@@ -88,6 +105,7 @@ import {Fx} from './ui/fx.js';
   // --- chỉ số
   const S={hp:98,st:68,fo:72,mo:78};
   function setB(k,id,txt){$('b'+id).style.width=Math.max(2,S[k])+'%';$('v'+id).textContent=txt!=null?txt:Math.round(S[k])}
+  window.__vyStats={get:()=>({...S}),set:(k,v)=>{if(!(k in S))return;S[k]=Math.min(100,Math.max(0,+v||0));setB(k,{hp:'Hp',st:'St',fo:'Fo',mo:'Mo'}[k])}};   // UI Review Mode (F8): xem hiệu ứng tụt / thấp của thanh chỉ số
   setInterval(()=>{const v=V();if(!v)return;const c=v.local;const clip=c.cur?c.cur.getClip().name:'',mode=c.P.mode;const dt=.5;
     const run=/RUN/.test(clip),walk=/WALK/.test(clip),typ=/TYPING/.test(clip),slp=/SLEEP/.test(clip)||mode==='bed';
     S.st=Math.min(100,Math.max(0,S.st+(run?-2.2:walk?-.3:slp?3:.8)*dt));
@@ -126,7 +144,14 @@ import {Fx} from './ui/fx.js';
   let ytUi=null;
   const YTM=SHM?SHM.ytm:createYTMusic({toast,onChange:()=>{ytUi&&ytUi.render();showT()},auth:async()=>{const s=window.VYNET&&window.VYNET.sess;return s?{token:await s.token(),room:s.room}:null}});
   if(SHM)YTM.on('change',()=>{playing=!!Lofi.on;ytUi&&ytUi.render();showT()});
+  // nhạc nền game (src/bgm.js, sống ở vỏ): khi người chơi KHÔNG bật nhạc riêng → trình nhạc hiện bài nhạc nền đang phát như 1 bài bình thường (⏯ / ⏮ ⏭ điều khiển nhạc nền)
+  const BG=()=>window.__vyShell&&window.__vyShell.bgm||null;
+  const userOn=()=>src==='yt'?!!YTM.playing:!!playing;
+  const gameMode=()=>!userOn()&&!!BG()&&!!BG().info.id;
+  let bgHooked=false;const hookBg=()=>{if(bgHooked||!BG())return;bgHooked=true;BG().on('change',()=>showT())};
   const showT=()=>{
+    hookBg();
+    if(gameMode()){const I=BG().info;$('mTt').textContent=I.title;$('mSt').textContent=I.sub;$('mPlay').innerHTML=ic(I.playing?'pause':'play');$('mCv').classList.remove('yt');$('mCv').classList.toggle('spin',I.playing);[...$('mList').children].forEach(d=>d.classList.remove('cur'));return}
     if(src==='yt'){const it=YTM.curItem;$('mTt').textContent=YTM.title||'YouTube';$('mSt').textContent='YouTube · '+YTM.lib.pls[YTM.lib.pl].name;$('mPlay').innerHTML=ic(YTM.playing?'pause':'play');$('mCv').classList.add('yt');$('mCv').classList.toggle('spin',!!YTM.playing);[...$('mList').children].forEach(d=>d.classList.remove('cur'));return}
     const t=T[Lofi.idx];$('mTt').textContent=t.name;$('mSt').textContent=t.sub+' · '+t.bpm+' BPM';$('mPlay').innerHTML=ic(playing?'pause':'play');$('mCv').classList.remove('yt');$('mCv').classList.toggle('spin',!!playing);[...$('mList').children].forEach((d,i)=>d.classList.toggle('cur',i===Lofi.idx))};
   const stopLofi=async()=>{if(Lofi.on){await Lofi.toggle();playing=false}};
@@ -135,9 +160,10 @@ import {Fx} from './ui/fx.js';
   const saveLofi=()=>save('vyLofi',{on:playing?1:0,idx:Lofi.idx});
   async function play(){if(src==='yt'){const on=await YTM.toggle();SFX.play(on?'musicPlay':'musicPause');showT();return}playing=await Lofi.toggle();SFX.play(playing?'musicPlay':'musicPause');saveLofi();showT()}
   ['mPlay','mNext','mPrev'].forEach(i=>$(i).dataset.nosfx='1');
-  $('mPlay').onclick=play;
-  $('mNext').onclick=()=>{if(src==='yt')YTM.next();else{Lofi.setTrack(Lofi.idx+1);saveLofi();showT()}};
-  $('mPrev').onclick=()=>{if(src==='yt')YTM.prev();else{Lofi.setTrack(Lofi.idx-1);saveLofi();showT()}};
+  $('mPlay').onclick=()=>{if(gameMode()){const on=BG().toggle();SFX.play(on?'musicPlay':'musicPause');showT();return}play()};
+  $('mNext').onclick=()=>{if(gameMode()){BG().skip(1);SFX.play('musicSkip');return}if(src==='yt')YTM.next();else{Lofi.setTrack(Lofi.idx+1);saveLofi();showT()}};
+  $('mPrev').onclick=()=>{if(gameMode()){BG().skip(-1);SFX.play('musicSkip');return}if(src==='yt')YTM.prev();else{Lofi.setTrack(Lofi.idx-1);saveLofi();showT()}};
+  setTimeout(showT,1500);setTimeout(showT,5000);   // nhạc nền bắt đầu sau cú bấm đầu tiên → vẽ lại
   $('mLs').onclick=()=>{const o=$('hMusic').classList.toggle('open');$('mLs').setAttribute('aria-expanded',String(o))};
   ytUi=mountYtUi(YTM,{onPick:async i=>{await useSrc('yt');await YTM.playAt(i)},onToggleOpen:o=>$('hMusic').classList.toggle('ytopen',o)});
   const yb=$('mYtB');yb.onclick=()=>{ytUi.open();if(ytUi.isOpen&&src!=='yt'&&YTM.lib.pls[YTM.lib.pl].items.length)useSrc('yt')};
@@ -150,6 +176,7 @@ import {Fx} from './ui/fx.js';
     if(L.on){const go=async()=>{['pointerdown','keydown','touchstart'].forEach(ev=>removeEventListener(ev,go,true));if(!playing&&src==='lofi'){playing=await Lofi.toggle();showT()}};
       ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,go,true));toast('Bấm vào đâu đó để nhạc chạy tiếp')}}}
   showT();
+  setTimeout(()=>{try{mountMotion();mountOrbit();mountHudFx()}catch(e){console.warn('[ui]',e)}},0);
 })();
 // ===== thanh công cụ gọn theo nhóm + cửa sổ nổi kéo/đổi cỡ được =====
 import('./ui/toolbar.js').then(m=>m.organizeToolbar()).catch(e=>console.warn('[toolbar]',e));
@@ -183,3 +210,4 @@ import('./ui/float.js').then(({float})=>{
     addEventListener('keydown',e=>{if(e.code==='Escape'&&!pop.hidden)open(false)});addEventListener('resize',()=>{if(!pop.hidden)place()});
     addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const T=e.target;if(T&&(/INPUT|TEXTAREA|SELECT/.test(T.tagName)||T.isContentEditable))return;if(document.querySelector('.modal.on,#mpGate.on,#cine.on'))return;tog()});
   },300)})();
+

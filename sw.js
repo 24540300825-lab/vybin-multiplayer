@@ -21,6 +21,6 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: 'VIBE LAB', body: e.data && e.data.text()}; }
   e.waitUntil(self.registration.showNotification(d.title || 'VIBE LAB', {
-    body: d.body || '', icon: d.icon || 'assets/ui/icon-192.png', badge: 'assets/ui/badge-96.png', tag: d.tag || 'vy', data: d.data || {},
+    body: d.body || '', icon: d.icon || 'assets/ui/icon-noel-192.png', badge: 'assets/ui/badge-96.png', tag: d.tag || 'vy', data: d.data || {},
   }));
 });

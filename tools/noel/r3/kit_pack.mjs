@@ -1,0 +1,10 @@
+// raw + map.json → assets/noel/kit.{bin,json}: node kit_pack.mjs <raw> <meshoptimizer dir>
+import fs from 'fs'; import path from 'path'; const [, , IN, MO] = process.argv; const {MeshoptEncoder: E} = await import(path.resolve(MO, 'meshopt_encoder.js')); await E.ready;
+const R = path.resolve(import.meta.dirname, '../../../assets/noel'), J = JSON.parse(fs.readFileSync(IN + '/map.json')), out = []; let off = 0; const tr = [0, 0, 0], put = b => { const o = off; out.push(b); off += b.length; return [o, b.length]; };
+const rd = (f, T) => { const b = fs.readFileSync(f); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+for (const m in J.models) { const M = J.models[m]; M.lods = []; for (let l = 0; l < 3; l++) { const f = `${IN}/${m}_${l}`; if (l > 1 && !fs.existsSync(f + '.P')) break; const P = rd(f + '.P', Float32Array), N = rd(f + '.N', Float32Array), U = rd(f + '.U', Float32Array), I = rd(f + '.I', Uint32Array), nv = P.length / 3;
+  const c = [0, 0, .5], s = Math.max(.5005, ...M.ext.map(v => v / 2 * 1.002)), V = new Uint8Array(nv * 16), i16 = new Int16Array(V.buffer), u16 = new Uint16Array(V.buffer), i8 = new Int8Array(V.buffer);
+  for (let v = 0; v < nv; v++) { for (let k = 0; k < 3; k++) { i16[v * 8 + k] = Math.max(-32767, Math.min(32767, Math.round((P[v * 3 + k] - c[k]) / s * 4095))); i8[v * 16 + 8 + k] = Math.round(N[v * 3 + k] * (l ? 31 : 15)); } u16[v * 8 + 6] = Math.round(Math.min(1, Math.max(0, U[v * 2])) * 4095); u16[v * 8 + 7] = Math.round(Math.min(1, Math.max(0, U[v * 2 + 1])) * 4095); }
+  const [remap, uniq] = E.reorderMesh(I, true, true), W = new Uint8Array(uniq * 16); for (let v = 0; v < nv; v++) if (remap[v] !== 0xffffffff) W.set(V.subarray(v * 16, v * 16 + 16), remap[v] * 16);
+  M.lods.push({v: [...put(E.encodeVertexBufferLevel(W, uniq, 16, 2, 0)), uniq, 16], i: [...put(E.encodeIndexBuffer(new Uint8Array(I.buffer), I.length, 4)), I.length, 4], c, s: +(s * 32767 / 4095).toFixed(6), t: I.length / 3}); tr[l] += I.length / 3; } }
+fs.writeFileSync(R + '/kit.bin', Buffer.concat(out)); fs.writeFileSync(R + '/kit.json', JSON.stringify(J)); console.log('kit.bin KB', off >> 10, 'tam giác gần / trung', tr);

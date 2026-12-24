@@ -2,9 +2,10 @@
 import {APP_VERSION} from './version.js';
 import {CONFIG} from './config.js';
 import * as Assets from './assets.js';
-import {MAP_LIST, DEFAULT_MAP, isMap, goToMap, prefetchMap} from './maps.js';
-import {FILES} from './manifest.js';
+import {MAP_LIST, DEFAULT_MAP, isMap, mapOpen, mapAssets, extAsset, goToMap, prefetchMap, mapReplacedBy} from './maps.js';
+import {FILES, vurl} from './manifest.js';
 import {SFX} from './sfx.js';
+import './ui/overlay.js';
 import {MAP_CONFIGS} from './map-configs.js';
 import {APP_NAME} from './version.js';
 window.SFX = SFX; SFX.init();
@@ -18,20 +19,35 @@ addEventListener('unhandledrejection', e => console.error('[unhandled]', e.reaso
 const SH = (() => { try { return window.parent !== window && window.parent.VYSHELL || null; } catch (e) { return null; } })();
 if (SH) {
   window.__vyShell = SH;
-  window.__vyToast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.style.opacity = 1; clearTimeout(window.__vyToast._t); window.__vyToast._t = setTimeout(() => t.style.opacity = 0, 2200); };
+  window.__vyToast = m => window.__vlOverlay.toast(m);
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { SH.gesture(ev); } catch (e) {} }, true));
   addEventListener('pagehide', () => { try { SH.purge(window); } catch (e) {} });
 }
 
+// nhạc nền game (src/bgm.js) — vỏ giữ để đổi map không cắt; chạy 1 trang (?noshell) thì tự tạo
+let _bgm = null;
+window.__vyBgm = sc => { try {
+  if (SH) { if (SH.bgm) SH.bgm.scene(sc); else SH._bgmWant = sc; return; }   // trong vỏ: CHỈ 1 bộ nhạc duy nhất (của vỏ) — vỏ chưa dựng xong thì gửi lại khi xong (không tự tạo bộ thứ 2 → không chồng bài)
+  if (window.parent === window && !CONFIG.noshell) return;   // đây là trang VỎ: vỏ tự dựng bộ nhạc của nó (shell.js) — không tạo thêm
+  if (_bgm) return _bgm.scene(sc);
+  const w = window.__bgmWant = sc; if (window.__bgmLoading) return; window.__bgmLoading = 1;
+  import('./bgm.js').then(m => { _bgm ||= m.createBgm({}); _bgm.scene(window.__bgmWant || w); });
+} catch (e) {} };
+window.__vyBgm('walk');
+window.__vyBgmLevel = () => { const b = (SH && SH.bgm) || _bgm; return b ? b.level : 0; };   // nhạc riêng của chuyến xe Noel theo đúng thanh nhạc + nút tắt của người chơi
+window.__vyDuck = k => { const b = (SH && SH.bgm) || _bgm; if (!b || !b.duck) return; if (k >= 1) b.unduck(); else b.duck(k); };   // thoại nhân vật: nhạc lùi nhẹ (không gọi khi đang có cuộc gọi)
+setTimeout(() => { const B = () => (SH && SH.bgm) || _bgm, on = $('sBgmOn'), v = $('sBgm'); const b = B();
+  if (on) { if (b) on.checked = b.cfg.on; on.addEventListener('change', () => { const x = B(); x && x.setOn(on.checked); }); }
+  if (v) { if (b) v.value = b.cfg.vol; v.addEventListener('input', () => { const x = B(); x && x.setVol(v.value); }); } }, 0);
 async function boot() {
   let sess = null, slot, mapId, gate = null;
   if (SH && SH.first) { const l0 = LB; LB = (p, t) => { l0(p, t); try { SH.LB(p, t); } catch (e) {} }; }
   // KHỞI ĐỘNG SỚM, SONG SONG với bước chọn nhân vật / kết nối phòng: đoán map + nhân vật (hash/localStorage) rồi tải & parse ngay GLB (engine JS đã được modulepreload trong index.html).
   // Đoán đúng (gần như luôn đúng ở lần vào sau) → tới bước 2 mọi thứ đã sẵn; đoán sai chỉ tốn một ít băng thông (asset có cache bền).
   {
-    let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!isMap(gm)) gm = DEFAULT_MAP;
+    let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (isMap(gm) && mapReplacedBy(gm)) gm = mapReplacedBy(gm); if (!mapOpen(gm)) gm = DEFAULT_MAP;
     const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
-    const pre = [gm]; for (const id of pre) MAP_LIST[id].assets.forEach(a => Assets.load(a).catch(() => {}));
+    const pre = [gm]; for (const id of pre) mapAssets(id).forEach(a => Assets.load(a).catch(() => {}));
     if (gc === 'bin' || gc === 'vy') Assets.load('char-' + gc).catch(() => {});
   }
   const {mountGate} = await import('./ui/mp-ui.js');
@@ -45,7 +61,7 @@ async function boot() {
   // ?as=bin|vy ép nhân vật (dùng khi test), không lưu.
   if (SH) {
     sess = SH.sess; slot = SH.slot;
-    mapId = (location.hash.match(/map=(\w+)/) || [])[1] || SH.mapId; if (!isMap(mapId)) mapId = DEFAULT_MAP;
+    mapId = (location.hash.match(/map=(\w+)/) || [])[1] || SH.mapId; if (isMap(mapId) && mapReplacedBy(mapId)) mapId = mapReplacedBy(mapId); if (!mapOpen(mapId)) mapId = DEFAULT_MAP;
   } else {
     const {connectStep} = await import('./boot-session.js');
     const r = await connectStep({gate, hide, LB}); if (!r) return;
@@ -57,24 +73,40 @@ async function boot() {
   // ---------- 2) nạp song song: engine (JS) + asset map + nhân vật của mình ----------
   LB(10, 'Đang tải bản đồ & nhân vật ' + slot.toUpperCase() + '...');
   const enginePromise = import('./game.js');   // KHÔNG import sớm: hud.js/game.js đọc LOCAL_SLOT/MAPID lúc nạp module (file đã được modulepreload nên vẫn nhanh)
-  const ids = [...MAP_LIST[mapId].assets, 'char-' + slot];
+  const {activeSeason, rooftopSeason} = await import('./season/calendar.js');
+  const {houseLevel} = await import('./house.js');
+  const SEASON = activeSeason(), seasonAsset = SEASON && Assets.hasAsset('season-' + SEASON) ? 'season-' + SEASON : null;   // mùa lễ: đồ trang trí (nếu đã có file)
+  // phần đồ thêm season-<mùa>-<phần>.glb (vd. -house = tầng Nhà Giáng sinh trên sân thượng: chỉ nạp khi tầng đó bật ở cấp nhà hiện tại)
+  const seasonParts = SEASON ? Object.keys(FILES).filter(k => k.startsWith('season-' + SEASON + '-') && Assets.hasAsset(k) && (!/-house$/.test(k) || rooftopSeason(houseLevel()))) : [];
+  window.__season = SEASON;
+  const ids = [...mapAssets(mapId), 'char-' + slot, ...(seasonAsset ? [seasonAsset] : []), ...seasonParts, ...(Assets.hasAsset('flora-hana') && !/[?&]nohana\b/.test(location.search) ? ['flora-hana', ...(Assets.hasAsset('ground-hana') ? ['ground-hana'] : [])] : [])];
+  // đồ Giáng sinh ngoài vườn (nhà L2): tải song song với map; lỗi / thiếu file → bỏ qua, vườn vẫn chạy như cũ
+  const XG = SEASON === 'christmas' && rooftopSeason(houseLevel()) && FILES && !/[?&]noxg\b/.test(location.search) ? import('./season/xgarden.js') : null;
+  if (XG) fetch(vurl('assets/xmas-garden/kit.glb')).then(r => r.arrayBuffer()).catch(() => {});   // làm ấm cache trong lúc tải map
   const files = await Assets.loadGroup(ids, p => LB(10 + p * 60));
   const eng = await enginePromise;
+  // cây cỏ HANA: dựng hình học lá + vật liệu một lần (src/hana.js) — lỗi thì giữ cây cỏ cũ
+  let hanaKit = null;
+  if (files['flora-hana']) { try { const {buildHanaKits} = await import('./hana.js'); hanaKit = await buildHanaKits(files['flora-hana'], files['ground-hana'] || null); try { const [{addTreeVariants}, {setTreeKits}] = await Promise.all([import('./tree-var.js'), import('./hana-ext.js')]); const T = await import('./tree-var.js'); T.relodLeaves(hanaKit.kits); setTreeKits(addTreeVariants(hanaKit.kits)); T.relodLeaves(hanaKit.kits); } catch (e) { console.warn('[tree-var]', e); } } catch (e) { console.warn('[hana]', e); } }
   LB(75, 'Dựng cảnh...');
-  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  const mapKey = 'map-' + mapId;
-  eng.init({env: files[mapKey], ext: mapId !== 'exterior' ? files['map-exterior'] || null : null, localGlb: files['char-' + slot], localSlot: slot, mapId});
+  await (await import('./bg-tick.js')).nextFrame();   // tab ẩn: không đứng chờ khung hình (trình duyệt dừng rAF)
+  const EXT = extAsset(), mapKey = mapId === 'exterior' ? EXT : 'map-' + mapId;
+  eng.init({xgOn: !!XG, xgIndoor: !!XG && !/^(exterior|xmas)/.test(mapId), env: files[mapKey], ext: mapId !== 'exterior' ? files[EXT] || null : null, houseL2: EXT !== 'map-exterior', houseLv: EXT === 'map-exterior-l4' ? 4 : EXT === 'map-exterior-l3' ? 3 : EXT === 'map-exterior-l2' ? 2 : 1, localGlb: files['char-' + slot], localSlot: slot, mapId, hana: hanaKit, season: SEASON ? {id: SEASON, garden: XG ? await XG.catch(() => null) : null, glb: seasonAsset ? files[seasonAsset] : null, glbs: [seasonAsset, ...seasonParts].filter(Boolean).map(k => files[k]).filter(Boolean), rooftop: rooftopSeason(houseLevel())} : null});
   const api = eng.api;
+  if (XG && api.xPots) { let M = null, g = null; try { M = await XG; g = await M.loadXGarden(window.VY.renderer, 'indoor'); } catch (e) { console.warn('[xgarden] trong phòng', e); } api.mountXIndoor(M, g); }
+  if (XG) { try { const M = await XG; const [g, h] = await Promise.all([M.loadXGarden(window.VY.renderer), M.loadXGarden(window.VY.renderer, 'house').catch(e => { console.warn('[xgarden] nhà', e); return null; })]); api.mountXGarden(M, g, h); } catch (e) { console.warn('[xgarden]', e); } }
   LB(88, 'Biên dịch shader...');
   let warmed = false; try { warmed = localStorage.getItem('vyWarm') === mapId; } catch (e) {}   // lần sau: trình duyệt đã cache shader → chờ ngắn hơn
-  try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 900 : 2200))]); } catch (e) { console.warn('warm', e); }
+  try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 4000 : 12000))]); } catch (e) { console.warn('warm', e); }
   try { localStorage.setItem('vyWarm', mapId); } catch (e) {}
   if (CONFIG.perf) window.VY.Perf.toggle(true);
 
   // ---------- 3) chuyển map (có fade + loading; ĐỘC LẬP từng người, không kéo người kia theo) ----------
   window.__prefetchMap = prefetchMap;
   window.__switchMap = async m => {
+    if (isMap(m) && mapReplacedBy(m)) m = mapReplacedBy(m);   // mùa lễ: Vườn kính → Nhà Giáng sinh
     if (!isMap(m) || m === mapId) return;
+    if (!mapOpen(m)) { const M = MAP_LIST[m], lv = houseLevel(); try { window.__vyToast && window.__vyToast(M.season && activeSeason() !== M.season ? '🎄 ' + M.name + ' chỉ mở trong mùa lễ' : M.maxHouse && lv > M.maxHouse ? '🎄 ' + M.name + ' chỉ có ở nhà L' + M.maxHouse : '🏡 Cần nâng nhà lên L' + (M.minHouse || 2) + ' để mở ' + M.name); } catch (e) {} return; }
     prefetchMap(m);
     goToMap(m);        // chỉ mình đổi map; người kia ở lại map của họ
   };
@@ -222,9 +254,13 @@ setInterval(()=>{if(hid)return;const age=Date.now()-last;if(age>5000&&!hung){hun
     addEventListener('pagehide', () => { try { const o = snap(); o.run = 0; localStorage.setItem(BK, JSON.stringify(o)); } catch (e) {} });
   } catch (e) { console.warn('[blackbox]', e); }
   LB(100, 'Xong!');
+  try { window.__vlBg && window.__vlBg.release(); SH && window.parent.__vlBg && window.parent.__vlBg.release(); } catch (e) {}   // tải xong: nhả khoá chống đóng băng tab
+  // UI Review Mode (preview + ?review=1): bảng F8 cho designer / QA — không bao giờ nạp ở bản thường
+  if (CONFIG.review) import('./review/panel.js').then(m => m.mountReview({api, sess, slot, mapId, SH})).catch(e => console.warn('[review]', e));
   if (SH && SH.first) { $('load').style.display = 'none'; setTimeout(() => SH.reveal(), 60); } else setTimeout(reveal, 60);
   // tải nền sẵn map mà cửa/cổng của map này dẫn tới (HTTP cache) → lúc bấm chuyển map chỉ còn dựng cảnh, vào nhanh
   setTimeout(() => { const t = (MAP_CONFIGS[mapId] || {}).doorTo; if (t) prefetchMap(t); }, 1200);
 }
-if (!SH && window.parent === window && !CONFIG.noshell) import('./shell.js').then(m => m.bootShell()).catch(fail);
+const IN = window.__intro;   // logo + intro (src/ui/intro/boot.js): game khởi động khi người chơi bấm Play; trong lúc xem chỉ tải trước dữ liệu
+if (!SH && window.parent === window && !CONFIG.noshell) { if (IN) IN.idle.then(() => import('./shell.js')).then(m => m.prefetchFirst()).catch(() => {}); Promise.resolve(IN && IN.done).then(() => import('./shell.js')).then(m => m.bootShell()).catch(fail); }
 else boot().catch(e => { fail(e); try { SH && SH.fail(String(e && e.message || e)); } catch (x) {} });

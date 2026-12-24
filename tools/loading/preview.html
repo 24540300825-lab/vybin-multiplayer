@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>loading preview</title><style>html,body{margin:0;background:#EAD9B6}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">import {createStage} from './src/ui/loading/core.js';
+const q = new URLSearchParams(location.search), c = document.getElementById('c'); const s = window.S = await createStage(c, 'assets/ui/loading/', {start: +(q.get('s') || 0), theme: q.get('lt') || ''}); s.resize(innerWidth, innerHeight, 1);
+window.go = async (n, dt) => { for (let i = 0; i < n; i++) { s.step(dt); while (!s.ready) await new Promise(r => setTimeout(r, 20)); } s.draw(); return s.info; }; window.shot = () => c.toDataURL('image/jpeg', .93);
+await new Promise(r => setTimeout(r, 800)); s.draw(); if (q.has('play')) { let t0 = performance.now(); const f = t => { s.step((t - t0) / 1000); t0 = t; s.draw(); requestAnimationFrame(f); }; requestAnimationFrame(f); } window.ready = 1;</script>

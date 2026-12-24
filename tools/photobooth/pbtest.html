@@ -1,0 +1,27 @@
+<!doctype html><html><head><style>body{margin:0;background:#3a5a7a url() ;font-family:sans-serif}#game{position:fixed;inset:0;background:linear-gradient(#89b,#dca)}</style></head><body><div id="game"><canvas width=10 height=10 style="width:100%;height:100%"></canvas></div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+const q=new URLSearchParams(location.search);
+const hs={};const ctx={slot:q.get('slot')||'bin',other:'vy',send:(k,d)=>{if(k==='inv')setTimeout(()=>window.__hs.acc.forEach(f=>f({id:d.id})),200);if(k==='tap'&&d.n)setTimeout(()=>window.__hs.tap.forEach(f=>f({n:d.n})),100);console.log('INFO send '+k+' '+JSON.stringify(d));return true},on:(k,f)=>{(hs[k]||=[]).push(f)},onPeer:f=>{window.__peer=f},store:{get:(k,d)=>d,set(){}},toast:t=>console.log('INFO toast '+t)};
+window.__hs=hs;
+const m=await import('/repo/src/features/photobooth.js');m.default.init(ctx);
+const assetsBase='/repo/';
+// tài nguyên tương đối → /repo/
+document.title='INIT';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+try{
+window.__pbTimeScale=+(q.get('ts')||1);window.__vyPhotobooth.open();await wait(1200);
+if(q.get('peer')){window.__peer({present:true});}
+if(q.get('stage')==='panel'){if(q.get('mode')==='pb')document.querySelector('[data-v=photobooth]').click();await wait(1500);document.title='READY';}
+else{
+ if(q.get('mode')==='pb'){document.querySelector('[data-v=photobooth]').click();await wait(300);if(q.get('curt'))document.querySelector('[data-c='+q.get('curt')+']').click();}
+ if(q.get('couple')){document.querySelector('[data-v=couple]').click();await wait(200);window.__hs.acc&&0;}
+ document.querySelector('.go').click();
+ if(q.get('couple')){await wait(300);const inv=JSON.parse(window.__lastInv||'null');}
+ const t0=performance.now();while(!document.querySelector('#pbUI .dock')&&performance.now()-t0<400000)await wait(500);
+ console.log('INFO dock '+((performance.now()-t0)/1000).toFixed(0));
+ if(q.get('pose'))document.querySelector('.pose[data-n="'+q.get('pose')+'"]').click();
+ if(q.get('stage')==='pick'){document.querySelector('.shoot').click();while(!document.querySelector('#pbUI .pick')&&performance.now()-t0<550000)await wait(500);console.log('INFO pick '+((performance.now()-t0)/1000).toFixed(0));}
+ await wait(+(q.get('w')||1500));document.title='READY';
+}}catch(e){console.log('INFO ERR '+e.stack);document.title='READY'}
+</script></body></html>

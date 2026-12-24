@@ -2,23 +2,41 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIBE LAB</title>
 <meta name="theme-color" content="#12151b">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/ui/apple-touch-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBE LAB"><meta name="theme-color" content="#0b0d12">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffc46b'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' font-family='sans-serif' font-weight='800' fill='%233b2a1a'%3EVB%3C/text%3E%3C/svg%3E">
+<script>/* UI Review Mode (?review=1, CHỈ bản preview): mọi dữ liệu trình duyệt của phiên xem thử nằm riêng dưới tiền tố "rv:" — không đụng tới cài đặt / dữ liệu của người chơi thật trên cùng trình duyệt. Cổng thật (hỏi máy chủ có phải preview) ở src/review/gate.js */
+(function(){try{var q=new URLSearchParams(location.search),h=location.hostname;
+/* Địa chỉ xem thử công khai: LUÔN là sandbox, không bao giờ vào đăng nhập / dữ liệu thật dù thiếu hay sửa ?review */
+var PUB=/^vibelab-(?:world|review)(?:-[a-z0-9-]+)?\.vercel\.app$/.test(h);if(PUB){var ch=0;if(q.get("review")!=="1"){q.set("review","1");ch=1}if(!q.has("house")){q.set("house","2");ch=1}if(ch)history.replaceState(null,"",location.pathname+"?"+q+location.hash);var mr=document.createElement("meta");mr.name="robots";mr.content="noindex";document.head.appendChild(mr)}
+if(q.get("review")!=="1")return;
+if(!(h==="localhost"||h==="127.0.0.1"||PUB||/^vybin-multiplayer-(?:git-[a-z0-9-]+|[a-z0-9]+)-24540300825-lab\.vercel\.app$/.test(h)))return;
+var L=window.localStorage,P="rv:",own=function(k){return k&&k.indexOf(P)===0};
+var S={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,String(v))},removeItem:function(k){L.removeItem(P+k)},
+clear:function(){for(var i=L.length-1;i>=0;i--){var k=L.key(i);if(own(k))L.removeItem(k)}},
+key:function(i){for(var j=0,n=0;j<L.length;j++){var k=L.key(j);if(own(k)){if(n===i)return k.slice(P.length);n++}}return null},
+get length(){for(var j=0,n=0;j<L.length;j++)if(own(L.key(j)))n++;return n}};
+Object.defineProperty(window,"localStorage",{configurable:true,get:function(){return S}});window.__VL_RV=1;document.documentElement.classList.add("rv")}catch(e){}})();</script>
+<script src="src/bg-run.js?v=1"></script>
+<script src="src/review/nogl.js?v=1"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/ui/icon-noel-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBE LAB"><meta name="theme-color" content="#0b0d12">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/ui/icon-noel-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/ui/icon-noel-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Nunito:wght@800;900&display=swap">
-<link rel="preload" as="image" href="assets/ui/loading.v1.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=Inter:wght@400;500;600&display=swap">
+<script>try{var dp=new URLSearchParams(location.search).get("disp");if(dp==="oswald"||dp==="fraunces"){document.documentElement.dataset.disp=dp;var lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family="+(dp==="oswald"?"Oswald:wght@500;600":"Fraunces:opsz,wght@9..144,600")+"&display=swap";document.head.appendChild(lk)}}catch(e){}</script>
+<script>try{var s=+localStorage.getItem("vlScale"),b=+localStorage.getItem("vlSub");if([.9,1.1,1.25].indexOf(s)>=0)document.documentElement.style.setProperty("--ui-scale",s);if(b)document.documentElement.style.setProperty("--sub",b)}catch(e){}</script>
 <script>try{var f=localStorage.getItem("vyFx"),w=(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2||matchMedia("(prefers-reduced-motion: reduce)").matches;document.documentElement.dataset.fx=f==="lite"||f==="high"?f:(w?"lite":"high")}catch(e){}</script>
 <link rel="stylesheet" href="style.css?v=1">
 <link rel="stylesheet" href="ui.css?v=1">
+<link rel="stylesheet" href="lumina.css?v=1">
 </head><body>
+<script src="src/ui/intro/boot.js?v=1"></script>
 <div id="load" role="status" aria-live="polite">
- <img id="lbg" src="assets/ui/loading.v1.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" draggable="false">
- <div id="lui" class="cap">
-  <div class="lh"><i class="lspin" aria-hidden="true"></i><b id="lttl">VIBE LAB</b><span id="lpct">0%</span></div>
-  <div id="lbar"><i id="lb"></i></div>
-  <div id="lmsg">Đang khởi động...</div>
+ <img id="lbg" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" draggable="false">
+ <div id="lui">
+  <b id="lttl" aria-label="VIBE LAB"><span class="w"><span>V</span><span>I</span><span>B</span><span>E</span></span><span class="w"><span>L</span><span>A</span><span>B</span></span></b>
+  <div class="lrow"><svg class="larc" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg><span id="lmsg">Đang khởi động...</span><span id="lpct">0%</span></div>
  </div>
+ <div id="lbar" aria-hidden="true"><i id="lb"></i></div>
 </div>
+<script src="src/ui/loading/boot.js?v=1"></script>
 <script>/* màn loading: ảnh hiện dần khi tải xong; nếu vừa chuyển map (đang đen) thì từ đen hiện dần ra ảnh */
 (function(){var l=document.getElementById('load'),i=document.getElementById('lbg');
 function ok(){i.classList.add('ok')}if(i.complete&&i.naturalWidth)ok();else{i.onload=ok;i.onerror=ok}
@@ -77,24 +95,43 @@ try{if(sessionStorage.getItem('vyFade')){sessionStorage.removeItem('vyFade');l.c
 
 <div class="modal" id="hMap" role="dialog" aria-modal="true" aria-label="Chọn bản đồ"><div class="mbox" id="mBox"><div class="ph"><h2>Chọn bản đồ</h2><span class="sp"></span><button class="rb" id="mX" title="Đóng" aria-label="Đóng" data-ic="x"></button></div><div id="mpList"></div></div></div>
 
-<div class="modal" id="hSet" role="dialog" aria-modal="true" aria-label="Cài đặt"><div class="mbox" id="sBox">
- <div class="ph"><h2>Cài đặt</h2><span class="sp"></span><button class="rb" id="sX" title="Đóng" aria-label="Đóng" data-ic="x"></button></div>
- <details class="sec" open><summary>Đồ họa</summary><div class="chips" id="sGfx"></div></details>
- <details class="sec" open><summary>Ambient occlusion (đổ bóng góc / chân đồ vật)</summary><div class="chips" id="sAO"></div></details>
- <details class="sec" open><summary>Giao diện (hiệu ứng)</summary><div class="chips" id="sFx"></div><p class="help" id="sFxH"></p></details>
- <details class="sec" open><summary>Ánh sáng &amp; thời tiết</summary>
-  <label>Giờ thật (đồng hồ + ánh sáng theo giờ ngoài đời) <input type="checkbox" id="sReal"></label><label>Múi giờ <select id="sTz"></select></label><label>Giờ <span class="rg"><input type="range" id="sTime" min="0" max="24" step="0.05"><b id="sTimeV"></b></span></label>
-  <label>Tự chạy ngày đêm <input type="checkbox" id="sAuto"></label><div class="chips" id="sWea"></div></details>
- <details class="sec"><summary>Phong cách (Look)</summary><div class="chips" id="sLook"></div></details>
- <details class="sec"><summary>Điều khiển</summary><div id="sCtl"></div></details>
- <details class="sec"><summary>Phím tắt</summary><div id="sKeys"></div></details>
- <details class="sec" open><summary>Âm thanh</summary>
-  <label>Âm lượng nhạc <input type="range" id="sVolS" min="0" max="1" step="0.05"></label>
-  <label>Âm hiệu ứng (bước chân, cuộc gọi…) <input type="checkbox" id="sSfxOn" checked></label><label>Âm lượng hiệu ứng <input type="range" id="sSfx" min="0" max="1" step="0.05" value="0.8"></label><label>Âm môi trường (gió, chim, dế) <input type="checkbox" id="sAmb" checked></label></details>
- <details class="sec" id="sNoti"><summary>Thông báo trên máy</summary><p class="help" id="nfTx"></p><label>Thông báo khi có tin nhắn, cuộc gọi… lúc bạn ở tab khác <span class="rg"><button type="button" class="pl" id="nfBtn">Bật</button><button type="button" class="pl" id="nfTest" hidden>Thử</button></span></label></details>
- <details class="sec" open><summary>Tài khoản</summary><label>Đăng nhập <b id="sAcc">—</b></label><label>Nhân vật của tài khoản <b id="sWho">Bin</b></label><label>Đổi sang tài khoản Gmail khác <button type="button" class="pl" id="sChg">Đăng xuất</button></label></details>
- <details class="sec"><summary>Nâng cao</summary><div id="sAdv"></div></details>
- <p class="help"><b>Bin:</b> WASD đi, Shift chạy, E = ngồi/ngủ/dậy gần đồ vật. Click sàn = đi (nhấp đúp = chạy), click giường = ngủ, click ghế = ngồi. Kéo trái = xoay nhẹ, kéo phải = pan, lăn = zoom.</p>
+<div class="modal" id="hSet" role="dialog" aria-modal="true" aria-labelledby="sTitle"><div class="mbox" id="sBox">
+ <header class="vs-head"><h2 id="sTitle">Cài đặt</h2><span class="sp"></span><kbd>Esc</kbd><button class="rb" id="sX" title="Đóng" aria-label="Đóng" data-ic="x"></button></header>
+ <nav class="vs-tabs" id="vsNav" role="tablist" aria-label="Danh mục cài đặt"><i class="vs-ind" aria-hidden="true"></i></nav>
+ <div class="vs-content" id="vsContent">
+  <section class="vs-page" data-name="Hình ảnh">
+   <div class="vs-group"><h4>Đồ họa</h4><div class="vs-row"><span class="vs-txt">Chất lượng</span><span class="lm-step" data-for="sGfx"></span></div><div class="chips" id="sGfx"></div><div class="vs-row"><span class="vs-txt">Bóng đổ góc (AO)</span><span class="lm-step" data-for="sAO"></span></div><div class="chips" id="sAO"></div><div class="vs-row"><span class="vs-txt">Phong cách ánh sáng</span><span class="lm-step" data-for="sLook"></span></div><div class="chips" id="sLook"></div></div>
+   <div class="vs-group"><h4>Giao diện</h4><div class="vs-row"><span class="vs-txt">Hiệu ứng giao diện</span><span class="lm-step" data-for="sFx"></span></div><div class="chips" id="sFx"></div><p class="help" id="sFxH"></p>
+    <div class="vs-row"><span class="vs-txt">Cỡ giao diện</span><span class="lm-step" id="sUiScale"></span></div>
+    <div class="vs-row"><span class="vs-txt">Cỡ phụ đề hội thoại</span><span class="lm-step" id="sSubSz"></span></div></div>
+  </section>
+  <section class="vs-page" data-name="Môi trường">
+   <div class="vs-group"><h4>Thời gian</h4>
+    <label>Giờ thật theo đồng hồ máy <input type="checkbox" id="sReal"></label><label>Múi giờ <select id="sTz"></select></label><label>Giờ trong game <span class="rg"><input type="range" id="sTime" min="0" max="24" step="0.05"><b id="sTimeV"></b></span></label>
+    <label>Tự chạy ngày đêm <input type="checkbox" id="sAuto"></label></div>
+   <div class="vs-group"><h4>Thời tiết</h4><div class="vs-row"><span class="vs-txt">Thời tiết</span><span class="lm-step" data-for="sWea"></span></div><div class="chips" id="sWea"></div></div>
+  </section>
+  <section class="vs-page" data-name="Âm thanh">
+   <div class="vs-group"><h4>Nhạc</h4><label>Nhạc nền game <input type="checkbox" id="sBgmOn" checked></label><label>Âm lượng nhạc nền <input type="range" id="sBgm" min="0" max="1" step="0.05" value="0.45"></label><label>Nhạc của bạn (YouTube / playlist) <input type="range" id="sVolS" min="0" max="1" step="0.05"></label></div>
+   <div class="vs-group"><h4>Hiệu ứng &amp; môi trường</h4><label>Âm hiệu ứng (bước chân, cuộc gọi…) <input type="checkbox" id="sSfxOn" checked></label><label>Âm lượng hiệu ứng <input type="range" id="sSfx" min="0" max="1" step="0.05" value="0.8"></label><label>Âm môi trường (gió, chim, dế) <input type="checkbox" id="sAmb" checked></label></div>
+   <p class="help">Ghi công: một phần tiếng động của đoạn mở đầu lấy từ "Oculus Audio Pack 01" © Oculus VR, LLC, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, đã chỉnh sửa.</p>
+  </section>
+  <section class="vs-page" data-name="Điều khiển">
+   <div class="vs-group"><h4>Di chuyển</h4><div id="sCtl"></div></div>
+   <div class="vs-group"><h4>Phím tắt</h4><div id="sKeys"></div></div>
+   <p class="help">WASD đi · Shift chạy · E ngồi / ngủ / dậy · Enter hoặc T mở chat · Tab vòng khám phá. Chuột: click sàn để đi (nhấp đúp để chạy), kéo trái xoay, kéo phải dời, lăn để zoom.</p>
+  </section>
+  <section class="vs-page" data-name="Thông báo" id="sNoti">
+   <div class="vs-group"><h4>Trên máy</h4><p class="help" id="nfTx"></p><label>Báo tin nhắn, cuộc gọi khi bạn ở tab khác <span class="rg"><button type="button" class="pl" id="nfBtn">Bật</button><button type="button" class="pl" id="nfTest" hidden>Thử</button></span></label></div>
+  </section>
+  <section class="vs-page" data-name="Tài khoản">
+   <div class="vs-group"><h4>Tài khoản</h4><label>Đăng nhập <b id="sAcc">—</b></label><label>Nhân vật <b id="sWho">Bin</b></label><label>Đổi tài khoản Gmail khác <button type="button" class="pl" id="sChg">Đăng xuất</button></label></div>
+  </section>
+  <section class="vs-page" data-name="Nâng cao">
+   <div class="vs-group"><h4>Tinh chỉnh</h4><div id="sAdv"></div></div>
+  </section>
+ </div>
+ <footer class="vs-foot"><button type="button" class="pl" id="vsReset">Khôi phục mặc định</button><span class="vs-note">Thay đổi được áp dụng ngay</span><button class="pb" type="button" id="vsDone">Xong</button></footer>
 </div></div>
 
 <div id="ui">
@@ -120,3 +157,4 @@ try{if(sessionStorage.getItem('vyFade')){sessionStorage.removeItem('vyFade');l.c
 <script src="config.js"></script>
 <script type="module" src="src/main.js"></script>
 </body></html>
+

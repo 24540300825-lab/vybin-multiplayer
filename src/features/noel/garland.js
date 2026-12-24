@@ -1,0 +1,41 @@
+// R3-13b: DÂY LÁ THÔNG + VÒNG NOEL bằng model Meshy (garland, garland_b, wreath, bow, drop) thay cho ống xanh trơn của lưới gốc.
+// Mỗi dây là MỘT LƯỚI LIỀN uốn theo đường võng (bendStrand): từng đỉnh đi theo đường cong nên không có khúc gãy, hai mặt áp lưng, không méo theo tỉ lệ của khung treo, không dùng tấm ảnh xa.
+const U = Math.PI * 2, h1 = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
+/** đường cong gốc (toạ độ vật, đo từ lưới Foliage.GarlandEvergreen) */
+const CURVE = {swag: {x: 7.45, z: u => 6.66 + 1.27 * u * u, y: 0}, gate: {x: 8.35, z: u => 8.65 + .245 * (1 - Math.cos(U * u)), y: -.09}, fence: {x: 1.42, z: u => .775 + .125 * u * u, y: -.06}};
+export const GARLAND = {'SRC • evergreen avenue swag': {k: 'swag', drop: 'all'}, 'Rosette gate • ironwork, scrolls and evergreen': {k: 'gate', drop: [1, 2, 25]}, 'SRC • snow fence with evergreen swag': {k: 'fence', drop: [1, 2]}};
+/** đoạn lấy từ model gốc để lặp (đúng 2 vòng ruy băng → vòng xoắn nối liền) */
+const WIN = {garland_b: [-1.60, 1.05], garland: [-2.12, 2.12]};
+/** đường võng đo theo mét: kind + tỉ lệ khung → {len, at(s) = [x, z, tx, tz]} */
+function curve(kind, sx, sz) { const C = CURVE[kind], K = 240, P = [], S = [0]; for (let i = 0; i <= K; i++) { const u = i / K * 2 - 1; P.push([u * C.x * sx, C.z(u) * sz]); if (i) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); }
+  const len = S[K]; return {len, y: C.y, at(s) { s = Math.max(0, Math.min(len, s)); let a = 0, b = K; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } const k = (s - S[a]) / Math.max(1e-6, S[b] - S[a]), q = (i, r) => (P[Math.min(K, i + 1)][r] - P[Math.max(0, i - 1)][r]), tx = q(a, 0) * (1 - k) + q(b, 0) * k, tz = q(a, 1) * (1 - k) + q(b, 1) * k, l = Math.hypot(tx, tz); return [P[a][0] + (P[b][0] - P[a][0]) * k, P[a][1] + (P[b][1] - P[a][1]) * k, tx / l, tz / l]; }}; }
+/** uốn lưới đoạn mẫu G = {pm Int16 (bước 8), idx, c, s} thành một dây liền. Trả {V: Uint8Array bước 16 (cùng cách xếp với kit), I, c, s, t} */
+export function bendStrand(G, src, st) {
+  const cv = curve(st.kind, st.sx, st.sz), [w0, w1] = WIN[src], D = st.D, W = w1 - w0, N = Math.max(1, Math.round(cv.len / (W * D))), sq = cv.len / (N * W * D), n = G.i16.length / 8, i16 = G.i16, i8 = new Int8Array(i16.buffer), two = st.kind !== 'fence', Ps = [], Vs = [], I = []; let nv = 0;
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n); for (let v = 0; v < n; v++) { X[v] = i16[v * 8] / 32767 * G.s + G.c[0]; Y[v] = i16[v * 8 + 1] / 32767 * G.s + G.c[1]; Z[v] = i16[v * 8 + 2] / 32767 * G.s + G.c[2]; }
+  const map = new Int32Array(n);
+  for (const f of two ? [1, -1] : [1]) for (let k = f > 0 ? 0 : -1; k < N; k++) { map.fill(-1); const s0 = (k + (f > 0 ? 0 : .5)) * W * D * sq; const e = .07;
+    for (let t = 0; t < G.idx.length; t += 3) { const T = [G.idx[t], G.idx[t + 1], G.idx[t + 2]], xm = (X[T[0]] + X[T[1]] + X[T[2]]) / 3; if (xm < w0 - e || xm > w1 + e) continue; const sm = s0 + (f > 0 ? xm - w0 : w1 - xm) * D * sq; if (sm < -.05 || sm > cv.len + .05) continue;
+      for (const v of T) { if (map[v] < 0) { map[v] = nv++; const s = s0 + (f > 0 ? X[v] - w0 : w1 - X[v]) * D * sq, [cx, cz, tx, tz] = cv.at(s), over = s < 0 ? s : s > cv.len ? s - cv.len : 0, h = (Z[v] - .5) * D, y = f * (Y[v] - (src === 'garland' ? .20 : .16)) * D; Ps.push(cx + tx * over - tz * h, cv.y * 1.2 + y, cz + tz * over + tx * h); const a = i8[v * 16 + 8] * f, b = i8[v * 16 + 9] * f, c = i8[v * 16 + 10]; const nx = a * tx - c * tz, nz = a * tz + c * tx, l = 110 / (Math.hypot(nx, b, nz) || 1); Vs.push(nx * l, b * l, nz * l, i16[v * 8 + 6], i16[v * 8 + 7]); } I.push(map[v]); } } }
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < Ps.length; i++) { const r = i % 3; if (Ps[i] < mn[r]) mn[r] = Ps[i]; if (Ps[i] > mx[r]) mx[r] = Ps[i]; } const c = mn.map((v, r) => (v + mx[r]) / 2), s = Math.max(...mx.map((v, r) => v - c[r])) * 1.0005, V = new Uint8Array(nv * 16), o16 = new Int16Array(V.buffer), o8 = new Int8Array(V.buffer);
+  for (let v = 0; v < nv; v++) { for (let r = 0; r < 3; r++) { o16[v * 8 + r] = Math.round((Ps[v * 3 + r] - c[r]) / s * 32767); o8[v * 16 + 8 + r] = Math.round(Vs[v * 5 + r]); } o16[v * 8 + 6] = Vs[v * 5 + 3]; o16[v * 8 + 7] = Vs[v * 5 + 4]; }
+  return {V, I: nv < 65536 ? new Uint16Array(I) : new Uint32Array(I), c, s, t: I.length / 3, r: cv.len / 2 + D}; }
+/** X = ma trận 3×4 của các khung treo; I[tên] = mảng ma trận kit; bulbs = [x, y, z, …] đèn hạt trên dây */
+export function hangGarlands(kind, X, I, bulbs, strands) {
+  const C = CURVE[kind], n = X.length / 12, put = (m, A) => { (I[m] || (I[m] = [])).push(...A); };
+  /** đặt model: tâm c, trục dài t, trục lên z (đều đơn vị), cỡ s, giãn dọc sx; tâm model ở giữa chiều cao */
+  const place = (m, c, t, z, s, sx = 1, mid = .5) => { const y = [z[1] * t[2] - z[2] * t[1], z[2] * t[0] - z[0] * t[2], z[0] * t[1] - z[1] * t[0]], o = c.map((v, i) => v - z[i] * s * mid); put(m, [t[0] * s * sx, y[0] * s, z[0] * s, o[0], t[1] * s * sx, y[1] * s, z[1] * s, o[1], t[2] * s * sx, y[2] * s, z[2] * s, o[2]]); };
+  for (let q = 0; q < n; q++) { const M = X.subarray(q * 12, q * 12 + 12); if (!M[0] && !M[1] && !M[4]) continue; const W = (x, y, z) => [0, 1, 2].map(r => M[r * 4] * x + M[r * 4 + 1] * y + M[r * 4 + 2] * z + M[r * 4 + 3]);
+    const sx = Math.hypot(M[0], M[4], M[8]), sy = Math.hypot(M[1], M[5], M[9]), sz = Math.hypot(M[2], M[6], M[10]), key2 = v => Math.round(v * 40) / 40, cv = curve(kind, key2(sx), key2(sz)), len = cv.len, sd = h1(M[3], M[7]), big = Math.min(1.75, Math.max(1, len / 15.6));
+    const ax = [M[0] / sx, M[4] / sx, 0], F = [M[1] / sy, M[5] / sy, 0], at = s => { const [x, z] = cv.at(s); return [M[3] + ax[0] * x + F[0] * cv.y, M[7] + ax[1] * x + F[1] * cv.y, M[11] + z]; };   // F = hướng "sau" của khung treo (+y); mặt trước là −F
+    const D = kind === 'swag' ? .62 * big : kind === 'gate' ? .48 : .27, src = kind === 'fence' ? 'garland' : 'garland_b', key = [kind, src, key2(sx), key2(sz)].join('|'), g = strands[key] || (strands[key] = {kind, src, sx: key2(sx), sz: key2(sz), D, X: []});
+    g.X.push(ax[0], F[0], 0, M[3], ax[1], F[1], 0, M[7], 0, 0, 1, M[11]);
+    const T = [F[1], -F[0], 0], up = [0, 0, 1], bk = T.map(v => -v);   // T × … : model quay mặt trước về −F
+    if (kind === 'swag') { const w = 1.72 * big, c = at(len / 2), wc = [c[0], c[1], c[2] - w * .30]; for (const [t, sg] of [[T, -1], [bk, 1]]) { place('wreath', wc.map((v, r) => v + F[r] * sg * (D * .42)), t, up, w); for (const e of [.028, .972]) place('bow', at(len * e).map((v, r) => v + F[r] * sg * D * .52 - (r === 2 ? .12 * big : 0)), t, up, .98 * big); }
+      for (const [e, k] of [[.17, .86], [.335, 1.05], [.665, 1.05], [.83, .86]]) { const p = at(len * e), hgt = 1.18 * big * k; for (const [t, sg] of [[T, -1], [bk, 1]]) place('drop', [p[0] + F[0] * sg * .05 * big, p[1] + F[1] * sg * .05 * big, p[2] - D * .30], t, up, hgt, 1, 1); } }
+    else if (kind === 'fence') { const p = at(len / 2); place('bow', [p[0] - F[0] * .10, p[1] - F[1] * .10, p[2] + .02], T, up, .34); }
+    else for (const e of [.25, .5, .75]) { const p = at(len * e); for (const [t, sg] of [[T, -1], [bk, 1]]) place('bow', p.map((v, r) => v + F[r] * sg * D * .5), t, up, e === .5 ? .95 : .72); }
+    if (kind !== 'fence') { const nb = Math.round(len / (.42 * big)); for (let i = 0; i < nb; i++) { const s = (i + .5) * len / nb, c = at(s), a = i * 2.4 + sd * 9, y = [F[0], F[1], 0]; bulbs.push(c[0] + y[0] * Math.cos(a) * D * .46, c[1] + y[1] * Math.cos(a) * D * .46, c[2] + Math.sin(a) * D * .44); } } }
+}
+/** cột đèn đôi: vòng lá Meshy (hai mặt) phủ lên vòng tròn trơn của model đèn */
+export function lampWreaths(X, I) { const w = 1.0, A = I.wreath || (I.wreath = []); for (let i = 0; i < X.length; i += 12) { if (!X[i] && !X[i + 1] && !X[i + 4]) continue; const s = Math.hypot(X[i], X[i + 4]), t = [X[i] / s, X[i + 4] / s], f = [-t[1], t[0]], k = w * s; for (const g of [1, -1]) { const x = X[i + 3] - f[0] * g * .17 * s, y = X[i + 7] - f[1] * g * .17 * s, z = X[i + 11] + 2.64 * s - k * .54; A.push(t[0] * k * g, f[0] * k * g, 0, x, t[1] * k * g, f[1] * k * g, 0, y, 0, 0, k, z); } } }

@@ -1,0 +1,262 @@
+{
+ "spruce_a": {
+  "preview": "01a2a468-5b3e-70b5-8833-7b1de6f4000e",
+  "prompt": "One tall slender snow-laden spruce tree. Many layered drooping boughs, each carrying thick soft pillowy snow, dark green needle tufts showing under and between the snow, natural irregular outline, short brown trunk. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-4e30-716d-ad95-51e235ad739c"
+ },
+ "spruce_b": {
+  "preview": "01a2a468-6852-7013-aa87-714c0680f588",
+  "prompt": "One young wide bushy fir tree covered in fresh snow. Overlapping full boughs with rounded snow clumps, dark green needles visible at the tips, slightly asymmetric crown, short trunk. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-60b1-7590-91e5-3084e172f85e"
+ },
+ "house_gable": {
+  "preview": "01a2a468-7947-75ae-8905-6b057e7f8299",
+  "prompt": "Tall narrow four-storey old Nordic merchant townhouse with a stepped gable front. Steep roof with a thick overhanging snow blanket, two chimneys with snow caps, deep framed windows with sills holding snow, arched wooden shop door with stone steps, small striped awning, wreath above the door, cornices between floors. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-6cd6-745d-a677-fb1e76513931"
+ },
+ "house_mansard": {
+  "preview": "01a2a468-8533-711b-b620-149de37bd53d",
+  "prompt": "Four-storey corner hotel with a mansard slate roof, snow resting on the roof and dormer windows, one rounded corner turret with a pointed cap, iron balconies, tall framed windows, ground floor arcade with large arched shop windows, chimneys with snow caps. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-7909-72ea-b1f6-79dc2c8dc20e"
+ },
+ "house_timber": {
+  "preview": "01a2a468-93d4-7295-857c-120c5e821b6a",
+  "prompt": "Three-storey half-timbered winter inn. Dark carved wood beams over cream plaster, jettied upper floors, big steep gable roof with thick soft snow hanging over the eaves, stone ground floor, round-top door with hanging lantern, flower boxes full of snow, brick chimney with a snow cap. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a497-6c0e-712c-b281-ad1c4fc9d912"
+ },
+ "belfry": {
+  "preview": "01a2a468-a69e-717f-9b9c-e1a3792a48da",
+  "prompt": "Slender old stone bell tower, square plan. Buttressed base, narrow arched windows, round clock faces on each side, open belfry with a bronze bell visible behind arches, tall green copper spire with a gold star finial, snow on ledges and on the spire. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-9435-779a-849b-42373d8ba842"
+ },
+ "opera": {
+  "preview": "01a2a468-b519-763c-9a45-894bd8635c3c",
+  "prompt": "Grand round opera house with a large ribbed green copper dome and a small lantern cupola, ring of tall columns, arched windows, wide entrance portico with steps, gold ornament trim, snow resting on the dome edges and cornices. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-a290-76ca-813d-bcf123468a0e"
+ },
+ "bandstand": {
+  "preview": "01a2a468-c148-7612-975c-de1bfc05a3b1",
+  "prompt": "Octagonal lakeside bandstand pavilion. Raised stone platform with steps, eight slender ornate iron posts, decorative arched brackets and railings, bell-shaped roof with thick snow, small finial, garland along the eaves. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a46a-b1d2-73a0-af72-5e68ef9696f4"
+ },
+ "chalet_a": {
+  "preview": "01a2a46a-c3f8-71f3-ade2-782ba1ec6cab",
+  "prompt": "Small two-storey old European winter village house, steep gable roof with a thick soft overhanging snow blanket, timber beams, deep framed windows with snowy sills, small bakery shop window with awning, stone steps to a plank door, brick chimney with snow cap. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a470-a34b-77cf-87b6-1d012ed90a50"
+ },
+ "chalet_b": {
+  "preview": "01a2a46a-d438-717a-bb65-09f011638d83",
+  "prompt": "Small two-storey old European winter village house, half-hipped roof covered in thick rounded snow, two dormer windows, arched front door under a tiny snowy porch roof, wooden shutters, flower boxes, stone base, one tall chimney. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a470-b660-723d-8801-e5783306fe0e"
+ },
+ "chalet_d": {
+  "preview": "01a2a46b-41ab-7096-82fd-ed213a20e25b",
+  "prompt": "Small two-storey old European winter village house, a bookshop: rounded bay window on the ground floor, crooked charming roofline with thick snow, round attic window, plank door with wreath, side lean-to with snowy roof, brick chimney. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a470-f1e0-7652-a336-d0549ff850f4"
+ },
+ "chalet_e": {
+  "preview": "01a2a46b-4d42-77a3-a483-dc7ff68fb388",
+  "prompt": "Small two-storey old European winter village house, plastered walls with corner stones, gambrel roof with deep snow, three dormers, double door with small steps, window shutters, wood pile shelter on the side, chimney with snow cap. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a470-ff26-7642-b4af-a8ad33904f68"
+ },
+ "chalet_f": {
+  "preview": "01a2a46b-6009-7145-9ca0-67e81602c0da",
+  "prompt": "Small two-storey old European winter village house, a candle maker: narrow tall front gable, side wing with lower snowy roof, stone ground floor with arched shop window, timber-frame upper floor, small bell over the door, chimney. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-16a8-7611-8cf1-df50aa4534a6"
+ },
+ "town_a": {
+  "preview": "01a2a46b-76c6-7411-ad34-ef19ef83cebd",
+  "prompt": "Three-storey town house with a round corner turret and conical cap, steep roof with thick snow, framed windows with snowy sills, cornices between floors, stone doorway with steps, two chimneys with snow caps. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-25db-77be-a4c9-53a4ef45e77f"
+ },
+ "town_b": {
+  "preview": "01a2a46b-85b7-7270-9a17-8c68abb69577",
+  "prompt": "Three-storey narrow town house with a curved bell gable, thick snow on the gable steps and roof, pairs of tall framed windows, carved door surround, iron lantern by the door, chimney with snow cap. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-36f5-72cf-9dad-3937baaea680"
+ },
+ "town_c": {
+  "preview": "01a2a46b-94cb-75cb-981c-df1a79b55281",
+  "prompt": "Three-storey town house with an open ground floor arcade of three round arches, hanging lanterns inside the arches, upper windows with shutters, hipped roof with thick rounded snow, dormers, chimneys. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-4f06-74e9-8707-77dc4a1150d9"
+ },
+ "grand_brick": {
+  "preview": "01a2a46c-0681-74bc-8c7b-ce0afce8fd1a",
+  "prompt": "Large four-storey brick department store on a street corner, chamfered corner entrance with canopy, big arched ground floor shop windows with awnings, rows of framed windows, stone cornice with snow, low snowy roof with a small corner clock dome. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-ce3f-736e-af30-10cce1b90eae"
+ },
+ "grand_nordic": {
+  "preview": "01a2a46c-154f-73b6-844b-35b7c9f0168e",
+  "prompt": "Large four-storey Nordic guild hall, wide front with a tall central stepped gable, rows of deep framed windows, carved stone portal with double doors and steps, thick snow on roof and gable steps, dormers, three chimneys with snow caps. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-d5d0-77fe-9304-a23189627ec8"
+ },
+ "townhall": {
+  "preview": "01a2a46c-2299-75cc-98e8-b38e7041a4b2",
+  "prompt": "Grand old European town hall, symmetrical, central clock tower with a pointed copper spire, steep snowy roofs with dormers, rows of arched windows, wide entrance stair, balcony over the main door, corner turrets. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-4474-7173-8b81-36c2f9fd9ba7"
+ },
+ "foodhall": {
+  "preview": "01a2a46c-2f2c-7163-b0c1-89e2aa652889",
+  "prompt": "Long single-storey covered winter food hall, wide pitched roof with thick snow and a raised glazed ridge lantern, row of large arched windows along the walls, central arched double doors, brick piers, small gable over the entrance. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-4c27-76df-920e-256a201054ad"
+ },
+ "terminal": {
+  "preview": "01a2a46c-3ac3-7690-b94c-69e0402fb58d",
+  "prompt": "Small old railway station building with a long platform canopy on ornate iron columns, thick snow on the canopy and gable roofs, central clock gable, arched doors and windows, benches under the canopy. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-598e-7247-956a-e843078f0eb6"
+ },
+ "wintergarden": {
+  "preview": "01a2a46c-4cc4-708f-bfb2-e03a4cf35582",
+  "prompt": "Victorian glasshouse conservatory with curved barrel glass roof, elegant iron ribs and ridge cresting, central domed entrance with double doors, low brick base, snow resting along the ridge and base. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-6883-71ef-9eff-a91514f8366c"
+ },
+ "fountain": {
+  "preview": "01a2a46c-616b-7717-87c3-ce780ef796d0",
+  "prompt": "Frozen tiered winter fountain, round stone basin with carved rim, two stacked bowls with smooth frozen icicles hanging from the edges, snow caps on each bowl, small star finial. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-7e21-772c-af87-8a26615364f8"
+ },
+ "carousel": {
+  "preview": "01a2a46c-6ca5-707c-ba15-a0fa07423bad",
+  "prompt": "Round vintage carousel pavilion, striped conical canopy with scalloped edge and snow on top, ornate center column, eight carved horses on twisted brass poles, round wooden platform with step, bulbs along the rim. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-8b1c-737d-9074-d5e3396e6783"
+ },
+ "stall_a": {
+  "preview": "01a2a46c-78c9-73d9-b1cc-8af5e58f90d8",
+  "prompt": "Small wooden Christmas market stall, open counter front with bread loaves and pies on display, striped awning, steep little roof with thick snow, string of bulbs and garland along the eaves, wooden side shutters. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-a014-72a7-ad0a-57a8d81f57ff"
+ },
+ "stall_b": {
+  "preview": "01a2a46c-856c-729d-90bb-6eb8c5483501",
+  "prompt": "Small wooden Christmas market stall, open counter front with toys, gift boxes and hanging ornaments, gabled snowy roof with a wooden star on top, pine garland around the frame, plank walls. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-b04e-738a-bcee-14dd4359b902"
+ },
+ "lamp_double": {
+  "preview": "01a2a46c-e9d2-718b-ab21-f6759c7996df",
+  "prompt": "Tall old cast iron street lamp with two symmetric scroll arms, each arm holding one four-sided glass lantern with snow cap, round pine wreath with bow in the middle of the column, stepped base. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-d68a-728a-a586-e62d5ab83fd7"
+ },
+ "bench": {
+  "preview": "01a2a46c-f6f0-762d-8042-87650b1090f3",
+  "prompt": "Park bench with curved wooden slats and ornate cast iron arm rests, thick soft layer of snow on the seat and along the backrest. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-3dc9-7665-972f-0525e1043fe1"
+ },
+ "planter": {
+  "preview": "01a2a46d-0d58-75b8-9189-271744a96a81",
+  "prompt": "Rectangular stone street planter trough with three small snowy cone shaped fir shrubs, snow lip along the rim, small bow on the front. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-46ae-776a-9371-f332c50fc3b8"
+ },
+ "hedge": {
+  "preview": "01a2a46d-1902-7690-8fba-b109d9672493",
+  "prompt": "Low straight clipped fir hedge segment, rounded top covered with a thick soft layer of snow, dense needle texture on the sides. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-5478-75c1-9450-731c8ce43d68"
+ },
+ "cart": {
+  "preview": "01a2a46d-2556-7645-a66c-75f5b0dcec2a",
+  "prompt": "Vintage market pushcart with two spoked wooden wheels, striped canopy on turned posts with snow on top, wooden counter with baskets of pastries and jars, two handles. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-5fc2-7255-90d4-793eb727272f"
+ },
+ "bin": {
+  "preview": "01a2a46d-319c-75ea-8485-4d193f3f2161",
+  "prompt": "Old cast iron park litter bin, round slatted body with bands, small domed lid with a cap of snow. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-722f-74bd-99cc-3bddbaa8b3af"
+ },
+ "snowman": {
+  "preview": "01a2a46d-4018-7392-bc8d-6e19cbde309a",
+  "prompt": "Cheerful simple snowman made of three smooth snow balls, carrot nose, black button eyes and buttons, knitted scarf, small felt top hat, two twig arms. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-8220-726f-a3fc-b126ed4330b4"
+ },
+ "boat": {
+  "preview": "01a2a46d-4ec2-71a6-b191-79541297f1f6",
+  "prompt": "Small wooden rowing boat with visible planks and two seats, filled with soft snow, oars resting inside, slightly upturned bow. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-8cf0-7188-826a-999791cb5814"
+ },
+ "woodpile": {
+  "preview": "01a2a46d-5e17-7225-8fcc-41b3da329208",
+  "prompt": "Neat stack of split firewood logs between two short posts, thick rounded snow cap on top, a few logs leaning on the side. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a473-fb6f-728a-bf26-e538f9e70e37"
+ },
+ "gifts": {
+  "preview": "01a2a46d-6f32-741a-a7a2-c06cb5dc3345",
+  "prompt": "Pile of wrapped gift boxes of different sizes stacked together, wide satin ribbons and big bows, slight dusting of snow. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a474-051a-70e0-9cbe-8b171538f99e"
+ },
+ "chalet_c": {
+  "preview": "01a2a46e-5bf0-74d6-81dc-15decccd03dd",
+  "prompt": "Small two-storey old European winter village house, an inn: wide jettied upper floor on carved brackets, long wooden balcony with snow on the rail, hanging lantern, big round-top door, gable roof with heavy snow and icicles, two chimneys. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a470-d066-72d7-98c4-d37ab662b599"
+ },
+ "town_d": {
+  "preview": "01a2a46e-62b3-73a0-94de-f46a730b6231",
+  "prompt": "Three-storey town house with a projecting wooden oriel bay window over the entrance, brick walls with stone quoins, steep gable roof under heavy snow, arched attic window, steps and door with wreath. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a471-6184-7752-b14f-086f86cf8b9f"
+ },
+ "lamp_single": {
+  "preview": "01a2a46e-69d6-7416-a226-10d21fce980a",
+  "prompt": "Tall slender old cast iron street lamp post, fluted column on a stepped base, one four-sided glass lantern on top with a small cap of snow, delicate scroll brackets. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a472-c3d5-75de-96eb-a145724d55d5"
+ },
+ "fest_tree": {
+  "preview": "01a2a47a-aa2d-76df-bd4a-b00dfa571ae0",
+  "refine": "01a2a47f-002d-7238-85d1-e17e3377f7b2"
+ },
+ "market_hall": {
+  "preview": "01a2a47a-bb97-7146-be4b-3823c2e92de2",
+  "refine": "01a2a47f-0d09-74aa-8eb5-9c625e3bc7c8"
+ },
+ "observatory": {
+  "preview": "01a2a47a-ca7b-705e-863d-60b819c715b0",
+  "refine": "01a2a47f-1b79-744c-954c-72e23a89b7dd"
+ },
+ "crystal": {
+  "preview": "01a2a47a-dbd4-754c-8441-4f576752e9d4",
+  "refine": "01a2a47f-29dd-760d-8e61-94d30ec83fd2"
+ },
+ "palace": {
+  "preview": "01a2a47a-ee1e-7250-9d87-ec27a0274c57",
+  "refine": "01a2a47f-358e-724d-b8cb-b16708ff3904"
+ },
+ "obelisk": {
+  "preview": "01a2a47b-03f0-75e6-8726-5389ea55cf60",
+  "refine": "01a2a47f-467e-740b-9ce2-4ef0959d375e"
+ },
+ "garden_shed": {
+  "preview": "01a2a47b-18d6-7201-8a3c-5338f267b8d5",
+  "refine": "01a2a47f-55db-77f4-960e-9b386a6ad431"
+ },
+ "garland_mast": {
+  "preview": "01a2a47b-27a3-714c-b961-81a7ba6502dc",
+  "refine": "01a2a47f-62cc-753f-853e-42f1c7661f47"
+ },
+ "royal_tree": {
+  "preview": "01a2a497-7a8b-735e-99d7-ab77ff26c44e",
+  "refine": "01a2a498-8243-779c-804c-f49e9df369bd"
+ },
+ "bough": {
+  "preview": "01a2a4a3-3f83-768f-be9a-a3e741188349",
+  "refine": "01a2a4a4-b516-749b-8b2c-ac100038f136"
+ },
+ "garland": {
+  "preview": "01a2a75b-c77b-7039-9250-000b572acc4d",
+  "prompt": "One perfectly straight horizontal length of thick lush Christmas garland, like a long furry log. Dense layered evergreen fir sprigs pointing outward all around, dark green needles, soft dusting of snow on the upper side, small red berries, a few pinecones, tiny gold baubles spread evenly. Even thickness from end to end, both ends cut flat, no bow, no ribbon. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75d-fa66-7324-b6d7-dc2addb1c2f8"
+ },
+ "wreath": {
+  "preview": "01a2a75b-d32c-7404-bf66-488ea95779da",
+  "prompt": "One large round Christmas wreath seen from the front, perfect ring with an open hole in the middle. Dense layered evergreen fir sprigs, dark green needles, soft snow resting on the upper arcs, red berries, pinecones, small gold baubles, and one big red velvet bow with two short tails tied at the bottom center. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-06e8-7294-b5af-fa655ee6078b"
+ },
+ "bow": {
+  "preview": "01a2a75b-e17a-7305-b18f-f7113d8a91f5",
+  "prompt": "One big plush red velvet Christmas bow. Two full rounded loops, thick knot in the center, two long wavy ribbon tails hanging down with V-cut ends, thin gold edge trim, a small fir sprig with red berries tucked behind the knot, light touch of snow on top of the loops. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-1415-705d-a719-497e134e044a"
+ },
+ "drop": {
+  "preview": "01a2a75b-ec65-7179-9a84-ffbfa41011fa",
+  "prompt": "One hanging Christmas door spray, tall teardrop shape pointing down. Layered evergreen fir branches hanging downward, dark green needles with a light dusting of snow, pinecones, red berries, three shiny round baubles in red and gold hanging at different heights, small red bow at the top. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-2016-718d-8b4c-2b361c309fce"
+ },
+ "garland_b": {
+  "preview": "01a2a75e-2c6a-70cf-8cb9-e65fe4f1d725",
+  "prompt": "One perfectly straight horizontal length of thick lush Christmas garland. Dense layered evergreen fir sprigs pointing outward all around, long soft needles, heavier pillowy snow clumps resting on the upper side, larger pinecones, clusters of red berries, wide red velvet ribbon wrapped around it in a loose even spiral. Even thickness from end to end, both ends cut flat. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a762-34aa-75e9-929d-a1c1ed0760b8"
+ }
+}

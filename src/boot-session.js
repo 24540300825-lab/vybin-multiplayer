@@ -2,7 +2,7 @@
 // Dùng chung cho trang vỏ (shell.js — chạy 1 lần, giữ phiên suốt khi đổi map) và chế độ không vỏ (?noshell).
 // Trả về {sess, slot, mapId} hoặc null nếu đang dừng ở một màn chờ (đăng nhập / phòng đầy / lỗi).
 import {CONFIG} from './config.js';
-import {DEFAULT_MAP, isMap} from './maps.js';
+import {DEFAULT_MAP, isMap, mapOpen, mapReplacedBy} from './maps.js';
 
 const $ = id => document.getElementById(id);
 const mapFromUrl = () => (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap');
@@ -22,7 +22,8 @@ export async function connectStep({gate, hide, LB}) {
     LB(5, 'Đang kết nối phòng "' + CONFIG.room + '"...');
     const fatal = e => {
       hide();
-      if (e.code === 'full') gate.show('🚪', 'Phòng đã đủ 2 người', 'BIN và VY đều đã có người. Thử lại sau, hoặc vào phòng khác bằng ?room=ten-phong.', [['Thử lại', reload]]);
+      if (e.code === 'review_blocked') gate.show('⚠️', 'Không mở được Review Mode', String(e.message) + ' Người chơi vào bằng địa chỉ thường, không kèm ?review=1.', []);
+      else if (e.code === 'full') gate.show('🚪', 'Phòng đã đủ 2 người', 'BIN và VY đều đã có người. Thử lại sau, hoặc vào phòng khác bằng ?room=ten-phong.', [['Thử lại', reload]]);
       else gate.show('⚠️', 'Không kết nối được', String(e.message || e), [['Thử lại', reload], ['Chơi một mình', () => { const u = new URL(location.href); u.searchParams.set('solo', '1'); location.href = u; }]]);
     };
     try { await sess.init(); } catch (e) { fatal(e); return null; }
@@ -62,7 +63,7 @@ export async function connectStep({gate, hide, LB}) {
         pref = await pickChar({taken, note}); note = '';
         if (!forced) saveChar(pref);
       }
-      try { const r = await sess.connect(pref); slot = r.slot; mapId = mapFromUrl(); if (!isMap(mapId)) mapId = r.map; break; }   // map là của RIÊNG từng người
+      try { const r = await sess.connect(pref); slot = r.slot; mapId = mapFromUrl(); if (!mapOpen(mapId)) mapId = r.map; break; }   // map là của RIÊNG từng người
       catch (e) {
         if (e.code === 'taken' && sess.account) { fatal(new Error((pref === 'bin' ? 'Bin' : 'Vy') + ' đang được một phiên khác giữ chỗ. Thử lại sau ít phút.')); return null; }
         if (e.code === 'taken') { note = (pref === 'bin' ? 'Bin' : 'Vy') + ' đang có người khác dùng — hãy chọn nhân vật còn lại.'; pref = null; continue; }
@@ -75,6 +76,7 @@ export async function connectStep({gate, hide, LB}) {
     if (!forced) saveChar(slot);
     mapId = mapFromUrl();
   }
-  if (!isMap(mapId)) mapId = DEFAULT_MAP;
+  if (isMap(mapId) && mapReplacedBy(mapId)) mapId = mapReplacedBy(mapId);   // mùa lễ: Vườn kính → Nhà Giáng sinh
+  if (!mapOpen(mapId)) mapId = DEFAULT_MAP;
   return {sess, slot, mapId};
 }

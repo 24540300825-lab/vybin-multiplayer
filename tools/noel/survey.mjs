@@ -1,0 +1,6 @@
+// xuất mẫu tuyến bay (0,1 s) + thống kê v/a/j ra JSON cho survey.py. node survey.mjs out.json
+import {writeFileSync} from 'fs'; import * as R from '../../src/features/noel/route.js'; import * as T from '../../src/features/noel/timeline.js';
+const C = R.buildCurve(), M = R.buildMotion(C, T.KEYS, T.HOLD), P = R.buildPose(C, M), out = [], H = .1; let vm = 0, am = 0, jm = 0, pv, pa;
+for (let t = 0; t <= T.LEN.city + 1e-6; t += H) { const p = P.pos(t, [0, 0, 0]), v = M.v(t), a = pv == null ? 0 : (v - pv) / H, j = pa == null ? 0 : (a - pa) / H; vm = Math.max(vm, v); if (t > .3) am = Math.max(am, Math.abs(a)); if (t > .5) jm = Math.max(jm, Math.abs(j)); pv = v; pa = a; out.push([+t.toFixed(2), ...p.map(x => +x.toFixed(2)), +v.toFixed(2), +(P.yaw(t) * 57.2958).toFixed(2), +(P.pitch(t) * 57.2958).toFixed(2), +(P.roll(t) * 57.2958).toFixed(2), T.cueAt('city', t).id, +a.toFixed(2)]); }
+console.log('dài', C.L.toFixed(0), 'm · CITY', T.LEN.city.toFixed(1), 's · ROOF', T.LEN.roof.toFixed(1), '· LAND', T.LEN.land.toFixed(1), '· v max', vm.toFixed(1), '· |a| max', am.toFixed(2), '· |j| max', jm.toFixed(2));
+writeFileSync(process.argv[2], JSON.stringify({samples: out, land: R.LAND, sheet: T.SHEET.city, events: T.buildEvents()}));

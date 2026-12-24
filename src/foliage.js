@@ -14,6 +14,7 @@ export const FU = {
   uGK: {value: 0.0846},        // 110 / 1300: bước lặp texture nền theo mét (khớp CircleGeometry bán kính 650 với repeat 110)
   uFolTint: {value: new THREE.Color(1, 1, 1)},   // nhân vào màu nền lá/cây/hoa (panel ?tune)
   uFolVar: {value: new THREE.Vector2(0.05, 0.14)},   // biến thiên ngẫu nhiên theo từng cây/bụi: x = lệch hue (vòng), y = lệch sáng
+  uSnowCov: {value: new THREE.Vector4(0.9, 0.94, 1.0, 0)},   // tuyết phủ cỏ / thảm / lá (rgb = màu tuyết, a = độ phủ)
   uGrTint: {value: new THREE.Color(1, 1, 1)},    // nhân vào màu cỏ (cỏ vốn lấy màu theo nền)
   uGrVar: {value: new THREE.Vector2(0.04, 0.10)},
   uPl: {value: [new THREE.Vector3(1e5, 0, 1e5), new THREE.Vector3(1e5, 0, 1e5)]},   // vị trí 2 người chơi: cỏ/hoa quanh chân bị "đạp" thấp xuống để thấy nhân vật
@@ -21,6 +22,24 @@ export const FU = {
   uOccPl: {value: new THREE.Vector3()},           // điểm ngắm trên người (cây/bụi nằm chắn giữa camera và người sẽ mờ dần kiểu dither)
 };
 
+// cây HANA: cả tán + cành nghiêng chung một khối (pha riêng từng cây, cơn gió chậm lan theo hướng gió),
+// lá rung từng chiếc quanh cuống (xoay cứng, không kéo méo lá) → không còn 'sóng nước' lan trên tán.
+export const HANA_SWAY_FN = `
+vec3 hanaSway( vec3 rootW, float hw ){
+  float hs = fract( sin( dot( rootW.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  vec3 dir = vec3( uWindDir.x, 0.0, uWindDir.y ), side = vec3( -uWindDir.y, 0.0, uWindDir.x );
+  float slow = 0.5 + 0.5 * sin( uWindT * 0.45 - dot( rootW.xz, uWindDir ) * 0.06 + hs * 1.5 );
+  float ph = uWindT * ( 0.9 + 0.5 * uWindA ) + hs * 6.2832;
+  vec3 o = dir * ( 0.55 * slow + 0.22 * sin( ph ) ) + side * ( 0.15 * sin( ph * 0.77 + 1.3 ) );
+  float h = clamp( hw, 0.0, 9.0 );
+  return o * uWindA * 0.008 * h * h;
+}
+vec3 hanaFlick( vec3 pw, vec3 lcw, float hs, float hw ){
+  float t = uWindT * ( 4.0 + 3.0 * uWindA ) + hs * 6.2832;
+  float a = ( sin( t ) * 0.6 + sin( t * 1.73 + 2.1 ) * 0.4 ) * ( 0.05 + 0.2 * uWindA ) * smoothstep( 0.15, 1.2, hw );
+  vec3 ax = normalize( vec3( -uWindDir.y, 0.35, uWindDir.x ) );
+  return cross( ax, pw - lcw ) * a;
+}`;
 // hàm gió dùng chung cho vật liệu màu và vật liệu bóng (depth) → bóng đung đưa đúng như lá
 export const WIND_FN = `
 uniform vec2 uWindDir;
@@ -34,7 +53,8 @@ vec3 windOffset(vec3 lp, vec3 baseW, float sc){
   float t = uWindT * (4.0 + uWindA * 3.0);
   vec3 fl = vec3(sin(t + lp.x * 9.0 + lp.y * 5.0), sin(t * 1.3 + lp.z * 8.0), cos(t * 0.9 + lp.x * 7.0 + lp.z * 6.0)) * 0.035 * (0.15 + uWindA);
   return (d * w + fl * (0.35 + 0.65 * h)) * sc;
-}`;
+}
+` + HANA_SWAY_FN;
 
 // STEMR: cây cỏ người chơi rải (assets/nature) — mỗi đỉnh có _root = gốc NHÁNH của nó (cụm hoa/cỏ được tách thành nhánh lúc xuất GLB)
 // → gió, pha gió, lệch màu và "cúi khi đi qua" tính theo từng nhánh như từng cây hoa của vườn, cả cụm không lắc/bay như 1 khối.
@@ -56,7 +76,17 @@ vec3 instBase = rl;
 #endif
 vec4 wpos = modelMatrix * mvPosition;
 vec3 rootW = ( modelMatrix * vec4( instBase, 1.0 ) ).xyz;
+#ifdef HANA_LEAFW
+{ vec4 lc4 = vec4( _lc, 1.0 );
+  #ifdef USE_INSTANCING
+    lc4 = instanceMatrix * lc4;
+  #endif
+  vec3 lcw = ( modelMatrix * lc4 ).xyz;
+  wpos.xyz += hanaFlick( wpos.xyz, lcw, fract( sin( dot( _lc, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ), lcw.y - rootW.y );
+  wpos.xyz += hanaSway( rootW, wpos.y - rootW.y ); }
+#else
 wpos.xyz += windOffset( lp0, rootW, instScale );
+#endif
 #ifdef SQUASH
 { vec2 d0 = rootW.xz - uPl[0].xz, d1 = rootW.xz - uPl[1].xz; float r0 = length( d0 ), r1 = length( d1 );
   float k0 = 1.0 - smoothstep( 0.15, 2.4, r0 ), k1 = 1.0 - smoothstep( 0.15, 2.4, r1 ); k0 *= k0; k1 *= k1;
@@ -64,6 +94,16 @@ wpos.xyz += windOffset( lp0, rootW, instScale );
   vec2 push = d0 / max( r0, 0.08 ) * k0 + d1 / max( r1, 0.08 ) * k1;
   wpos.xz += push * hh * hh * 0.6;                                   // ngọn nghiêng toả ra khỏi chân người, mềm dần theo khoảng cách
   wpos.y = rootW.y + ( wpos.y - rootW.y ) * ( 1.0 - 0.5 * max( k0, k1 ) * ( 0.4 + 0.6 * hh ) ); }
+#endif
+#ifdef SQUASH
+{ // khoảng tuyết đã dọn quanh đồ Giáng sinh (src/season/xgarden.js): cỏ / hoa thấp ép sát đất, viền mềm
+  float xm = texture2D( uXgM, ( wpos.xz - uXgB.xy ) * uXgB.zw ).r * step( 0.0001, uXgB.z );
+  wpos.y = rootW.y + ( wpos.y - rootW.y ) * ( 1.0 - 0.94 * smoothstep( 0.02, 0.5, xm ) ) - 0.05 * xm - 0.4 * smoothstep( 0.3, 0.6, xm ); }   // giữa khoảng dọn: chìm hẳn (cỏ LOD xa là tam giác to, không được lòi mảng)
+#endif
+#ifdef HANA_CARD
+{ // tấm cỏ xa, chỉ khi nhìn từ phòng (uHTop): ngả ra sau theo hướng nhìn của camera → từ trên cao vẫn thấy mặt tấm, không thành vệt mỏng
+  float hh = max( wpos.y - rootW.y, 0.0 ); vec2 aw = rootW.xz - cameraPosition.xz; float la = length( aw );
+  if ( uHTop > 0.0 && la > 0.01 ) { wpos.xz += aw / la * hh * 0.9 * uHTop; wpos.y = rootW.y + hh * ( 1.0 - 0.35 * uHTop ); } }
 #endif
 vRoot = rootW.xz;
 vHash = fract( sin( dot( rootW.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
@@ -73,11 +113,12 @@ gl_Position = projectionMatrix * mvPosition;
 `;
 
 // vs: vertex shader gốc của three (đã chứa các #include). Trả về shader mới. noise: NOISE_GLSL của game (vn3) để tính bóng mây theo đỉnh.
-export function vertFol2(vs, withCloud, noise, squash, stem) {
-  return (squash ? '#define SQUASH\n' : '') + (stem ? '#define STEMR\nattribute vec3 _root;\n' : '') + 'uniform vec3 uPl[2];uniform vec3 uCenter;uniform float uHInv,uHybrid;varying float vLeafH,vHash,vCS;varying vec2 vRoot;uniform float uCloudSh;\n' + (withCloud ? noise + '\n' : '') + WIND_FN + '\n' + vs
+// hana: lá HANA — giữ pháp tuyến của từng lá (mass normal của tán đi riêng qua _voln, src/hana.js), không dùng normal lai
+export function vertFol2(vs, withCloud, noise, squash, stem, hana) {
+  return (hana === 2 ? '#define HANA_LEAFW\nattribute vec3 _lc;\n' : '') + (squash ? '#define SQUASH\n' : '') + (stem ? '#define STEMR\nattribute vec3 _root;\n' : '') + 'uniform sampler2D uXgM;uniform vec4 uXgB;uniform vec3 uPl[2];uniform vec3 uCenter;uniform float uHInv,uHybrid;varying float vLeafH,vHash,vCS;varying vec2 vRoot;uniform float uCloudSh;\n' + (withCloud ? noise + '\n' : '') + WIND_FN + '\n' + vs
     .replace('#include <beginnormal_vertex>', `
       vec3 objectNormal = vec3( normal );
-      { vec3 nRad = normalize( position - uCenter + vec3( 0.0, 1e-3, 0.0 ) ); objectNormal = normalize( mix( vec3( 0.0, 1.0, 0.0 ), nRad, uHybrid ) ); }
+      ${hana ? '' : '{ vec3 nRad = normalize( position - uCenter + vec3( 0.0, 1e-3, 0.0 ) ); objectNormal = normalize( mix( vec3( 0.0, 1.0, 0.0 ), nRad, uHybrid ) ); }'}
       #ifdef USE_TANGENT
         vec3 objectTangent = vec3( tangent.xyz );
       #endif`)

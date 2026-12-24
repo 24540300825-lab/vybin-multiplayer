@@ -16,7 +16,7 @@ export default {
     const seated = () => L.P.mode === 'sit' || L.P.mode === 'type';
     const cam = (mode, done) => { if (api.deskCam) api.deskCam(mode, done); else if (done) done(); };
     const onClose = () => {                       // VỀ PHÒNG: vẽ 3D lại bình thường, camera lướt về, thôi gõ phím nhưng vẫn ngồi ở bàn
-      api.lowDraw = false;
+      api.lowDraw = false; window.__vyBgm && window.__vyBgm('walk');
       cam('out');
       if (L.P.mode === 'type') L.cmdSit('sit');
     };
@@ -25,8 +25,8 @@ export default {
       if (L.P.mode === 'sit') L.cmdSit('type');   // người kia thấy Vy đang gõ phím làm việc
       const ready = WR.preload ? WR.preload().catch(() => null) : null;   // tải song song với cảnh quay
       await Promise.all([new Promise(res => cam('in', res)), ready]);   // cảnh quay xong là mở ngay
-      try { await WR.open({onClose}); api.lowDraw = true; }
-      catch (e) { console.error('[workroom]', e); cam('out'); ctx.toast('Không mở được Workroom: ' + (e.message === 'not_owner' ? 'tài khoản này chưa được cấp quyền' : e.message)); if (L.P.mode === 'type') L.cmdSit('sit'); }
+      try { window.__vyBgm && window.__vyBgm('off'); await WR.open({onClose}); api.lowDraw = true; }
+      catch (e) { console.error('[workroom]', e); window.__vyBgm && window.__vyBgm('walk'); cam('out'); ctx.toast('Không mở được Workroom: ' + (e.message === 'not_owner' ? 'tài khoản này chưa được cấp quyền' : e.message)); if (L.P.mode === 'type') L.cmdSit('sit'); }
       opening = false;
     }
     const start = () => { if (seated()) return open(); want = performance.now(); L.cmdSit('type'); };

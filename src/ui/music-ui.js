@@ -78,7 +78,7 @@ export function mountYtUi(M, {onPick, onToggleOpen} = {}) {
     $('yPl').innerHTML = L.pls.map((p, i) => `<option value="${i}"${i === L.pl ? ' selected' : ''}>${esc(p.name)} (${p.items.length})</option>`).join('');
     $('yTabP').textContent = 'Playlist (' + pl.items.length + ')';
     $('yL').innerHTML = pl.items.length ? pl.items.map((x, i) => `<div class="yI${i === L.i ? ' cur' : ''}" data-i="${i}"><span class="n">${i === L.i && M.playing ? ic('play') : i + 1}</span><span class="t">${esc(x.t)}${x.d ? ' <small>' + esc(x.d) + '</small>' : ''}</span><button class="x" data-x="${i}" title="Bỏ khỏi playlist">${ic('x')}</button></div>`).join('') : '<div class="yE">Chưa có bài nào — qua tab “Tìm nhạc” để thêm.</div>';
-    $('yNow').textContent = M.title ? '♪ ' + M.title : '';
+    $('yNow').textContent = M.title ? M.title : '';
     $('ySh').classList.toggle('on', L.shuffle); $('yRp').classList.toggle('on', L.rep);
     if (last.length && tab === 's') { const st = $('yR').scrollTop; renderResults(); $('yR').scrollTop = st; }
   };

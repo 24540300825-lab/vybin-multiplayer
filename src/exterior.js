@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import {FILES} from './manifest.js';
 import {makeDepthMat} from './foliage.js';
 import {makeFoliageDecals} from './decals.js';
+import {makeMeadow} from './meadow.js';
+import {hanaDepthMat, kitParts, HU} from './hana.js';
+const kitParts0 = k => kitParts(k, 0)[0];
+import {HANA_CLS, kitSet, toKits, rockClumps, pathStones, grassTiles, bushLayout, bakeGrassCard, grassCardSpots, replacePlanterPots, groundFree, treePick} from './hana-ext.js';
+import {WIND_FN, FU} from './foliage.js';
+import {TU} from './toon.js';
 
 // ---- mức chất lượng: mật độ, tầm nhìn, bóng, số lớp sương, hạt mưa -----------------------------------------
 export const LEVELS = {
@@ -24,19 +30,27 @@ export const LEVELS = {
 // ra xa nhanh chóng thưa dần và đổi sang hình giảm tam giác (lod: từ khoảng này trở ra dùng bản ~12–16% tam giác).
 const CLASS_OUT = {
   // KHÔNG còn mesh LOD giảm tam giác ở xa: cỏ/hoa/bụi thật chỉ trong ~15 m, cây/đá thật trong ~30 m; xa hơn là decal (src/decals.js)
-  grass:  {maxD: 15,  d0: 7,  d1: 15,  min: 0.30, shadow: true,  cell: 9,  lod: 0},   // cỏ: ×2 bản thể, đủ dày trong ~7 m quanh nhân vật rồi thưa dần tới chỗ decal
+  grass:  {maxD: 15,  d0: 7,  d1: 15,  min: 0.30, shadow: true,  cell: 9,  lod: 0, l1: 10, l2: 99},   // cỏ: ×2 bản thể, đủ dày trong ~7 m quanh nhân vật rồi thưa dần tới chỗ decal
   flower: {maxD: 9,   d0: 4,  d1: 9,   min: 0.20, shadow: false, cell: 10, lod: 0},   // hoa (938 tam giác/bông) chỉ hiện sát nhân vật
-  bush:   {maxD: 18,  d0: 12, d1: 18,  min: 0.40, shadow: true,  cell: 12, lod: 0},
-  tree:   {maxD: 32,  d0: 32, d1: 40,  min: 1.00, shadow: true,  cell: 14, lod: 0},
+  bush:   {maxD: 18,  d0: 12, d1: 18,  min: 0.40, shadow: true,  cell: 12, lod: 0, l1: 12, l2: 16},
+  tree:   {maxD: 32,  d0: 32, d1: 40,  min: 1.00, shadow: true,  cell: 14, lod: 0, l1: 18, l2: 26},
   rock:   {maxD: 34,  d0: 20, d1: 34,  min: 0.40, shadow: true,  cell: 12, lod: 0},
+  pot:    {maxD: 40,  d0: 40, d1: 50,  min: 1.00, shadow: true,  cell: 12, lod: 0},   // chậu HANA (bệ cửa sổ, ban công, bàn)
+  bedf:   {maxD: 30,  d0: 14, d1: 30,  min: 0.45, shadow: false, cell: 10, lod: 0},   // hoa luống HANA (~940 tam giác/bông): đủ dày gần, thưa dần tới 30 m
+  path:   {maxD: 90,  d0: 90, d1: 99,  min: 1.00, shadow: false, cell: 16, lod: 0},   // đá dẫn lối HANA
+  gcard:  {maxD: 105, d0: 999, d1: 1000, min: 1.00, shadow: false, cell: 16, lod: 0},  // cỏ xa HANA (tấm chéo, cùng vật liệu cỏ)
 };
 // 3 phòng trong nhà: chỉ giữ cây cỏ GẦN nhà, đủ chi tiết; xa hơn cũng là decal (thưa hơn)
 const CLASS_IN = {   // trong nhà: khoảng cách tính từ HỘP NHÀ (không phải tâm nhìn) → chỉ phần sát cửa kính mới có mesh 3D, xa hơn là decal; ô nhỏ để cull chặt
-  grass:  {maxD: 4.5, d0: 1,  d1: 4.5, min: 0.25, shadow: false, cell: 6,  lod: 0},
+  grass:  {maxD: 14,  d0: 8,  d1: 14,  min: 0.60, shadow: false, cell: 6,  lod: 0, l1: 5,  l2: 99},   // phần vườn nhìn thấy từ phòng: cỏ 3D đủ dày (trong hàng rào); ngoài hàng rào chỉ tấm cỏ xa
   flower: {maxD: 2.5, d0: 1,  d1: 2.5, min: 0.20, shadow: false, cell: 6,  lod: 0},
-  bush:   {maxD: 8,   d0: 3,  d1: 8,   min: 0.35, shadow: false, cell: 8,  lod: 0},
-  tree:   {maxD: 22,  d0: 8,  d1: 22,  min: 0.55, shadow: false, cell: 14, lod: 0},
+  bush:   {maxD: 8,   d0: 3,  d1: 8,   min: 0.35, shadow: false, cell: 8,  lod: 0, l1: 3,  l2: 6},
+  tree:   {maxD: 22,  d0: 8,  d1: 22,  min: 0.55, shadow: false, cell: 14, lod: 0, l1: 7,  l2: 14},
   rock:   {maxD: 6,   d0: 3,  d1: 6,   min: 0.40, shadow: false, cell: 8,  lod: 0},
+  pot:    {maxD: 14,  d0: 14, d1: 20,  min: 1.00, shadow: false, cell: 8,  lod: 0},
+  bedf:   {maxD: 10,  d0: 5,  d1: 10,  min: 0.45, shadow: false, cell: 8,  lod: 0},
+  path:   {maxD: 40,  d0: 40, d1: 50,  min: 1.00, shadow: false, cell: 16, lod: 0},
+  gcard:  {maxD: 70,  d0: 999, d1: 1000, min: 1.00, shadow: false, cell: 16, lod: 0},
 };
 let CLASS = CLASS_OUT;
 
@@ -105,7 +119,10 @@ export function setupExterior(c) {
   const group = new THREE.Group(); group.name = 'EXT_CELLS'; scene.add(group);
   const cells = [];          // {im, cls, n, cx, cz, r}
   const INDOOR = !!(c.MC && c.MC.indoor); CLASS = INDOOR ? CLASS_IN : CLASS_OUT;
+  HU.uHTop.value = INDOOR ? 1 : 0;     // nhìn vườn từ phòng (trên cao): cỏ dịu tương phản + tấm cỏ xa ngả theo camera; ngoài vườn giữ nguyên
   const colliders = {boxes: [], circles: []};
+  // cây TRONG VƯỜN (trong hàng rào): không bao giờ biến mất / thành decal — xa nhất chỉ xuống LOD2. Cây ngoài vườn: LOD → decal như cũ.
+  const GF = c.MC && c.MC.fence, inGard = (x, z) => !!GF && x > GF[0] - 0.3 && x < GF[1] + 0.3 && z > GF[2] - 0.3 && z < GF[3] + 0.3;
   env.updateMatrixWorld(true);
 
   // ---- 1) vật liệu: gắn cờ shader cho cây/cỏ (clone theo hình học để mỗi loại có tâm tán + chiều cao riêng) ----
@@ -256,7 +273,19 @@ export function setupExterior(c) {
     const sets = grouped ? [ms] : ms.map(m => [m]);
     sets.forEach(set => { const cls = classOf(set[0], set); items.push({set, cls}); });
   }
-  const treeSpots = [];
+  const treeSpots = [], bushSpots = [];
+  // ---- HANA (src/hana.js, src/hana-ext.js): bộ cây cỏ mới thay cho cây cỏ Poly/Scatter cũ ----
+  const HK = c.hana && c.hana.kits ? c.hana.kits : null, kitSets = {}, hanaDepth = {};
+  const KS = id => kitSets[id] || (kitSets[id] = kitSet(HK[id]));
+  const PS = HK ? pathStones(env, HK) : null;
+  const inNoPlant = (x, z, m = 0) => MC.noPlant && MC.noPlant.some(b => x > b[0] - m && x < b[1] + m && z > b[2] - m && z < b[3] + m);
+  const onPath = (x, z, m) => !!(PS && PS.near(x, z, m));
+  // chỗ lộ mặt đất (không luống / sàn / hồ / nhà / đường đất…) — cỏ mọc kín mọi chỗ trống, không cần vị trí cỏ cũ
+  let FREE = null;
+  if (HK && c.renderer && MC.fence) { try { const Fe = MC.fence, B = INDOOR ? 14 : 24; FREE = groundFree(c.renderer, env, Fe[0] - B, Fe[1] + B, Fe[2] - B, Fe[3] + B, MC.floorY || 0);
+    // phòng đang đứng (map trong nhà): vỏ phòng ngoài vườn bị ẩn → dưới sàn phòng là 'đất trống' → không cho cỏ mọc xuyên sàn
+    if (FREE && MC.roomBox) { const rb = MC.roomBox, f0 = FREE; FREE = (x, z, m = 0) => !(x > rb[0] - m - 0.2 && x < rb[1] + m + 0.2 && z > rb[2] - m - 0.2 && z < rb[3] + m + 0.2) && f0(x, z, m); } if (/freedbg/.test(location.search)) { let t = 'FREE ' + JSON.stringify(Fe) + '\n'; for (let z = Fe[2]; z < Fe[3]; z += 1) { let r = ''; for (let x = Fe[0]; x < Fe[1]; x += 1) r += FREE(x, z, 0) ? '.' : '#'; t += r + '\n'; } console.log(t); } } catch (e) { console.warn('[hana] groundFree', e); } }
+  let bushDone = false, grassDone = false; const grassPatchMats = [];
   const treeH = set => { let h = 0; set.forEach(m => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); h = Math.max(h, g.boundingBox.max.y); }); return Math.max(2, h); };
   // bán kính tán (ngang) của mẫu cây/bụi theo hộp bao thật của mọi phần (thân + tán) — dùng để bỏ cây/bụi có tán chạm vào tường nhà (lộ vào phòng, nhìn nhạt/xuyên tường)
   const canopyR = set => { let r = 0; set.forEach(m => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox; r = Math.max(r, Math.abs(bb.min.x), bb.max.x, Math.abs(bb.min.z), bb.max.z); }); return r; };
@@ -273,6 +302,7 @@ export function setupExterior(c) {
       mats.push(mm); }
     if (!mats.length) { set.forEach(m => m.removeFromParent()); continue; }
     nIn += mats.length;
+    if (HK && HANA_CLS.has(cls)) { hanaItem(set, cls, mats); set.forEach(m => m.removeFromParent()); continue; }
     templates[cls].push({set, mats});
     if (cls === 'tree') { const hl = treeH(set); mats.forEach(mm => { V3.setFromMatrixPosition(mm); const h = hl * Math.hypot(mm.elements[4], mm.elements[5], mm.elements[6]);
       if (MC.noPlant && MC.noPlant.some(b => rectD(V3.x, V3.z, b, 0.4) < h * 0.45)) return;     // tấm decal (phẳng, quay theo camera) của cây sát nhà sẽ cắm xuyên tường → không làm decal cho cây này
@@ -292,9 +322,17 @@ export function setupExterior(c) {
   }
 
   function makeCells(set, cls, arr, far) {
+    let garden = false;
+    if (cls === 'tree' && GF) {     // tách ô: cây trong vườn / ngoài vườn không chung ô (ô trong vườn luôn hiện)
+      const gIn = arr.filter(mm => { V3.setFromMatrixPosition(mm); return inGard(V3.x, V3.z); });
+      if (gIn.length && gIn.length < arr.length) { makeCells(set, cls, gIn, far); makeCells(set, cls, arr.filter(mm => !gIn.includes(mm)), far); return; }
+      garden = gIn.length > 0;
+    }
     // xáo trộn → n phần tử đầu luôn là tập con đồng đều (LOD mật độ)
     for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
     let cx = 0, cz = 0; arr.forEach(mm => { V3.setFromMatrixPosition(mm); cx += V3.x; cz += V3.z; }); cx /= arr.length; cz /= arr.length;
+    let rr = 0; arr.forEach(mm => { V3.setFromMatrixPosition(mm); rr = Math.max(rr, Math.hypot(V3.x - cx, V3.z - cz)); });
+    const grp = {L: -1, f: -1};      // các cấp LOD của cùng 1 ô dùng chung 1 quyết định (có trễ) → không nhấp nháy, cả ô đổi cấp cùng lúc
     for (const src of set) {
       // src.raw: vật cứng do người chơi rải (đá, gốc cây, nấm, xương rồng) — giữ vật liệu toon gốc, KHÔNG cờ lá (không lay gió / không cúi khi đi qua)
       const mat = src.raw ? src.material : styleMat(Array.isArray(src.material) ? src.material[0] : src.material, src.geometry, cls);
@@ -303,21 +341,97 @@ export function setupExterior(c) {
       im.instanceMatrix.needsUpdate = true; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = cls === 'tree' || cls === 'rock';     // cỏ chỉ ĐỔ bóng xuống thảm, không nhận bóng của chính cỏ → đồng màu, hoà vào thảm
       im.computeBoundingSphere();
       { const ids = arr.map(mm => mm.pid); if (ids[0] !== undefined) im.userData.ids = ids; }     // cây người chơi rải: id từng bản thể (bấm chọn được)
-      if (mat.userData.grass) { if (!grassDepth) grassDepth = makeDepthMat(grassMask()); im.customDepthMaterial = grassDepth; }
+      if (src.hana) { if (src.leaf) { const gr = src.leaf === 'grass', k = (mat.userData.hana.sil ? 's' : 'n') + (gr ? 'g' : ''); im.customDepthMaterial = hanaDepth[k] || (hanaDepth[k] = hanaDepthMat(mat.userData.hana.sil, WIND_FN, TU, FU, gr)); }
+        im.receiveShadow = cls !== 'flower'; }     // cỏ HANA nhận bóng như bụi/cây/nền → cùng shade
+      else if (mat.userData.grass) { if (!grassDepth) grassDepth = makeDepthMat(grassMask()); im.customDepthMaterial = grassDepth; }
       else if (mat.userData.fol2) im.customDepthMaterial = mat.userData.stemR ? (stemDepth ||= makeDepthMat(null, true)) : depthMat;
       group.add(im);
       // mức LOD xa: cùng ma trận (dùng chung buffer), hình học đã giảm ~85% tam giác
       let im1 = null; const lg = CLASS[cls].lod ? simplified(src.geometry, cls === 'tree' || cls === 'bush' ? 0.12 : 0.16) : null;
       if (lg) { im1 = new THREE.InstancedMesh(lg, mat, arr.length); im1.instanceMatrix = im.instanceMatrix; im1.matrixAutoUpdate = false; im1.castShadow = false; im1.receiveShadow = cls === 'tree' || cls === 'rock'; im1.boundingSphere = im.boundingSphere; im1.visible = false; im1.userData.ids = im.userData.ids;
         if (im.customDepthMaterial) im1.customDepthMaterial = im.customDepthMaterial; group.add(im1); }
-      cells.push({im, im1, cls, n: arr.length, cx, cz, far: !!far});
+      cells.push({im, im1, cls, n: arr.length, cx, cz, r: rr, grp, far: !!far, garden, lod: src.lod == null ? null : src.lod, lodMax: src.lodMax});
     }
   }
+
+  // ---- HANA: 1 nhóm bản thể cũ (cây/bụi/cỏ/hoa/đá) → các kit HANA tương ứng ----
+  function hanaItem(set, cls, mats) {
+    let groups;
+    if (cls === 'rock') {
+      const rc = rockClumps(HK, set, mats, (x, z, m) => onPath(x, z, (m || 0) + 0.25) || inNoPlant(x, z)); if (!rc) return;
+      groups = rc.groups;
+      rc.anchors.forEach(a => { if (a.r >= 0.3 && a.h >= 0.3) colliders.circles.push({x: a.x, z: a.z, r: a.r * 0.6, h: a.h}); });   // hòn chính đủ to: vật cản (thấp thì nhảy qua được)
+    } else if (cls === 'bush') {       // bụi: xếp hàng dọc hàng rào + chân tường nhà (bỏ vị trí rải ngẫu nhiên cũ)
+      if (bushDone) return; bushDone = true;
+      const bl = bushLayout(HK, MC, (x, z, m) => onPath(x, z, m)); if (!bl) return; groups = bl.groups; console.log('exterior: HANA bụi xếp hàng ' + bl.spots.length);
+    } else if (cls === 'grass') {      // cỏ: phủ kín mọi chỗ lộ đất trong hàng rào (ngoài rào làm riêng ở phần rải); cọng nằm trên đá dẫn lối tự ẩn (mặt nạ)
+      if (grassDone) return; grassDone = true;
+      const Fe = MC.fence;
+      groups = grassTiles(HK, set, mats, (x, z) => (FREE ? !FREE(x, z, 0.15) : inNoPlant(x, z, 0.3)), [Fe[0] + 0.3, Fe[1] - 0.3, Fe[2] + 0.3, Fe[3] - 0.3]);
+    }
+    else groups = toKits(HK, cls, set, mats, cls === 'grass' || cls === 'flower' ? (x, z) => onPath(x, z, 0.12) : (cls === 'bush' ? (x, z) => onPath(x, z, 0.5) : null));
+    if (!groups) return;
+    for (const {id, mats: km, sparse} of groups) {
+      const kset = sparse ? (kitSets[id + '#sparse'] ||= KS(id).filter(p => p.lod === 1).map(p => ({...p, lod: null, lodMax: undefined}))) : KS(id);
+      if (cls === 'grass') grassPatchMats.push(...km);
+      templates[cls].push({set: kset, mats: km, hana: id});
+      if (cls === 'tree') {
+        const kh = HK[id].lods[0].max.y;
+        km.forEach(mm => { V3.setFromMatrixPosition(mm); const h = kh * Math.hypot(mm.elements[4], mm.elements[5], mm.elements[6]);
+          if (MC.noPlant && MC.noPlant.some(b => rectD(V3.x, V3.z, b, 0.4) < h * 0.45)) return; treeSpots.push({x: V3.x, y: V3.y, z: V3.z, h, kit: id}); });
+        addColliders(cls, kset, km);
+      }
+      if (cls === 'bush') { const kh = HK[id].lods[0].max.y; km.forEach(mm => { V3.setFromMatrixPosition(mm); bushSpots.push({x: V3.x, y: V3.y, z: V3.z, h: kh * Math.hypot(mm.elements[4], mm.elements[5], mm.elements[6]), kit: id}); }); }
+      let arr = km;
+      if (cls === 'flower') {     // hoa: thêm 1 bản lệch: thêm 1 bản lệch / xoay / nhỏ hơn cho mỗi khóm (như cỏ cũ), không đè đá dẫn lối
+        const add = [], mT = new THREE.Matrix4(), mR = new THREE.Matrix4(), mS = new THREE.Matrix4();
+        for (const mm of km) { const a = rnd() * 6.283, r = (cls === 'flower' ? 0.5 : 0.35) + rnd() * 0.55; V3.setFromMatrixPosition(mm); const x = V3.x + Math.cos(a) * r, z = V3.z + Math.sin(a) * r;
+          if (inNoPlant(x, z) || onPath(x, z, 0.12)) continue;
+          const sc = 0.8 + rnd() * 0.25; add.push(mm.clone().multiply(mR.makeRotationY(rnd() * 6.283)).multiply(mS.makeScale(sc, sc * (0.85 + rnd() * 0.3), sc)).premultiply(mT.makeTranslation(x - V3.x, 0, z - V3.z))); }
+        arr = km.concat(add);
+      }
+      const CL = CLASS[cls], buckets = new Map();
+      arr.forEach(mm => { V3.setFromMatrixPosition(mm); const k = Math.floor(V3.x / CL.cell) + ',' + Math.floor(V3.z / CL.cell); (buckets.get(k) || buckets.set(k, []).get(k)).push(mm); });
+      for (const b of buckets.values()) makeCells(kset, cls, b);
+    }
+  }
+  // đá dẫn lối HANA (đá phẳng) — lớp 'path': không thưa theo khoảng cách, nhìn được xa như đá cũ
+  if (PS) for (const id in PS.per) {
+    const CL = CLASS.path, buckets = new Map();
+    PS.per[id].forEach(mm => { V3.setFromMatrixPosition(mm); const k = Math.floor(V3.x / CL.cell) + ',' + Math.floor(V3.z / CL.cell); (buckets.get(k) || buckets.set(k, []).get(k)).push(mm); });
+    for (const b of buckets.values()) makeCells(KS(id), 'path', b);
+  }
+
+  // cỏ xa HANA: tấm chéo cùng vật liệu cỏ thật (bake mặt nạ từ Grass_plane), phủ đúng chỗ có cỏ trong rào + kín ngoài rào
+  let cardMat = null;
+  if (HK && HK.grassp && grassPatchMats.length && c.renderer) {
+    try {
+      const card = bakeGrassCard(c.renderer, HK.grassp), base = kitParts0(HK.grassp).material;
+      if (card) {
+        const U = {...base.userData.hana.U, uHCard: {value: card.texture}, uHCardR: {value: new THREE.Vector2(11, 15)}, uHTgt: {value: new THREE.Vector3()}};
+        cardMat = base.clone(); cardMat.name = 'HANA_GrassCard';
+        cardMat.userData = {...base.userData, hana: {...base.userData.hana, card: true, sil: false, U}};
+        toonMat(cardMat);
+        const spots = grassCardSpots(grassPatchMats, MC, INDOOR ? 60 : 95, (x, z) => (FREE ? !FREE(x, z, 0.2) : inNoPlant(x, z, 0.4)) || onPath(x, z, 0.35));
+        const CL = CLASS.gcard, buckets = new Map();
+        spots.forEach(mm => { V3.setFromMatrixPosition(mm); const k = Math.floor(V3.x / CL.cell) + ',' + Math.floor(V3.z / CL.cell); (buckets.get(k) || buckets.set(k, []).get(k)).push(mm); });
+        const cset = [{geometry: card.geometry, material: cardMat, hana: true, leaf: 'grass', name: 'HANA_card'}];
+        for (const b of buckets.values()) makeCells(cset, 'gcard', b);
+        console.log('exterior: HANA cỏ xa (tấm chéo) ' + spots.length);
+      }
+    } catch (e) { console.warn('[hana] cỏ xa', e); }
+  }
+
+  // bồn hoa cửa sổ / ban công / hiên → chậu HANA
+  if (HK) { try { const n = replacePlanterPots(env, HK, group, (id, mats, bed) => {      // chậu / hoa luống: vào ô LOD như cây cỏ khác (cull theo khoảng cách, tắt bóng khi xa)
+      const cls = bed ? 'bedf' : 'pot', CL = CLASS[cls], bk = new Map();
+      mats.forEach(mm => { V3.setFromMatrixPosition(mm); const k = Math.floor(V3.x / CL.cell) + ',' + Math.floor(V3.z / CL.cell); (bk.get(k) || bk.set(k, []).get(k)).push(mm); });
+      for (const b of bk.values()) makeCells(KS(id), cls, b); }); if (n) console.log('exterior: HANA chậu ngoài nhà ' + n); } catch (e) { console.warn('[hana] chậu', e); } }
 
   // ---- 3) vật cản ----
   function addColliders(cls, set, mats) {
     // thân cây: dùng primitive gỗ; đá: cả khối. Bán kính lấy từ hình học ở thấp (y<~1m) × scale từng bản thể.
-    const src = cls === 'tree' ? (set.find(m => /wood/i.test((m.material.name || ''))) || set[0]) : set[0];
+    const src = cls === 'tree' ? (set.find(m => /wood|Branch/i.test((m.material.name || ''))) || set[0]) : set[0];
     const g = src.geometry, pos = g.attributes.position, ylim = cls === 'tree' ? 1.2 : 0.5;
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ymax = 0;
     for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y > ymax) ymax = y; if (y > ylim) continue; const x = pos.getX(i), z = pos.getZ(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
@@ -352,16 +466,18 @@ export function setupExterior(c) {
       const x = R0[0] - R + rnd() * (R0[1] - R0[0] + 2 * R), z = R0[2] - R + rnd() * (R0[3] - R0[2] + 2 * R);
       const d = distFence(x, z); if (d < rMin || d > rMax || inside(x, z, rMin)) continue;
       if (cls !== 'grass' && cls !== 'flower' && gateClear(x, z)) continue;
+      if (onPath(x, z, cls === 'grass' || cls === 'flower' ? 0.15 : 0.6)) continue;     // không mọc đè đá dẫn lối
       if (!pick(d)) continue;
       out.push([x, z]);
     }
     // mỗi vị trí mượn xoay/scale của một bản thể gốc ngẫu nhiên → giữ đúng phân bố kích thước cây của bạn
     const per = new Map();
     out.forEach(([x, z]) => {
-      const t = T[(rnd() * T.length) | 0], src = t.mats[(rnd() * t.mats.length) | 0];
+      const t = T[cls === 'tree' && T.length > 4 ? treePick(T.length, x, z, rnd()) : (rnd() * T.length) | 0], src = t.mats[(rnd() * t.mats.length) | 0];
       src.decompose(V3, Q, S3);
       // cây ngoài hàng rào: luôn có bản decal; chỉ cây sát hàng rào (người chơi có thể lại gần) mới có thêm cây 3D
-      if (cls === 'tree') { treeSpots.push({x, y: V3.y, z, h: treeH(t.set) * S3.y, far: true}); if (distFence(x, z) > 30) return; }
+      if (cls === 'tree') { treeSpots.push({x, y: V3.y, z, h: treeH(t.set) * S3.y, far: true, kit: t.hana}); if (distFence(x, z) > 30) return; }
+      if (cls === 'bush' && t.hana) bushSpots.push({x, y: V3.y, z, h: HK[t.hana].lods[0].max.y * S3.y, kit: t.hana});
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, V3.y, z), Q, S3);
       const CL = CLASS[cls], FC = CL.cell * 3, k = (T.indexOf(t)) + '|' + Math.floor(x / FC) + ',' + Math.floor(z / FC);   // rải ngoài hàng rào: ô to gấp 3 (thưa, ở xa → ít lượt vẽ)
       let b = per.get(k); if (!b) { b = {t, arr: []}; per.set(k, b); } b.arr.push(m);
@@ -370,16 +486,31 @@ export function setupExterior(c) {
     return out.length;
   }
   const farN = {};
-  const F = MC.farDensity || 1;
+  const F = (MC.farDensity || 1) * (c.ultra ? 1.6 : 1);   // ultra: rải dày hơn ngoài hàng rào để không lộ thưa
   farN.tree = scatter('tree', Math.round(1100 * F), 2.2, 150, d => rnd() < 0.95 - d / 260);
   // cỏ/hoa/bụi/đá 3D ngoài hàng rào: chỉ dải sát hàng rào (xa hơn là thảm + decal cỏ)
-  farN.bush = scatter('bush', Math.round(110 * F), 1.8, 18, () => true);
+  farN.bush = HK ? 0 : scatter('bush', Math.round(110 * F), 1.8, 18, () => true);     // HANA: bụi đã xếp hàng (cả ngoài hàng rào) trong bushLayout
   farN.rock = scatter('rock', Math.round(24 * F), 3, 30, () => true);
-  farN.grass = scatter('grass', Math.round(1700 * F), 0.9, 15, d => rnd() < 1.0 - d / 22);
+  if (HK && grassPatchMats.length) {     // HANA: ngoài hàng rào cũng phủ tấm cỏ 3D liền (cùng lưới với trong vườn) trong dải 22 m → không có ranh giới với cỏ xa
+    const as = grassPatchMats.reduce((a, m) => a + Math.hypot(m.elements[0], m.elements[1], m.elements[2]), 0) / grassPatchMats.length, C = 1.9, band = INDOOR ? 12 : 22, outM = [];
+    const hh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+    for (let gz = Math.floor((R0[2] - band) / C); gz <= Math.ceil((R0[3] + band) / C); gz++) for (let gx = Math.floor((R0[0] - band) / C); gx <= Math.ceil((R0[1] + band) / C); gx++)
+      for (let L = 0; L < 2; L++) {
+        if (L === 1 && hh(gx, gz, 9) > 0.45) continue;
+        const x = (gx + (L ? 1 : 0.5)) * C + (hh(gx, gz, 1 + L * 10) - 0.5) * C * 0.9, z = (gz + (L ? 1 : 0.5)) * C + (hh(gx, gz, 2 + L * 10) - 0.5) * C * 0.9;
+        if (inside(x, z, -0.3) || distFence(x, z) > band || (FREE ? !FREE(x, z, 0.15) : (inNoPlant(x, z, 0.3) || onPath(x, z, 0.12)))) continue;
+        const sc = as * (0.82 + 0.36 * hh(gx, gz, 3 + L * 10));
+        outM.push(new THREE.Matrix4().compose(new THREE.Vector3(x, MC.floorY || 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, hh(gx, gz, 4 + L * 10) * 6.283, 0)), new THREE.Vector3(sc, sc * (0.85 + 0.3 * hh(gx, gz, 5 + L * 10)), sc)));
+      }
+    const CL = CLASS.grass, buckets = new Map(), kset = KS('grassp');
+    outM.forEach(mm => { V3.setFromMatrixPosition(mm); const k = Math.floor(V3.x / CL.cell) + ',' + Math.floor(V3.z / CL.cell); (buckets.get(k) || buckets.set(k, []).get(k)).push(mm); });
+    for (const b of buckets.values()) makeCells(kset, 'grass', b, true);
+    farN.grass = outM.length;
+  } else farN.grass = scatter('grass', Math.round((HK ? 650 : 1700) * F), 0.9, 15, d => rnd() < 1.0 - d / 22);
   farN.flower = scatter('flower', Math.round(300 * F), 0.9, 14, d => rnd() < 1.0 - d / 20);
   // ---- 4c) DECAL: dải cỏ um tùm phủ khắp vườn + ra xa (hiện từ ~15 m), cây xa = tấm cây (hiện từ ~30 m) ----
   const decGrass = [];
-  { const step0 = INDOOR ? 2.0 : 1.45, step1 = INDOOR ? 3.6 : 2.35, ext = INDOOR ? 70 : 95, y = MC.floorY || 0, np = MC.noPlant || [];
+  { const UL = !!c.ultra, step0 = INDOOR ? 2.0 : 1.45, step1 = INDOOR ? (UL ? 2.4 : 3.6) : (UL ? 1.5 : 2.35), ext = INDOOR ? 70 : 95, y = MC.floorY || 0, np = MC.noPlant || [];
     for (let z = R0[2] - ext; z < R0[3] + ext; z += 1) {
       const inZ = z > R0[2] && z < R0[3];
       for (let x = R0[0] - ext; x < R0[1] + ext; x += 1) {
@@ -387,12 +518,24 @@ export function setupExterior(c) {
         if (rnd() > 1 / (st * st)) continue;                 // mật độ ~ 1 tấm / st² m²
         const jx = x + rnd(), jz = z + rnd();
         if (np.some(b => jx > b[0] - 1.2 && jx < b[1] + 1.2 && jz > b[2] - 1.2 && jz < b[3] + 1.2)) continue;
+        if (onPath(jx, jz, 1.1)) continue;
         const w = 2.0 + rnd() * 1.9;
         decGrass.push({x: jx, y: y - 0.04, z: jz, s: w / 8.932, hue: 0, val: (rnd() - 0.5) * 0.04});   // lệch màu rất nhẹ: cỏ phải tệp màu thảm
       }
     }
   }
-  const DEC = makeFoliageDecals({scene, toonMat, trees: treeSpots, grass: decGrass, indoor: INDOOR});
+  if (HK && cardMat) decGrass.length = 0;     // HANA: cỏ xa = tấm chéo cùng vật liệu cỏ (không dùng decal ảnh)
+  else if (HK) {      // HANA: decal cỏ = từng khóm nhỏ (1 tấm Grass_plane), dày hơn dải cũ
+    decGrass.length = 0; const y = MC.floorY || 0, np = MC.noPlant || [], ext = INDOOR ? 70 : 95;
+    for (let z = R0[2] - ext; z < R0[3] + ext; z += 1.25) for (let x = R0[0] - ext; x < R0[1] + ext; x += 1.25) {
+      const inn = x > R0[0] && x < R0[1] && z > R0[2] && z < R0[3], st = inn ? 1.25 : 1.6;
+      if (!inn && rnd() > (1.25 * 1.25) / (st * st)) continue;
+      const jx = x + rnd() * 1.25, jz = z + rnd() * 1.25;
+      if (np.some(b => jx > b[0] - 1.2 && jx < b[1] + 1.2 && jz > b[2] - 1.2 && jz < b[3] + 1.2) || onPath(jx, jz, 0.9)) continue;
+      decGrass.push({x: jx, y: y - 0.03, z: jz, s: 1, hue: 0, val: (rnd() - 0.5) * 0.06});
+    }
+  }
+  const DEC = makeFoliageDecals({scene, toonMat, trees: treeSpots.filter(t => !inGard(t.x, t.z)), grass: decGrass, bushes: bushSpots, indoor: INDOOR, hana: !!HK});
 
   // ---- 4b) lớp CÂY NGƯỜI CHƠI RẢI (src/build/furniture.js): đi CHUNG đường ống với cây vườn — styleMat (gió, tâm tán, bụi, cúi khi đi qua,
   //      mờ khi chắn camera, giảm rực), bóng lá riêng, chia ô + frustum cull, LOD giảm tam giác, chỉ ô gần đổ bóng. Không bao giờ bị thưa theo khoảng cách.
@@ -447,26 +590,48 @@ export function setupExterior(c) {
   const IB = [-0.3, 10.3, -8.3, 0.6];   // hộp nội thất (khung camera chỉ pan trong đây) — ngoại cảnh chỉ cần cho vùng nhìn ra từ hộp này
   if (INDOOR) DEC.U.tree.uBox.value.set(IB[0], IB[1], IB[2], IB[3]);
   let level = 'medium', lv = LEVELS.medium;
+  // ULTRA: thảm cỏ thật phủ kín trong hàng rào (src/meadow.js) — dựng lần đầu bật ultra; cỏ LOD cũ + decal cỏ trong hàng rào nhường chỗ
+  let MEAD = null, meadOn = false;
+  const inFence = (x, z) => x > R0[0] && x < R0[1] && z > R0[2] && z < R0[3];
+  function setMeadow(on) {
+    if (HK) on = false;      // cỏ HANA đã phủ kín bằng tấm cỏ của bạn → không dựng thảm cỏ ULTRA cũ
+    if (on && !MEAD) { try { MEAD = makeMeadow({scene, env, MC, toonMat, colliders}); } catch (e) { console.warn('[meadow]', e); MEAD = null; } }
+    meadOn = !!(on && MEAD); if (MEAD) MEAD.setOn(meadOn);
+    const G = DEC.U.grass; if (G.uFenK) { G.uFenK.value = meadOn ? 1 : 0; G.uFen.value.set(R0[0] + 0.6, R0[1] - 0.6, R0[2] + 0.6, R0[3] - 0.6); }
+  }
   function setLevel(q) { if (!LEVELS[q]) return; level = q; lv = LEVELS[q]; hazes.forEach((h, i) => h.visible = i < lv.haze);
+    setMeadow(q === 'ultra' || q === 'indoorUltra');
     // decal bắt đầu đúng chỗ cây cỏ 3D hết (theo chất lượng)
-    const tr = CLASS.tree.maxD * lv.dist, gr = CLASS.grass.maxD * lv.dist; DEC.U.tree.uR0.value = tr - 7; DEC.U.tree.uR1.value = tr - 1.5; DEC.U.grass.uR0.value = gr - 4.5; DEC.U.grass.uR1.value = gr - 0.5; }
+    const tr = CLASS.tree.maxD * lv.dist, gr = CLASS.grass.maxD * lv.dist; DEC.U.tree.uR0.value = tr - 7; DEC.U.tree.uR1.value = tr - 1.5; DEC.U.grass.uR0.value = gr - 4.5; DEC.U.grass.uR1.value = gr - 0.5;
+    if (cardMat) { if (INDOOR) cardMat.userData.hana.U.uHCardR.value.set(0.5, 2); else cardMat.userData.hana.U.uHCardR.value.set(5.5 * lv.dist, 11 * lv.dist); }     // cỏ xa hiện từ ~6 m, chồng lên cỏ 3D → không có ranh giới
+    const br = CLASS.bush.maxD * lv.dist; DEC.U.bush.uR0.value = br - 4; DEC.U.bush.uR1.value = br - 0.5; }
   setLevel('medium');
+  let frame = 0;
   function update(target, camPos, fogColor, wcFog) {
-    DEC.update(target);
+    frame++;
+    DEC.update(target); if (cardMat) cardMat.userData.hana.U.uHTgt.value.copy(target);
     for (const ce of cells) {
       const CL = CLASS[ce.cls];
       const d = INDOOR ? Math.max(0, Math.hypot(Math.max(IB[0] - ce.cx, 0, ce.cx - IB[1]), Math.max(IB[2] - ce.cz, 0, ce.cz - IB[3])) - CL.cell * 0.4) : Math.hypot(ce.cx - target.x, ce.cz - target.z);
-      const dist = CL.maxD * lv.dist, vis = d < dist;
+      const dist = CL.maxD * lv.dist, vis = (d < dist || ce.garden) && !(meadOn && ce.cls === 'grass' && !ce.user && inFence(ce.cx, ce.cz)) && !(!INDOOR && ce.cls === 'gcard' && d < 5.5 * lv.dist - CL.cell * 0.75) && !(INDOOR && ce.cls === 'grass' && ce.far && !ce.user);
       const lod0 = !ce.im1 || d < CL.lod * lv.dist;            // gần: hình đủ chi tiết; xa: hình giảm tam giác
-      const v0 = vis && lod0, v1 = vis && !lod0;
+      // kit HANA: 3 cấp LOD (mỗi cấp 1 InstancedMesh riêng, cùng bản thể) — chọn theo khoảng cách
+      // khoảng cách tới CÂY GẦN NHẤT của ô (không phải tâm ô) + trễ ±HY m: đi qua lại ở ranh giới không bị đổi cấp liên tục
+      let wantL = -1;
+      if (ce.lod != null) { const g = ce.grp;
+        if (g.f !== frame) { g.f = frame; const de = Math.max(0, d - ce.r * 0.6), t1 = (CL.l1 || 0) * lv.dist, t2 = (CL.l2 || 99) * lv.dist, HY = 2;
+          const lvOf = x => x < t1 ? 0 : x < t2 ? 1 : 2, far = lvOf(de - HY), near = lvOf(de + HY);
+          g.L = g.L < 0 ? lvOf(de) : far > g.L ? far : near < g.L ? near : g.L; }
+        wantL = Math.min(g.L, ce.lodMax); }
+      const v0 = vis && (ce.lod == null ? lod0 : ce.lod === wantL), v1 = vis && !lod0;
       if (ce.im.visible !== v0) ce.im.visible = v0;
       if (ce.im1 && ce.im1.visible !== v1) ce.im1.visible = v1;
       if (!vis) continue;
       // cây/đá trong hàng rào có VẬT CẢN → luôn đủ bản (không thưa) để không "va vào cây tàng hình"; còn lại thưa dần theo khoảng cách
-      const solid = ce.user || (!INDOOR && !ce.far && (ce.cls === 'tree' || ce.cls === 'rock'));
+      const solid = ce.user || ce.cls === 'path' || ce.cls === 'pot' || ce.cls === 'gcard' || (ce.cls === 'grass' && ce.lod === 0) || ce.garden || (!INDOOR && !ce.far && (ce.cls === 'tree' || ce.cls === 'rock'));
       const t = Math.min(1, Math.max(0, (d - CL.d0) / (CL.d1 - CL.d0)));
       // cỏ: sát nhân vật gần đủ dày (lv.gNear), xa thưa dần về min×dens; các loại khác như cũ
-      const f = solid ? 1 : ce.cls === 'grass' ? lv.gNear + (CL.min * lv.dens - lv.gNear) * t : Math.max(CL.min, 1 - t * (1 - CL.min)) * lv.dens * (ce.cls === 'flower' ? lv.fl : 1);   // hoa: số lượng theo mức chất lượng
+      const f = solid ? 1 : ce.cls === 'grass' ? lv.gNear + (CL.min * lv.dens - lv.gNear) * t : Math.max(CL.min, 1 - t * (1 - CL.min)) * (ce.cls === 'bedf' ? 1 : lv.dens * (ce.cls === 'flower' ? lv.fl : 1));   // hoa: số lượng theo mức chất lượng
       const dens = ce.cls === 'tree' && ce.far ? Math.max(f, lv.far * 0.4) : f;
       const n = Math.max(1, Math.ceil(ce.n * Math.min(1, dens)));
       if (ce.im.count !== n) { ce.im.count = n; if (ce.im1) ce.im1.count = n; }
@@ -475,25 +640,40 @@ export function setupExterior(c) {
     }
     for (const h of hazes) { h.position.x = target.x; h.position.z = target.z; if (fogColor) h.material.uniforms.uCol.value.copy(fogColor);  }
   }
-  return {decals: DEC, tintMats, colliders, update, setLevel, getLevel: () => level, cells, hazes, group, depthMat, walkHeight: buildWalkHeight(scene, MC), setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
+  const WH = buildWalkHeight(scene, MC);
+  // HANA: không dùng lại cây cỏ/đá cũ ở đâu nữa — ẩn mọi lưới lẻ (không instancing) còn vật liệu Poly / Plant_01 / ROCK
+  if (HK) { let nOld = 0; env.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
+    if ([].concat(o.material).some(m => m && !m.userData.hana && /^(Poly(Foliage|Shader)|Plant_01|ROCK$)/.test(m.name || ''))) { o.visible = false; nOld++; } });
+    if (nOld) console.log('exterior: HANA — ẩn ' + nOld + ' cây cỏ/đá cũ đặt lẻ'); }
+  if (PS) PS.meshes.forEach(o => { o.visible = false; });     // đá dẫn lối cũ: đã thay bằng đá phẳng HANA (ẩn sau khi đo độ cao mặt đi)
+  return {decals: DEC, meadow: () => MEAD, tintMats, colliders, update, setLevel, getLevel: () => level, cells, hazes, group, depthMat, walkHeight: WH, pathStones: PS, setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
 }
 
 // ---- độ cao mặt đi được (hiên / bục thềm / bậc) -------------------------------------------------------------
 // Bắn tia thẳng xuống 1 lần lúc dựng map trong MC.porch=[x0,x1,z0,z1] (+ MC.porchMax = trần cao tối đa), lưu lưới thưa; trả (x,z)=>y nội suy.
 // Ngoài vùng này (hoặc không có MC.porch) trả null → game dùng mặt đất phẳng floorY. Thêm bục/bậc mới: chỉ cần mở rộng MC.porch.
 function buildWalkHeight(scene, MC) {
-  if (!MC.porch) return () => null;
-  const [x0, x1, z0, z1] = MC.porch, C = 0.2, base = MC.floorY || 0, top = base + (MC.porchMax || 0.6);
+  // nhiều vùng: MC.porch (hiên, trần porchMax) + MC.walkAreas = [[x0,x1,z0,z1,maxH,C], ...] (nhà L4: đồi hoa, sân ga, cầu tàu…)
+  const areas = [];
+  if (MC.porch) areas.push([...MC.porch, MC.porchMax || 0.6, 0.2]);
+  for (const w of MC.walkAreas || []) areas.push([w[0], w[1], w[2], w[3], w[4] || 0.6, w[5] || 0.25]);
+  if (!areas.length) return () => null;
+  const fns = areas.map(a => walkArea(scene, MC, a));
+  return (x, z) => { for (const f of fns) { const y = f(x, z); if (y != null) return y; } return null; };
+}
+
+function walkArea(scene, MC, area) {
+  const [x0, x1, z0, z1, maxH, C] = area, base = MC.floorY || 0, top = base + maxH;
   const W = Math.ceil((x1 - x0) / C) + 1, H = Math.ceil((z1 - z0) / C) + 1, g = new Float32Array(W * H).fill(base);
   // lần vào sau: lấy lưới đã đo từ localStorage (khoá theo phiên bản file map + vùng) → khỏi bắn tia lại
-  const f = FILES['map-' + window.MAPID], ck = 'vyWH:' + (f ? f.v : '') + ':' + MC.porch.join(',') + ':' + top;
+  const f = FILES['map-' + window.MAPID], ck = 'vyWH:' + (f ? f.v : '') + ':' + area.join(',') + ':' + top;
   let cached = null;
   try { const t = localStorage.getItem(ck); if (t) { const a = JSON.parse(t); if (a.length === W * H) cached = a; } } catch (e) {}
   if (cached) g.set(cached); else {
   const meshes = [];
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || !o.visible || o.isSkinnedMesh || /Foliage|Shader|Wind|LazyRig|^GEO_|^Sphere|^mesh_|^$/.test(o.name)) return;
+    if (!o.isMesh || o.isInstancedMesh || !o.visible || o.isSkinnedMesh || /Foliage|Shader|Wind|LazyRig|^GEO_|^Sphere|^mesh_|^$|Firefl|Lantern/.test(o.name)) return;
     const b = new THREE.Box3().setFromObject(o);
     if (b.max.x > x0 && b.min.x < x1 && b.max.z > z0 && b.min.z < z1 && b.max.y > base && b.min.y < top) meshes.push(o);
   });
@@ -503,7 +683,8 @@ function buildWalkHeight(scene, MC) {
     const h = rc.intersectObjects(meshes, false)[0];
     if (h) g[j * W + i] = Math.max(base, Math.min(top, h.point.y));
   }
-  try { for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (key && key.startsWith('vyWH:') && key !== ck) localStorage.removeItem(key); }
+  try { const keep = new Set(); for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (key && key.startsWith('vyWH:') && !key.startsWith('vyWH:' + (f ? f.v : '') + ':')) keep.add(key); }
+        keep.forEach(k => localStorage.removeItem(k));
         localStorage.setItem(ck, JSON.stringify(Array.from(g, v => Math.round(v * 1000) / 1000))); } catch (e) {}
   }
   return (x, z) => {

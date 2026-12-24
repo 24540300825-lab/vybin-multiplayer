@@ -3,6 +3,7 @@
 import {ic} from './icons.js';
 import {fmtItems, curName} from '../net/progress.js';
 import {Notify} from './notify.js';
+import {steps, emblem, SKILL, ACHV} from './data-marks.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -19,7 +20,7 @@ export function mountProgressUi({prog, toast, sess}) {
   if (hd && !$('pXu')) hd.insertAdjacentHTML('beforeend', '<span class="xu" id="pXu" title="Xu của bạn"></span>');
   const pbody = document.querySelector('#hProf .pbody');
   if (pbody && !$('pXpb')) {
-    hd.insertAdjacentHTML('afterend', '<div class="pti" id="pTi" hidden></div><div class="xpb" id="pXpb"><i id="pXpF"></i><span id="pXpT"></span></div>');
+    hd.insertAdjacentHTML('afterend', '<div class="pti" id="pTi" hidden></div><div class="xpb" id="pXpb"><i id="pXpF"></i><em class="nt"></em><span id="pXpT"></span></div>');
   }
   // ---------- nút trên thanh trên cùng ----------
   const top = $('hTop');
@@ -58,7 +59,7 @@ export function mountProgressUi({prog, toast, sess}) {
   function paintCard(d) {
     if (!d) return;
     const L = d.level, span = Math.max(1, L.next - L.floor), into = Math.max(0, L.xp - L.floor);
-    $('pLv') && ($('pLv').textContent = 'Lv.' + L.level);
+    $('pLv') && ($('pLv').textContent = 'Lv ' + L.level);
     $('pXu') && ($('pXu').textContent = nf(d.xu) + ' Xu');
     $('rXu') && ($('rXu').textContent = nf(d.xu));
     if ($('pXpF')) { $('pXpF').style.width = Math.min(100, into / span * 100).toFixed(1) + '%'; $('pXpT').textContent = nf(into) + ' / ' + nf(span) + ' XP'; $('pXpb').title = 'Còn ' + nf(L.next - L.xp) + ' XP để lên cấp ' + (L.level + 1); }
@@ -66,7 +67,6 @@ export function mountProgressUi({prog, toast, sess}) {
     if ($('pTi')) { $('pTi').hidden = !t; $('pTi').textContent = t ? (t.title || t.name) : ''; }
     $('pgDot') && ($('pgDot').hidden = !(d.inbox && d.inbox.length));
   }
-  const bar = (v, max, cls = '') => `<div class="pgbar ${cls}"><i style="width:${Math.min(100, max ? v / max * 100 : 0).toFixed(1)}%"></i></div>`;
   function render() {
     const d = prog.me; if (!d) { $('pgBody').innerHTML = '<p class="pg-empty">Đang tải…</p>'; return; }
     $('pgTabs').innerHTML = TABS.map(([k, l]) => `<div class="chip${k === tab ? ' on' : ''}" role="tab" data-t="${k}">${l}${k === 'inbox' && d.inbox.length ? ' · ' + d.inbox.length : ''}</div>`).join('');
@@ -75,14 +75,12 @@ export function mountProgressUi({prog, toast, sess}) {
     if (tab === 'sum') {
       const L = d.level, span = Math.max(1, L.next - L.floor), into = L.xp - L.floor;
       const titles = (d.achievements || []).filter(a => a.done && a.title);
-      B.innerHTML = `<div class="pg-hero"><img src="assets/ui/avatars/${d.player.slot}.v1.png" alt="" width="96" height="96"><div><b class="pg-nm">${esc(d.player.name)}</b><small>${esc(d.player.email || '')}</small>
-          <div class="pg-lv">Cấp ${L.level} <span>${nf(into)} / ${nf(span)} XP</span></div>${bar(into, span)}</div></div>
-        <div class="pg-stats">
-          <div class="pg-st"><small>Xu của bạn</small><b>${nf(d.xu)}</b><em>Mua nội thất rời, trang phục, hạt giống (cửa hàng sắp có)</em></div>
-          <div class="pg-st"><small>Điểm Kiến Tạo · quỹ chung của nhà</small><b>${nf(d.kt)}</b><em>Cả hai cùng góp để mở rộng nhà</em></div>
-          <div class="pg-st"><small>Tổng XP</small><b>${nf(L.xp)}</b><em>Chỉ để lên cấp, không tiêu được</em></div>
-        </div>
-        ${d.other ? `<p class="pg-other"><img src="assets/ui/avatars/${d.other.slot}.v1.png" alt="" width="32" height="32"> ${esc(d.other.name)} · Cấp ${d.other.level}</p>` : '<p class="pg-other">Người còn lại chưa tạo nhân vật.</p>'}
+      const pct = Math.min(100, into / span * 100);
+      B.innerHTML = `<div class="pg-hero"><img src="assets/ui/avatars/${d.player.slot}.v1.png" alt="" width="56" height="56"><div><b class="pg-nm">${esc(d.player.name)}<span>Lv ${L.level}</span></b><small>${esc(d.player.email || '')}</small></div></div>
+        <div class="pg-rail" role="img" aria-label="${nf(into)} trên ${nf(span)} XP"><i style="width:${pct.toFixed(1)}%"></i><u style="left:${pct.toFixed(1)}%"></u></div>
+        <div class="pg-railt"><span>Lv ${L.level}</span><span>${nf(into)} / ${nf(span)} XP</span><span>Lv ${L.level + 1}</span></div>
+        <dl class="pg-kv"><div><dt>Xu của bạn</dt><dd>${nf(d.xu)}</dd></div><div><dt>Điểm Kiến Tạo, quỹ chung của nhà</dt><dd>${nf(d.kt)}</dd></div><div><dt>Tổng XP</dt><dd>${nf(L.xp)}</dd></div>
+        ${d.other ? `<div><dt>${esc(d.other.name)}</dt><dd>Lv ${d.other.level}</dd></div>` : '<div><dt>Người còn lại</dt><dd>Chưa tạo nhân vật</dd></div>'}</dl>
         <label class="pg-title">Danh hiệu hiển thị <select id="pgTitle"><option value="">(không)</option>${titles.map(a => `<option value="${a.id}"${a.id === d.player.title ? ' selected' : ''}>${esc(a.title)}</option>`).join('')}</select></label>
         ${titles.length ? '' : '<p class="pg-help">Hoàn thành thành tựu có danh hiệu để mở khoá.</p>'}`;
       const sel = $('pgTitle'); if (sel) sel.onchange = async () => { try { await prog.save({title: sel.value}); await prog.refresh(); toast('Đã đổi danh hiệu'); } catch (e) { toast(errText(e)); } };
@@ -94,10 +92,14 @@ export function mountProgressUi({prog, toast, sess}) {
       $('pgAll') && ($('pgAll').onclick = e => take(null, e.currentTarget));
       B.querySelectorAll('[data-g]').forEach(b => b.onclick = () => take(b.dataset.g, b));
     } else if (tab === 'skills') {
-      B.innerHTML = '<p class="pg-help">Kỹ năng tăng khi bạn làm đúng hoạt động. Cấp kỹ năng mở thêm lựa chọn, không bắt buộc phải cày.</p>' + (d.skills || []).map(s => `<div class="pg-skill${s.live ? '' : ' off'}"><b>${esc(s.name)}</b>${s.live ? `<span>Cấp ${s.level} · ${nf(s.into)}/${nf(s.step)}</span>${bar(s.into, s.step, 'sk')}<small>${s.id === 'creative' ? 'Tăng qua phiên tập trung' : ''}</small>` : '<span class="soon">Sắp có</span>'}</div>`).join('');
+      const maxLv = Math.max(5, ...(d.skills || []).map(k => k.level || 0));
+      B.innerHTML = '<p class="pg-help">Kỹ năng tăng khi bạn làm đúng hoạt động.</p>' + (d.skills || []).map(k => `<div class="pg-sk${k.live ? '' : ' off'}">${emblem(SKILL[k.id] || 'star', k.live ? 'partial' : 'locked')}<div><b>${esc(k.name)}</b>
+        <small>${k.live ? (k.id === 'creative' ? 'Tăng qua phiên tập trung' : k.id === 'craft' ? 'Tăng khi chế tạo đồ' : '') : 'Sắp có'}</small></div>
+        ${k.live ? `<span class="pg-rank"><em>Cấp ${k.level}</em>${steps(k.level, maxLv)}</span><span class="pg-next">${nf(k.into)}/${nf(k.step)}</span>` : ''}</div>`).join('');
     } else if (tab === 'ach') {
       const groups = {}; (d.achievements || []).forEach(a => (groups[a.group || 'Khác'] ||= []).push(a));
-      B.innerHTML = Object.entries(groups).map(([g, list]) => `<h4 class="pg-h">${esc(g)}</h4>` + list.map(a => `<div class="pg-ach${a.done ? ' done' : ''}"><span class="ic">${ic(a.done ? 'check' : 'stars')}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}${a.title ? ' · Danh hiệu: ' + esc(a.title) : ''}${a.together ? ' · Cùng nhau' : ''}</small>${a.done ? '' : bar(a.progress, a.count || 1)}</div><em>${a.done ? 'Đã đạt' : a.progress + '/' + (a.count || 1)}</em></div>`).join('')).join('');
+      B.innerHTML = Object.entries(groups).map(([g, list]) => `<h4 class="pg-h">${esc(g)}<span>${list.filter(a => a.done).length}/${list.length}</span></h4><div class="pg-achs">` + list.map(a => { const n = a.count || 1, st = a.done ? 'earned' : a.progress > 0 ? 'partial' : 'locked';
+        return `<div class="pg-ac ${st}">${emblem(ACHV[g] || 'star', st)}<div><b>${esc(a.name)}</b><small>${esc(a.desc)}${a.title ? '. Danh hiệu: ' + esc(a.title) : ''}${a.together ? '. Cùng nhau' : ''}</small>${a.done || n === 1 ? '' : `<span class="pg-pr">${steps(a.progress, n)}<em>${nf(a.progress)}/${nf(n)}</em></span>`}</div>${a.done ? `<em class="dn">${ic('check')}Đã đạt</em>` : ''}</div>`; }).join('') + '</div>').join('');
     } else if (tab === 'hist') {
       B.innerHTML = `<div class="chips" id="pgHw"><div class="chip on" data-h="0">Ví của tôi</div><div class="chip" data-h="1">Quỹ nhà</div></div><div id="pgHl"><p class="pg-empty">Đang tải…</p></div>`;
       const load = async house => {
