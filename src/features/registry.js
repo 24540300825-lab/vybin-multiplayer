@@ -11,6 +11,7 @@ export const FEATURES = [
   () => import('./wardrobe.js'),   // 👗 tủ đồ: trang phục mùa lễ, đồng bộ cho người kia
   () => import('./xmas-ride.js'),   // 🦌 cưỡi tuần lộc (Giáng sinh, sân thượng nhà L2 — bãi phải)
   () => import('./secret-santa.js'),   // 🎁 Secret Santa (Nhà Giáng sinh, hai người) — tắt: xoá dòng này
+  () => import('./play-together.js'),   // 🤝 rủ người kia cưỡi tuần lộc / Secret Santa từ bất cứ phòng nào
   () => import('./ambient-dialogue.js'),   // 💬 thoại tự động của nhân vật (giọng Anh thu sẵn + phụ đề) — tắt: xoá dòng này
   () => import('./fireworks.js'),  // 🎆 pháo hoa Năm mới + giao thừa (cả hai online, đếm ngược 10 giây)
 ];

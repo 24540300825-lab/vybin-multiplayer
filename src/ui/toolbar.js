@@ -6,7 +6,7 @@ import {ic} from './icons.js';
 const $ = id => document.getElementById(id);
 const GROUPS = [['iChat', 'iVoice', 'iVid', 'iVoiceX'], ['iQuest', 'iBag', 'iMap'], ['iNote', 'iSet']];
 // menu la bàn: xếp theo mục đích; nút lạ (tính năng mới) rơi vào nhóm cuối
-const MENU = [['Chơi cùng nhau', ['iPotato', 'iHide']], ['Khoảnh khắc', ['iCam', 'iWard']], ['Mỗi ngày', ['iTask', 'iFocus', 'iProg']], ['Trong nhà', ['iLamp']]];
+const MENU = [['Chơi cùng nhau', ['iTogether', 'iPotato', 'iHide']], ['Khoảnh khắc', ['iCam', 'iWard']], ['Mỗi ngày', ['iTask', 'iFocus', 'iProg']], ['Trong nhà', ['iLamp']]];
 const MORE = MENU.flatMap(g => g[1]);
 
 export function organizeToolbar() {

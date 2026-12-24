@@ -63,11 +63,10 @@ export function init(ctx){
   const f1=v=>Number(v).toFixed(2);
   camera.position.set((MAP_CONFIGS[window.MAPID]||{}).camMirror?RC[0]-12:RC[0]+12,16,RC[1]+27);   // camMirror: nhìn từ bên trái (phòng Bin: cánh nhà bên phải sẽ che nếu nhìn từ phải)
   const controls=new OrbitControls(camera,renderer.domElement);
+  {const mc=MAP_CONFIGS[window.MAPID]||{},dx=mc.ext&&mc.ext.dx;if(dx&&!mc.room){const a=dx<0?0.15:-0.15,x=camera.position.x-RC[0],z=camera.position.z-RC[1];camera.position.x=RC[0]+x*Math.cos(a)+z*Math.sin(a);camera.position.z=RC[1]-x*Math.sin(a)+z*Math.cos(a)}}
   controls.target.set(RC[0],2,RC[1]);controls.enableDamping=true;controls.minDistance=14;controls.maxDistance=38;controls.enablePan=true;controls.screenSpacePanning=false;controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};controls.update();
   {const az=controls.getAzimuthalAngle(),po=controls.getPolarAngle();controls.minAzimuthAngle=az-CFG.camPan;controls.maxAzimuthAngle=az+CFG.camPan;controls.minPolarAngle=po-CFG.camTilt;controls.maxPolarAngle=po+CFG.camTilt;}
-  // phòng Vy / phòng Bin nằm sát cánh nhà bên cạnh (Vy: bên trái, Bin: bên phải): không cho xoay camera vòng sang phía đó
-  // — xoay sang là tường nhà bên chắn ngang cầu thang (nhân vật bị khoét/nhấp nháy trong tường, trông như đi xuyên)
-  {const mc=MAP_CONFIGS[window.MAPID]||{},dx=mc.ext&&mc.ext.dx;if(dx&&!mc.room){const az=controls.getAzimuthalAngle();if(dx<0)controls.minAzimuthAngle=az-0.24;else controls.maxAzimuthAngle=az+0.24}}   // vỏ ngoài hông + sau của chính cánh đang đứng được ẩn (MC.ext.hide) → nhìn chéo từ bên ngoài vẫn thấy rõ trong phòng
+  // 25.12: xoay trái / phải RỘNG NHƯ NHAU ở mọi phòng (chủ dự án). Phòng Vy / Bin sát cánh nhà bên: góc mặc định nhích 0.15 rad ra phía thoáng để biên phía nhà bên không bị tường che
 
   // lights
   const hemi=new THREE.HemisphereLight(0xdfe8ff,0x8a7f73,0.9);scene.add(hemi);
@@ -93,12 +92,12 @@ export function init(ctx){
   // cờ occF: mọi vật liệu đặc của map / ngoại cảnh (không phải kính, cây, cỏ, mặt đất, decal, bầu trời)
   // cờ occF kiểu game: CHỈ vật CAO (≥ 1.5 m: tủ, kệ, cột, chòi, nhà kho, vách…) mới mờ khi thật sự chắn nhân vật; đồ thấp (luống rau, bàn, ghế, giường, thảm) không bao giờ mờ.
   // Vật liệu dùng chung giữa đồ cao và đồ thấp → nhân bản 1 bản 'cao' (cache theo vật liệu gốc) chỉ gắn cho mesh cao.
-  function markOcc(root){root.updateMatrixWorld(true);const cache=new Map(),bb=new THREE.Box3();
+  function markOcc(root,noHouse){root.updateMatrixWorld(true);const inH=o=>{for(let p=o;p;p=p.parent)if(/^(HOUSE_|L[123]_|WING|XM_House)/i.test(p.name||''))return true;return false};const cache=new Map(),bb=new THREE.Box3();
     const ok=m=>{if(!m||!m.isMeshStandardMaterial||m.transparent||m.opacity<1)return false;const u=m.userData;
       if(u.fol2||u.grass||u.occ||u.occW||u.ground||u.leaf||u.vyDec||u.noOccF||u.cloudV||u.leafMask)return false;
       return !/Glass|Kính|Grass|PolyFoliage|PolyShader|Plant_|Leaves|Fern|Sky|Screen|CH_|Bulb|Lamp|Neon|Light|Water|Rug|Carpet|Floor|Path|Ground|Soil/i.test(m.name||'')};
     const tall=m=>{let c=cache.get(m);if(!c){c=m.clone();c.userData.occF=true;toonMat(c);cache.set(m,c)}return c};
-    root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry)return;
+    root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry||(noHouse&&inH(o)))return;
       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
       if(bb.max.y-bb.min.y<1.5)return;
       o.material=Array.isArray(o.material)?o.material.map(m=>ok(m)?tall(m):m):(ok(o.material)?tall(o.material):o.material)})}
@@ -398,11 +397,10 @@ ${HANA_COLOR}
     {const cl=new Map(),isRoof=o=>{if(o.isInstancedMesh)return true;for(let p=o;p;p=p.parent)if(/Roof/i.test(p.name))return true;return false};
      extG.traverse(o=>{if(!o.isMesh)return;let inHouse=false;for(let p=o.parent;p;p=p.parent)if(/^HOUSE_L[123]/.test(p.name))inHouse=true;if(!inHouse||!isRoof(o))return;
        const f=m=>{if(!m)return m;let c=cl.get(m);if(!c){c=m.clone();c.userData={...m.userData,noOcc:true};cl.set(m,c)}return c};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)})}
-    extG.traverse(o=>{if(!o.isMesh||!o.visible||o.isInstancedMesh)return;let p=o.parent,inHouse=false,roof=/Roof|Tile/i.test(o.name);for(;p;p=p.parent){if(/^HOUSE_L[123]/.test(p.name))inHouse=true;if(/Roof|Tile/i.test(p.name))roof=true}
-      if(inHouse&&!roof)[].concat(o.material).forEach(mm=>{if(mm&&!mm.userData.noOcc&&!/Roof|Tile/i.test(mm.name||''))mm.userData.occW=true})});
+    // 25.12: chủ dự án — nhà / gian kế bên KHÔNG bao giờ trong suốt; chỉ cây cối và đồ lẻ chắn tầm nhìn mới mờ (bỏ cờ occW)
     seasonDecor('exterior',extG);   // đồ trang trí ngoài vườn cũng thấy từ trong phòng
     if(ROOF){seasonHide(extG,ROOF.hide);extG.traverse(o=>{if(/^SEASON_/.test(o.name||'')&&X.hideSeason)seasonHide(o,X.hideSeason)})}   // MC.ext.hideSeason: phần đồ mùa lễ che phòng đang đứng (vd. sàn sân thượng ngay trên trần)
-    toonify(extG);markOcc(extG);console.log('[sty] ngoại cảnh: '+api.stylize(extG));scene.add(extG);extG.updateMatrixWorld(true);
+    toonify(extG);markOcc(extG,true);console.log('[sty] ngoại cảnh: '+api.stylize(extG));scene.add(extG);extG.updateMatrixWorld(true);
     const E0=MAPS.exterior,dx=X.dx||0,dz=X.dz||0,f=E0.fence;
     const EMC={...E0,fence:[f[0]+dx,f[1]+dx,f[2]+dz,f[3]+dz,f[4]+dx],dropTrees:(E0.dropTrees||[]).map(q=>[q[0]+dx,q[1]+dz]),noPlant:(E0.noPlant||[]).map(b=>[b[0]+dx,b[1]+dx,b[2]+dz,b[3]+dz]),porch:null,walkAreas:null,indoor:true,roomBox:(()=>{const bb=new THREE.Box3();env.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry){o.geometry.computeBoundingBox&&!o.geometry.boundingBox&&o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.y-b.min.y<40&&b.max.x-b.min.x<60)bb.union(b)}});return bb.isEmpty()?null:[bb.min.x,bb.max.x,bb.min.z,bb.max.z]})(),floorY:(E0.floorY||0)+(X.dy||0)};   // dy: phòng tầng trên (nhà L2) → mặt đất vườn nằm thấp hơn sàn phòng
     EXTV=setupExterior({scene,env:extG,MC:EMC,toonMat,ultra:wantUltra(),hana:HKIT,renderer});api.stylize(EXTV.group);EXTV.setLevel(TP.quality==='low'?'low':'indoor');
@@ -1438,8 +1436,8 @@ ${HANA_COLOR}
   // phím tắt (src/ui/shortcuts.js) → cùng các lệnh với nút ẩn ở trên
   {const ACT={walk:'bWalk',run:'bRun',sit:'bSit',type:'bType',off:'bOff',sleep:'bSleep',wake:'bWake'};window.__runMode=runMode;addEventListener('vy:act',e=>{let id=e.detail;if(id==='run'&&runMode.v)id='walk';   // R bật/tắt chế độ chạy — dùng chung cho cả WASD lẫn bấm chọn điểm
       const b=ACT[id];if(b)$(b).click();dispatchEvent(new CustomEvent('vy:mode'))})}
-  document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;el.max=Math.max(+el.max,k==='run'?10:k==='walk'?6:3);el.value=CFG[k];$('v'+k).textContent=el.value;el.oninput=()=>{CFG[k]=+el.value;$('v'+k).textContent=el.value;try{localStorage.setItem('vyCfg',JSON.stringify({v:3,walk:CFG.walk,run:CFG.run,walkAnim:CFG.walkAnim,runAnim:CFG.runAnim}))}catch(e){}}});
-  try{const sv=JSON.parse(localStorage.getItem('vyCfg')||'null');if(sv&&sv.v===3){['walk','run','walkAnim','runAnim'].forEach(k=>{if(sv[k]!=null){CFG[k]=sv[k];const el=document.querySelector('input[data-k='+k+']');if(el){el.value=sv[k];$('v'+k).textContent=sv[k]}}})}}catch(e){}
+  document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;el.max=Math.max(+el.max,k==='run'?10:k==='walk'?6:3);el.value=CFG[k];$('v'+k).textContent=el.value;el.oninput=()=>{CFG[k]=+el.value;$('v'+k).textContent=el.value;try{localStorage.setItem('vyCfg',JSON.stringify({v:4,walk:CFG.walk,run:CFG.run,walkAnim:CFG.walkAnim,runAnim:CFG.runAnim}))}catch(e){}}});
+  try{const sv=JSON.parse(localStorage.getItem('vyCfg')||'null');if(sv&&sv.v===4){['walk','run','walkAnim','runAnim'].forEach(k=>{if(sv[k]!=null){CFG[k]=sv[k];const el=document.querySelector('input[data-k='+k+']');if(el){el.value=sv[k];$('v'+k).textContent=sv[k]}}})}}catch(e){}
 
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);const pr=Math.min(curPR,1.25);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);fxaaP.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr))});
 

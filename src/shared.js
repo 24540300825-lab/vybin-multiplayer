@@ -1,5 +1,5 @@
 export const CFG=window.CFG={
-  walk:1.5, run:3.6, walkAnim:1.5, runAnim:1.4, camPan:0.3, camTilt:0.2,
+  walk:2.15, run:4.7, walkAnim:2.15, runAnim:1.83, camPan:0.55, camTilt:0.32,
   sitOffX:0.324,   // c_pos offset của clip sit (local X)
   sitHipDrop:0.23, // root y = seatTop - này
   sitFwd:0.02,

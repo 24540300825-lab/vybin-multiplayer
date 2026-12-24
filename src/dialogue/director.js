@@ -1,6 +1,7 @@
 // ĐẠO DIỄN THOẠI TỰ ĐỘNG — THUẦN LOGIC (đồng hồ + ngẫu nhiên bơm từ ngoài; node: tools/dialogue/test.mjs). Hợp đồng: VIBELAB_English_Ambient_Dialogue_Handoff §2–§5.
 // Mỗi máy một đạo diễn, mỗi lúc một lời. Không đủ điều kiện → im lặng. Không biết chắc một dữ kiện → coi như sai (fail closed).
-export const CFG = {grace: [15, 25], gapIdle: [25, 45], gapWalk: [22, 42], gapSit: [35, 60], quietSolo: 18, quietDuo: 35, idleMin: 7, walkMin: 4, recover: [8, 15], duoChance: .35, recent: 8, topicCd: 90, topicCdEvent: 300,
+// 25.12: chủ dự án thấy đi dạo gần như không nghe thoại (3 phút được 1 câu) → nói dày hơn: khoảng 2–3 lượt mỗi phút, vẫn im khi có việc quan trọng hơn.
+export const CFG = {grace: [6, 10], gapIdle: [15, 26], gapWalk: [12, 22], gapSit: [22, 38], quietSolo: 10, quietDuo: 16, idleMin: 3.5, walkMin: 1.2, recover: [5, 9], duoChance: .5, recent: 8, topicCd: 60, topicCdEvent: 300,
   eventDelay: [2, 5], eventTtl: 14, ackMs: 1300, lead: 380, solo: .35, minShow: 1.8, tail: .22, minGap: .25, afk: 90, near: 4, leave: 6};
 const EVENT_TOPICS = new Set(['photo_done', 'ride_done', 'finale_good', 'finale_partial']);
 export const isEvent = e => 'event' in e.requires;

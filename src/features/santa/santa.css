@@ -94,7 +94,7 @@ html.lm-cine #nfAsk { display: none !important; }
 /* tên phim + nút dưới thẻ nhiệm vụ */
 #ss .flm{position:absolute;left:6vw;bottom:11vh;z-index:11;opacity:0;transition:opacity 420ms ease;text-shadow:0 1px 1.2rem rgba(0,0,0,.55)}#ss .flm.on{opacity:1}#ss .flm b{display:block;font:600 3.6rem/1.08 var(--font-title);letter-spacing:.01em;transform:translateY(.5rem);transition:transform 900ms cubic-bezier(.2,.8,.2,1)}#ss .flm.on b{transform:none}#ss .flm span{display:block;margin-top:.5rem;font:500 1.25rem/1.6rem var(--font-body);color:var(--text-2);opacity:0;transition:opacity 420ms ease 260ms}#ss .flm.on span{opacity:1}
 #ss .envb{top:auto;bottom:5.2vh;align-items:center}#ss .envb .bt{height:3.7rem;padding:0 2rem;font-size:1.42rem}#ss .envb small{position:absolute;left:50%;bottom:-2.1rem;transform:translateX(-50%);white-space:nowrap;font:500 1.15rem/1.4rem var(--font-body);color:var(--text-2);text-shadow:var(--shadow-text)}
-html.lm-cine #ss:not(.desk) .sub{padding-bottom:7.5vh}
+html.lm-cine #ss:not(.desk) .sub{padding-bottom:6.5vh}
 
 /* bàn thủ công: chữ và nút công cụ to hơn cho dễ đọc; phóng từng khung nên toạ độ tay cầm kéo không đổi */
 #ss .dk .hd,#ss .dk .tr,#ss .tray,#ss .rail,#ss .stp,#ss .nx,#ss .hint,#ss .rx{zoom:var(--dz,1.16)}#ss .hint{bottom:5.2rem}#ss .tray{max-height:calc((100vh - 13rem)/var(--dz,1.16))}

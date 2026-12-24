@@ -251,12 +251,12 @@ html[data-fx=high] .tbm.open .tbMenu{animation:lmIn var(--t-panel) var(--ease) b
 #vlDlg p b{font:600 calc(1.0833rem * var(--sub,1))/calc(1.6667rem * var(--sub,1)) var(--font-body)}
 #vlDlg p b.vy{color:var(--mint)}#vlDlg p b.bin{color:var(--champ)}
 /* phụ đề thoại (src/ui/ambient-subtitle.js, Secret Santa, chuyến xe): "Tên: lời" cỡ vừa ở đáy màn hình, dải đệm tối mờ dần từ mép dưới lên chỉ hiện khi có câu */
-.vl-gta{position:fixed;z-index:9;left:0;right:0;bottom:0;padding:7rem 17vw 4.4rem;pointer-events:none;text-align:center;display:grid;justify-items:center;opacity:0;transition:opacity 160ms linear;background:linear-gradient(to top,rgba(4,7,9,.74),rgba(4,7,9,.56) 38%,rgba(4,7,9,.24) 70%,transparent)}
+.vl-gta{position:fixed;z-index:9;left:0;right:0;bottom:0;padding:5rem 20vw 4.6667rem;pointer-events:none;text-align:center;display:grid;justify-items:center;opacity:0;transition:opacity 160ms linear;background:linear-gradient(to top,rgba(4,7,9,.74),rgba(4,7,9,.56) 38%,rgba(4,7,9,.24) 70%,transparent)}
 .vl-gta:has(p.on){opacity:1}
 /* lúc đi lại: dải đệm chỉ ở giữa, không làm tối nhạc và cột phím hai bên */
 #vlAmb{-webkit-mask:linear-gradient(to right,transparent 14%,#000 34%,#000 66%,transparent 86%);mask:linear-gradient(to right,transparent 14%,#000 34%,#000 66%,transparent 86%)}
-#vlRideSub{z-index:19;padding-bottom:7.5vh}
-.vl-gta p{grid-area:1/1;align-self:end;margin:0;font:500 calc(1.9rem * var(--sub,1))/1.3 var(--font-body);color:#fff;text-shadow:0 .06em .14em rgba(0,0,0,.75);text-wrap:balance;opacity:0;transition:opacity 80ms linear}
+#vlRideSub{z-index:19;padding-bottom:6.5vh}#vlRideSub p,html.lm-cine .vl-gta p{font-size:calc(1.5rem * var(--sub,1))}
+.vl-gta p{grid-area:1/1;align-self:end;margin:0;font:500 calc(1.3333rem * var(--sub,1))/1.45 var(--font-body);color:#fff;text-shadow:0 .06em .14em rgba(0,0,0,.75);text-wrap:balance;opacity:0;transition:opacity 80ms linear}
 .vl-gta p.on{opacity:1}
 .vl-gta b{font-weight:500}.vl-gta b.bin{color:#F0D49A}.vl-gta b.vy{color:#B9E7D8}
 html.lm-qte #vlAmb,html.lm-cine #vlAmb{display:none}
@@ -672,6 +672,22 @@ label.pg-title{display:flex;justify-content:space-between;align-items:center;mar
 .sh-list{gap:0} .sh-item{border-radius:var(--radius)!important;background:none!important;border:0!important;border-bottom:1px solid var(--line-2)!important;padding:0.3333rem 0.8333rem 0.3333rem 0.3333rem;font:500 1.0833rem/1.6667rem var(--font-body)} .sh-item:hover{background:var(--hover)!important} .sh-item.on{background:var(--active)!important} .sh-item em,.sh-item small{font:500 1rem/1.5rem var(--font-data);font-variant-numeric:tabular-nums} .sh-item small{color:var(--text-3)}
 .cr-r{border-radius:var(--radius);background:none;border:0;border-bottom:1px solid var(--line-2);padding:0.6667rem 0.8333rem} .cr-r.on{background:var(--active)}
 
+/* ---------- RỦ CHƠI CÙNG (src/features/play-together.js) ---------- */
+#vlTg{position:fixed;z-index:40;left:50%;bottom:8.5rem;transform:translateX(-50%);pointer-events:none}
+#vlTg .tgc{pointer-events:auto;display:flex;align-items:center;gap:1.3333rem;padding:1.1667rem 1.3333rem;border-radius:var(--radius);background:rgba(18,50,54,.96);border:1px solid rgba(244,247,243,.14);color:var(--text);font:400 1.0833rem/1.5rem var(--font-body);animation:tgIn 180ms var(--e-std) both;max-width:calc(100vw - 2.6667rem)}
+#vlTg .tgc b{font-weight:600;font-size:1.1667rem}#vlTg .tgc p{margin:.1667rem 0 0;color:rgba(244,247,243,.72)}
+#vlTg .larc{width:1.6667rem;height:1.6667rem;flex:none}
+#vlTg .rw{display:flex;gap:.6667rem;flex:none}
+#vlTg button{height:2.6667rem;padding:0 1.1667rem;border-radius:var(--radius);border:1px solid rgba(244,247,243,.28);background:none;color:var(--text);font:500 1.0833rem/1 var(--font-body);cursor:pointer}
+#vlTg button:hover{background:rgba(244,247,243,.08)}#vlTg button:focus-visible{outline:0.1667rem solid var(--mint);outline-offset:0.1667rem}
+#vlTg button.p{background:#F4F7F3;border-color:#F4F7F3;color:#12292C}#vlTg button.p:hover{background:#fff}
+#vlTg .list{flex-direction:column;align-items:stretch;gap:.8333rem;width:30rem}
+#vlTg .list .rw{justify-content:flex-end}
+#vlTg .gm{display:flex;align-items:center;gap:1rem;height:auto;padding:.9167rem 1rem;text-align:left}
+#vlTg .gm i{width:1.8333rem;height:1.8333rem;flex:none}#vlTg .gm svg{width:100%;height:100%}#vlTg .gm b{display:block;line-height:1.5rem}#vlTg .gm small{display:block;font:400 1rem/1.4167rem var(--font-body);color:rgba(244,247,243,.72)}
+#vlTg .gm:disabled{opacity:.45;cursor:default}
+#vlTg .dt{display:inline-block;width:.6667rem;height:.6667rem;border-radius:50%;background:rgba(244,247,243,.35);margin-right:.5rem}#vlTg .dt.on{background:var(--mint)}
+@keyframes tgIn{from{opacity:0}}
 
 /* ---------- LOADING GIÁNG SINH (giấy cắt, src/ui/loading/boot.js) — chỉ khi html.xload ---------- */
 .xload #load{background:#d8ba85}
