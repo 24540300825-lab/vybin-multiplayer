@@ -6,7 +6,7 @@
 //   assets/season-<id>-<phần>.glb      đồ trang trí thêm (vd. season-christmas-house.glb = tầng Nhà Giáng sinh) — nạp cùng season-<id>.glb
 // Bản test: ?season=christmas (hoặc newyear / tet / off) trên URL, hoặc nút 🎄 trên thanh công cụ → ép mùa để thử.
 export const SEASONS = {
-  christmas: {name: 'Giáng sinh', icon: '🎄', weather: 'snow', ranges: [['12-01', '12-26']],
+  christmas: {name: 'Giáng sinh', icon: '🎄', weather: 'snow', ranges: [['12-01', '01-06']],   // 23.12.2026: kéo dài qua 26/12 để chơi Secret Santa (trước: 12-26). Pháo hoa Năm mới chạy theo FIREWORKS, không phụ thuộc mùa
     // TẦNG NHÀ GIÁNG SINH trên sân thượng (chỉ nhà L2): thay Vườn kính + lounge sân thượng bằng nhà gỗ + ban công + 2 bãi trống.
     // Hết mùa: các node này hiện lại, tầng Giáng sinh (season-christmas-house.glb, gốc 'exterior@L2-2') biến mất — map gốc không bị sửa.
     rooftop: {level: 2, hide: /^(L2_Greenhouse|L2_Roof_Lounge|L2_Roof_Rail|L2_Roof_StairCap)/, replaces: {greenhouse: 'xmasin'}}},

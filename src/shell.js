@@ -24,7 +24,7 @@ export function prefetchFirst() {
   let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!mapOpen(gm)) gm = 'living';
   const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
   const ids = [...mapAssets(gm), ...(gc ? ['char-' + gc] : [])];
-  ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`).then(r => r.arrayBuffer()).catch(() => {}); });
+  ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`, {priority: 'low'}).then(r => r.arrayBuffer()).catch(() => {}); });
 }
 
 export async function bootShell() {

@@ -5,7 +5,7 @@ Sau đó chạy `python3 tools/quantize_normals.py` (cho file .glb) và `python3
 
 | Mùa | id | Tự bật (giờ Việt Nam) |
 |---|---|---|
-| Giáng sinh | `christmas` | 01/12 → 26/12 (ngày đầu tiên vào game có tuyết rơi) |
+| Giáng sinh | `christmas` | 01/12 → 06/01 (kéo dài 23.12.2026 để chơi Secret Santa; ngày đầu tiên vào game có tuyết rơi) |
 | Năm mới | `newyear` | 27/12 → 02/01 · pháo hoa 0h ngày 1/1 |
 | Tết Nguyên Đán | `tet` | 23 tháng Chạp → mùng 7 (Tết Đinh Mùi: 30/01 → 12/02/2027) · pháo hoa giao thừa |
 

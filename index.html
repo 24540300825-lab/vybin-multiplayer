@@ -5,7 +5,7 @@
 <script>/* UI Review Mode (?review=1, CHỈ bản preview): mọi dữ liệu trình duyệt của phiên xem thử nằm riêng dưới tiền tố "rv:" — không đụng tới cài đặt / dữ liệu của người chơi thật trên cùng trình duyệt. Cổng thật (hỏi máy chủ có phải preview) ở src/review/gate.js */
 (function(){try{var q=new URLSearchParams(location.search),h=location.hostname;
 /* Địa chỉ xem thử công khai: LUÔN là sandbox, không bao giờ vào đăng nhập / dữ liệu thật dù thiếu hay sửa ?review */
-var PUB=/^vibelab-(?:world|review)(?:-[a-z0-9-]+)?\.vercel\.app$/.test(h);if(PUB){var ch=0;if(q.get("review")!=="1"){q.set("review","1");ch=1}if(!q.has("house")){q.set("house","2");ch=1}if(ch)history.replaceState(null,"",location.pathname+"?"+q+location.hash);var mr=document.createElement("meta");mr.name="robots";mr.content="noindex";document.head.appendChild(mr)}
+var PUB=/^vibelab-(?:world|review|ai)(?:-[a-z0-9-]+)?\.vercel\.app$/.test(h);if(PUB){var ch=0;if(q.get("review")!=="1"){q.set("review","1");ch=1}if(!q.has("house")){q.set("house","2");ch=1}if(ch)history.replaceState(null,"",location.pathname+"?"+q+location.hash);var mr=document.createElement("meta");mr.name="robots";mr.content="noindex";document.head.appendChild(mr)}
 if(q.get("review")!=="1")return;
 if(!(h==="localhost"||h==="127.0.0.1"||PUB||/^vybin-multiplayer-(?:git-[a-z0-9-]+|[a-z0-9]+)-24540300825-lab\.vercel\.app$/.test(h)))return;
 var L=window.localStorage,P="rv:",own=function(k){return k&&k.indexOf(P)===0};
@@ -100,7 +100,7 @@ try{if(sessionStorage.getItem('vyFade')){sessionStorage.removeItem('vyFade');l.c
  <nav class="vs-tabs" id="vsNav" role="tablist" aria-label="Danh mục cài đặt"><i class="vs-ind" aria-hidden="true"></i></nav>
  <div class="vs-content" id="vsContent">
   <section class="vs-page" data-name="Hình ảnh">
-   <div class="vs-group"><h4>Đồ họa</h4><div class="vs-row"><span class="vs-txt">Chất lượng</span><span class="lm-step" data-for="sGfx"></span></div><div class="chips" id="sGfx"></div><div class="vs-row"><span class="vs-txt">Bóng đổ góc (AO)</span><span class="lm-step" data-for="sAO"></span></div><div class="chips" id="sAO"></div><div class="vs-row"><span class="vs-txt">Phong cách ánh sáng</span><span class="lm-step" data-for="sLook"></span></div><div class="chips" id="sLook"></div></div>
+   <div class="vs-group"><h4>Đồ họa</h4><div class="vs-row"><span class="vs-txt">Chất lượng</span><span class="lm-step" data-for="sGfx"></span></div><div class="chips" id="sGfx"></div><div class="vs-row"><span class="vs-txt">Bóng đổ góc</span><span class="lm-step" data-for="sAO"></span></div><div class="chips" id="sAO"></div></div>
    <div class="vs-group"><h4>Giao diện</h4><div class="vs-row"><span class="vs-txt">Hiệu ứng giao diện</span><span class="lm-step" data-for="sFx"></span></div><div class="chips" id="sFx"></div><p class="help" id="sFxH"></p>
     <div class="vs-row"><span class="vs-txt">Cỡ giao diện</span><span class="lm-step" id="sUiScale"></span></div>
     <div class="vs-row"><span class="vs-txt">Cỡ phụ đề hội thoại</span><span class="lm-step" id="sSubSz"></span></div></div>
@@ -114,26 +114,22 @@ try{if(sessionStorage.getItem('vyFade')){sessionStorage.removeItem('vyFade');l.c
   <section class="vs-page" data-name="Âm thanh">
    <div class="vs-group"><h4>Nhạc</h4><label>Nhạc nền game <input type="checkbox" id="sBgmOn" checked></label><label>Âm lượng nhạc nền <input type="range" id="sBgm" min="0" max="1" step="0.05" value="0.45"></label><label>Nhạc của bạn (YouTube / playlist) <input type="range" id="sVolS" min="0" max="1" step="0.05"></label></div>
    <div class="vs-group"><h4>Hiệu ứng &amp; môi trường</h4><label>Âm hiệu ứng (bước chân, cuộc gọi…) <input type="checkbox" id="sSfxOn" checked></label><label>Âm lượng hiệu ứng <input type="range" id="sSfx" min="0" max="1" step="0.05" value="0.8"></label><label>Âm môi trường (gió, chim, dế) <input type="checkbox" id="sAmb" checked></label></div>
-   <p class="help">Ghi công: một phần tiếng động của đoạn mở đầu lấy từ "Oculus Audio Pack 01" © Oculus VR, LLC, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, đã chỉnh sửa.</p>
   </section>
   <section class="vs-page" data-name="Điều khiển">
-   <div class="vs-group"><h4>Di chuyển</h4><div id="sCtl"></div></div>
    <div class="vs-group"><h4>Phím tắt</h4><div id="sKeys"></div></div>
    <p class="help">WASD đi · Shift chạy · E ngồi / ngủ / dậy · Enter hoặc T mở chat · Tab vòng khám phá. Chuột: click sàn để đi (nhấp đúp để chạy), kéo trái xoay, kéo phải dời, lăn để zoom.</p>
   </section>
-  <section class="vs-page" data-name="Thông báo" id="sNoti">
-   <div class="vs-group"><h4>Trên máy</h4><p class="help" id="nfTx"></p><label>Báo tin nhắn, cuộc gọi khi bạn ở tab khác <span class="rg"><button type="button" class="pl" id="nfBtn">Bật</button><button type="button" class="pl" id="nfTest" hidden>Thử</button></span></label></div>
-  </section>
   <section class="vs-page" data-name="Tài khoản">
    <div class="vs-group"><h4>Tài khoản</h4><label>Đăng nhập <b id="sAcc">—</b></label><label>Nhân vật <b id="sWho">Bin</b></label><label>Đổi tài khoản Gmail khác <button type="button" class="pl" id="sChg">Đăng xuất</button></label></div>
-  </section>
-  <section class="vs-page" data-name="Nâng cao">
-   <div class="vs-group"><h4>Tinh chỉnh</h4><div id="sAdv"></div></div>
+   <div class="vs-group" id="sNoti"><h4>Thông báo</h4><label>Báo tin nhắn, cuộc gọi khi bạn ở tab khác <span class="rg"><button type="button" class="pl" id="nfBtn">Bật</button><button type="button" class="pl" id="nfTest" hidden>Thử</button></span></label><p class="help" id="nfTx"></p></div>
+   <div class="vs-group"><h4>Ghi công</h4><p class="help">Một phần tiếng động của đoạn mở đầu: "Oculus Audio Pack 01" © Oculus VR, LLC, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, đã chỉnh sửa.</p></div>
   </section>
  </div>
  <footer class="vs-foot"><button type="button" class="pl" id="vsReset">Khôi phục mặc định</button><span class="vs-note">Thay đổi được áp dụng ngay</span><button class="pb" type="button" id="vsDone">Xong</button></footer>
 </div></div>
 
+<!-- bảng tinh chỉnh của người làm game: không hiện trong Cài đặt -->
+<div id="devBox" hidden><div id="sAdv"></div><div id="sCtl"></div><div id="sLook"></div></div>
 <div id="ui">
  <div>State: <span id="st">-</span></div>
  <div class="row"><button id="bWalk">Walk</button><button id="bRun">Run</button></div>

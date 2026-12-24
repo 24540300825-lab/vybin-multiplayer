@@ -5,7 +5,9 @@
 import {ic} from './icons.js';
 const $ = id => document.getElementById(id);
 const GROUPS = [['iChat', 'iVoice', 'iVid', 'iVoiceX'], ['iQuest', 'iBag', 'iMap'], ['iNote', 'iSet']];
-const MORE = ['iCam', 'iProg', 'iTask', 'iFocus', 'iLamp'];
+// menu la bàn: xếp theo mục đích; nút lạ (tính năng mới) rơi vào nhóm cuối
+const MENU = [['Chơi cùng nhau', ['iPotato', 'iHide']], ['Khoảnh khắc', ['iCam', 'iWard']], ['Mỗi ngày', ['iTask', 'iFocus', 'iProg']], ['Trong nhà', ['iLamp']]];
+const MORE = MENU.flatMap(g => g[1]);
 
 export function organizeToolbar() {
   const top = $('hTop'); if (!top || top._org) return; top._org = true;
@@ -33,6 +35,12 @@ export function organizeToolbar() {
     const order = [res, ...gs.filter(g => g.children.length), more];
     gs.forEach(g => { if (!g.children.length) g.remove(); });
     if (order.some((c, k) => top.children[k] !== c) || top.children.length !== order.length) order.forEach(c => top.appendChild(c));
+    {   // tiêu đề nhóm + thứ tự (chỉ đụng DOM khi khác)
+      const want = [];
+      MENU.forEach(([t, ids], i) => { const v = ids.map($).filter(b => b && b.parentNode === menu); if (i === MENU.length - 1) v.push(...[...menu.querySelectorAll('.ib')].filter(b => !MORE.includes(b.id))); if (!v.length) return;
+        let h = menu.querySelector('h5[data-g="' + i + '"]'); if (!h) { h = document.createElement('h5'); h.dataset.g = i; h.textContent = t; h.setAttribute('role', 'presentation'); } want.push(h, ...v); });
+      if (want.some((n, k) => menu.children[k] !== n)) want.forEach(n => menu.appendChild(n));
+    }
     menu.querySelectorAll('.ib').forEach(b => { if (!b.querySelector('.mlb')) { const s = document.createElement('span'); s.className = 'mlb'; s.textContent = (b.title || b.getAttribute('aria-label') || '').replace(/\s*\(.*\)$/, ''); b.appendChild(s); } b.setAttribute('role', 'menuitem'); });
     const dot = [...menu.querySelectorAll('.dot,.bdg')].some(d => !d.hidden && d.style.display !== 'none'); $('moDot').hidden = !dot;
     busy = false;

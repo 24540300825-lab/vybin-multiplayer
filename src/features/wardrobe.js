@@ -100,6 +100,7 @@ export default {
         mine = b.dataset.c || null; ctx.store.set('wear', mine); wear(api.local, ctx.slot, mine); ctx.send('wear', {c: mine}); render();
       });
     }
-    ctx.ui.addButton({icon: '👗', label: 'Tủ đồ', title: 'Trang phục mùa lễ', onClick: () => { const on = box.style.display !== 'block'; if (on) render(); box.style.display = on ? 'block' : 'none'; }});
+    const wb = ctx.ui.addButton({icon: '👗', label: 'Tủ đồ', title: 'Trang phục mùa lễ', onClick: () => { const on = box.style.display !== 'block'; if (on) render(); box.style.display = on ? 'block' : 'none'; }});
+    if (wb) wb.id = 'iWard';
   },
 };

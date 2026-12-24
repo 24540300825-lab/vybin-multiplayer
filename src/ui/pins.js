@@ -57,7 +57,7 @@ export function initPins({camera, items, me, facing, occluded}) {
     const a = cur.it.at(); v.copy(a).project(camera);
     const W = innerWidth, H = innerHeight, x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
     if (!(v.z < 1 && x > 24 && x < W - 24 && y > 40 && y < H - 24)) return hide();
-    if (occluded && (occT-- <= 0)) { occT = 8; occ = occluded(q.copy(a)); }
+    if (occluded && (occT-- <= 0)) { occT = 8; occ = !(cur.it.see && cur.it.see()) && occluded(q.copy(a)); }   // it.see(): mục đang là việc phải làm → vẫn hiện dù tường của nhà cắt lớp che mất
     if (occ) return hide();
     const st = cur.it.state ? cur.it.state() : null, t = (st && st.label) || cur.it.label;
     if (t !== txt) { txt = t; tEl.textContent = t; el.setAttribute('aria-label', KEY + ' — ' + t); }

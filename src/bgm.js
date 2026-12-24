@@ -3,15 +3,16 @@
 //   walk : MỖI LÚC CHỈ 1 BÀI WALKTHROUGH — vào game chọn ngẫu nhiên 1 bài, hết bài đổi sang bài khác (chuyển mượt 2 s, không lặp bài vừa nghe)
 //   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
 //   end:<giây> : NHẠC KẾT chuyến xe Noel (assets/noel-audio/ride-end.m4a) — vào ở đoạn bay về, phát tiếp tới HẾT BÀI khi đã xuống xe / đổi map, rồi mới về danh sách walk
+//   santa: SECRET SANTA (lặp, tự nối đuôi vào đầu bằng crossfade) từ lúc nhận nhiệm vụ tới lúc về lại game
 //   off  : im (Workroom tập trung làm việc)
 // Ưu tiên nhạc của người chơi: khi đang bật Lofi / nhạc YouTube → nhạc nền tự nhỏ về 0, tắt nhạc của mình thì nhạc nền lên lại.
 // duck(k, s): nhạc lùi xuống khi có cuộc gọi / âm báo quan trọng. Âm lượng + bật/tắt lưu localStorage 'vyBgm'.
 import {vurl} from './manifest.js';
 
 const KEY = 'vyBgm';
-const TRACKS = {walk: ['walk1', 'walk2', 'walk3', 'walk4'], ptb: ['photobooth']};
+const TRACKS = {walk: ['walk1', 'walk2', 'walk3', 'walk4'], ptb: ['photobooth'], santa: ['santa']};
 const url = id => vurl('assets/bgm/' + id + '.m4a');
-export const BGM_TITLES = {walk1: 'Tuyết Đầu Mùa', walk2: 'Khu Vườn Lấp Lánh', walk3: 'Đèn Lồng Bên Hiên', walk4: 'Chiều Đông Ấm Áp', photobooth: 'Khoảnh Khắc Lung Linh', ride_end: 'RIDING 2 (Maybe Final)'};
+export const BGM_TITLES = {walk1: 'Tuyết Đầu Mùa', walk2: 'Khu Vườn Lấp Lánh', walk3: 'Đèn Lồng Bên Hiên', walk4: 'Chiều Đông Ấm Áp', photobooth: 'Khoảnh Khắc Lung Linh', santa: 'Secret Santa', ride_end: 'RIDING 2 (Maybe Final)'};
 
 export function createBgm({userMusic = () => false} = {}) {
   let cfg = {vol: 0.45, on: true};
@@ -33,18 +34,18 @@ export function createBgm({userMusic = () => false} = {}) {
     const d = decks[name] = {a: el(), b: el(), act: 'a', tgt: 0, cur: 0, xf: 0, xfDur: 2, id: null};
     for (const k of ['a', 'b']) d[k].addEventListener('ended', () => {
       if (name === 'ptb') { d[k].currentTime = 0; d[k].play().catch(() => {}); return; }
-      if (d.act === k && !d.xf) { const o = k === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); y.currentTime = 0; d.act = o; d.id = lastWalk; if (scene === 'walk' && unlocked) y.play().catch(() => {}); kick(); }   // hết bài mà chưa kịp chuyển mượt → đổi bài ngay
+      if (d.act === k && !d.xf) { const o = k === 'a' ? 'b' : 'a', y = d[o]; y.src = url(name === 'walk' ? nextWalk() : TRACKS[name][0]); y.currentTime = 0; d.act = o; d.id = name === 'walk' ? lastWalk : TRACKS[name][0]; if (scene === name && unlocked) y.play().catch(() => {}); kick(); }   // hết bài mà chưa kịp chuyển mượt → đổi bài ngay
     });
     load(d, name === 'walk' ? nextWalk() : TRACKS[name][0], name === 'ptb');
     return d;
   }
   function load(d, id, loop) { const x = d[d.act]; x.src = url(id); x.loop = !!loop; d.id = id; }
   // walk: gần hết bài → bài kế trên đầu phát còn lại, crossfade
-  function checkNext(d) {
+  function checkNext(d, name) {
     const x = d[d.act]; if (!x.duration || x.loop) return;
     if (!d.xf && x.duration - x.currentTime < d.xfDur) {
-      const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(nextWalk()); d.id = lastWalk; y.currentTime = 0; y.volume = 0;
-      if (scene === 'walk' && unlocked) y.play().catch(() => {});
+      const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(name === 'walk' ? nextWalk() : TRACKS[name][0]); if (name === 'walk') d.id = lastWalk; y.currentTime = 0; y.volume = 0;
+      if (scene === name && unlocked) y.play().catch(() => {});
       d.xf = performance.now(); d.from = d.act; d.act = o;
     }
   }
@@ -62,7 +63,7 @@ export function createBgm({userMusic = () => false} = {}) {
       if (d.cur > 0 || want) busy = true;
       if (d.cur === 0 && !want && !act.paused) { act.pause(); if (d.xf) d[d.from].pause(); }
       else if (want && !d.xf) { const lv = level(); if (lv === 0 && !act.paused) act.pause(); else if (lv > 0 && act.paused && unlocked && act.src) act.play().catch(() => {}); }   // tạm dừng (nút ⏸ / người chơi bật nhạc riêng) → dừng hẳn, bật lại nghe tiếp đúng chỗ
-      if (name === 'walk') checkNext(d);
+      if (name !== 'ptb') checkNext(d, name);
     }
     if (busy || userMusic() !== lastUM) { lastUM = userMusic(); raf = requestAnimationFrame(tick); }
   }
@@ -89,7 +90,8 @@ export function createBgm({userMusic = () => false} = {}) {
   function setScene(s) {
     if (/^end:/.test(s)) return endStart(parseFloat(s.slice(4)));
     if (E && E.on) { if (s === 'walk') return; endStop(1); }
-    s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
+    s = TRACKS[s] ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
+    if (s === 'santa' && decks.santa && !decks.santa.cur) { const d = decks.santa, x = d[d.act]; try { x.currentTime = 0; } catch (e) {} }   // ván mới: nghe từ đầu bài
     if (s) { const d = deck(s), x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; if (!d.xf && !o.paused) o.pause(); if (unlocked && x.paused) x.play().catch(() => {}); }
     kick();
   }
@@ -107,7 +109,7 @@ export function createBgm({userMusic = () => false} = {}) {
     get level() { return level(); },      // âm lượng đang áp dụng (0 khi tắt / người chơi bật nhạc riêng / đang gọi)
     scene: setScene, unlock, skip, h, on(ev, fn) { (h[ev] ||= []).push(fn); },
     // trình nhạc HUD: đang phát gì (khi người chơi không bật nhạc riêng)
-    get info() { if (E && E.on) return {id: 'ride_end', title: BGM_TITLES.ride_end, sub: 'VIBE LAB · Chuyến xe Noel', playing: !!(cfg.on && unlocked), scene: 'end'}; const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },
+    get info() { if (E && E.on) return {id: 'ride_end', title: BGM_TITLES.ride_end, sub: 'VIBE LAB · Chuyến xe Noel', playing: !!(cfg.on && unlocked), scene: 'end'}; const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : scene === 'santa' ? 'VIBE LAB · Secret Santa' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },
     toggle() { cfg.on = !cfg.on; save(); kick(); emit(); return cfg.on; }, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
     get decks() { const o = {}; for (const n in decks) { const d = decks[n]; o[n] = {act: d.act, cur: +d.cur.toFixed(4), xf: !!d.xf, a: [(d.a.src || '').split('/').pop().split('?')[0], d.a.paused, +d.a.volume.toFixed(2)], b: [(d.b.src || '').split('/').pop().split('?')[0], d.b.paused, +d.b.volume.toFixed(2)]}; } return o; },
     get end() { return E ? {on: E.on, t: +E.x.currentTime.toFixed(2), paused: E.x.paused, vol: +E.x.volume.toFixed(3), dur: E.x.duration} : null; },

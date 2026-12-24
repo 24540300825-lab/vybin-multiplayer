@@ -1,7 +1,5 @@
 import {$} from './shared.js';
-import {houseLevel} from './house.js';
-import {MAP_LIST, mapReplacedBy} from './maps.js';
-import {activeSeason} from './season/calendar.js';
+import {mapOpen} from './maps.js';
 import {SFX} from './sfx.js';
 import {Lofi as Lofi0} from './lofi.js';
 import {createYTMusic} from './music-yt.js';
@@ -40,15 +38,12 @@ import {mountHudFx} from './ui/hud-fx.js';
     if(!confirm('Đổi nhân vật? Trang sẽ tải lại và hiện màn chọn Bin / Vy.'))return;try{localStorage.removeItem('vyChar')}catch(e){}const W=window.top||window,u=new URL(W.location.href);u.searchParams.delete('as');u.searchParams.delete('g');W.location.href=u.toString()}}
   {const MAPID=window.MAPID,MI={living:['home','Phòng khách','Phòng khách 2 tầng, cửa sang phòng Vy & Bin'],vy:['home','Phòng Vy','Studio của Vy (gác lửng)'],bin:['home','Phòng Bin','Studio của Bin (gác lửng)'],exterior:['building','Vườn ngoài nhà','Sân vườn quanh nhà, cổng & hàng rào'],
      game:['home','Phòng Game','Tầng 2 · arcade, bi lắc, cờ, sofa xem TV'],workshop:['home','Xưởng thủ công','Tầng 2 · chế tạo, vẽ tranh + hiên ăn ngoài trời'],memory:['home','Phòng kỷ niệm','Tầng 2 · tường ảnh, hộp thư, quỹ chung'],greenhouse:['home','Vườn kính','Sân thượng · trồng cây + góc nghe nhạc'],
-     karaoke:['home','Karaoke & phòng nhạc','Nhà vườn · sân khấu, màn hình, đàn'],spa:['home','Spa / onsen','Nhà vườn · bồn onsen, massage'],library:['home','Thư viện','Tháp · kệ sách, góc đọc, sân ngắm sao'],cinema:['home','Rạp phim','Tầng hầm · màn chiếu lớn, bắp nước'],master:['home','Phòng ngủ master','Tháp · giường đôi, ban công, bồn tắm'],pets:['home','Phòng thú cưng','Nhà vườn · ổ nằm, bát ăn, sân chơi'],cafe:['home','Café bên hồ','Nhà vườn · quầy, tủ bánh, hiên trên hồ'],bowling:['home','Hầm bowling & bể cá','Tầng hầm · 2 làn bowling, bể cá'],
      xmasin:['home','Nhà Giáng sinh','Sân thượng · lò sưởi, cây thông, bàn gói quà'],xmasdeck:['building','Sân thượng Giáng sinh','Ban công · góc photobooth, bãi tuần lộc']};
    {const L=document.createElement('div');L.id='lmLoc';L.className='lm-scrim';L.innerHTML='<i class="ic">'+ic('mappin')+'</i><b></b>';L.querySelector('b').textContent=(MI[MAPID]||[])[1]||'';const c=$('hClock');if(c){const d=document.createElement('i');d.className='sep';L.appendChild(d);L.appendChild(c)}$('hProf').after(L);$('hProf').classList.add('lm-scrim')}   // LUMINA: vị trí + giờ + thời tiết gom vào cụm trạng thái trái trên
-   const HL=houseLevel(),NEED={game:2,workshop:2,memory:2,greenhouse:2,karaoke:3,spa:3,library:3,cinema:3,master:4,pets:4,cafe:4,bowling:4,xmasin:2,xmasdeck:2};
-   // mùa lễ: map theo mùa chỉ hiện khi mùa bật (và đúng cấp nhà); map bị thay (Vườn kính → Nhà Giáng sinh) ẩn khỏi danh sách
-   const vis=k=>{const M=MAP_LIST[k];if(!M)return true;if(M.season&&activeSeason()!==M.season)return false;if(M.maxHouse&&HL>M.maxHouse)return false;return !mapReplacedBy(k)};
-   const FLOOR=[['Tầng trệt',['living','vy','bin']],['Tầng 2',['game','workshop','memory']],['Sân thượng',['greenhouse','xmasin','xmasdeck']],['Tháp',['library','master']],['Tầng hầm',['cinema','bowling']],['Ngoài trời',['exterior','karaoke','spa','pets','cafe']]];
-   const row=k=>{const lk=(NEED[k]||1)>HL,cur=k===MAPID,ds=MI[k][2].replace(/^(Tầng 2|Sân thượng|Tháp|Tầng hầm) · /,'');return `<button type="button" class="mapc${cur?' cur':''}${lk?' lock':''}" data-m="${k}"${lk?' aria-disabled="true"':''}${cur?' aria-current="true"':''}><img src="assets/ui/maps/${k}.v1.webp" alt="" width="64" height="36" loading="lazy" decoding="async"><div><b>${MI[k][1]}</b><small>${ds.charAt(0).toUpperCase()+ds.slice(1)}</small></div>${cur?'<em class="here">'+ic('mappin')+'Đang ở đây</em>':lk?'<span class="lk">'+ic('lock')+'Cần nhà L'+NEED[k]+'</span>':''}</button>`};
-   $('mpList').innerHTML=FLOOR.map(([f,ks])=>{const v=ks.filter(k=>MI[k]&&vis(k));return v.length?`<h4>${f}</h4>`+v.map(row).join(''):''}).join('');
+   // xếp như mặt cắt ngôi nhà: sân thượng ở trên cùng, vườn dưới cùng. Map theo mùa chỉ hiện khi mùa bật; map bị thay (Vườn kính → Nhà Giáng sinh) ẩn đi
+   const FLOOR=[['Sân thượng',['greenhouse','xmasin','xmasdeck']],['Tầng 2',['workshop','game','memory']],['Tầng trệt',['bin','living','vy']],['Ngoài trời',['exterior']]];
+   const card=k=>{const cur=k===MAPID,ds=MI[k][2].replace(/^(Tầng 2|Sân thượng) · /,'');return `<button type="button" class="mapc${cur?' cur':''}" data-m="${k}" title="${ds.charAt(0).toUpperCase()+ds.slice(1)}"${cur?' aria-current="true"':''}><img src="assets/ui/maps/${k}.v1.webp" alt="" width="256" height="144" loading="lazy" decoding="async"><b>${MI[k][1]}</b>${cur?'<em class="here">'+ic('mappin')+'Đang ở đây</em>':''}</button>`};
+   $('mpList').innerHTML=FLOOR.map(([f,ks])=>{const v=ks.filter(k=>MI[k]&&mapOpen(k));return v.length?`<section class="mfl"><h4>${f}</h4><div>${v.map(card).join('')}</div></section>`:''}).join('');
    $('iMap').onclick=()=>$('hMap').classList.add('on');$('mX').onclick=()=>$('hMap').classList.remove('on');$('hMap').onclick=e=>{if(e.target.id==='hMap')$('hMap').classList.remove('on')};
    $('mpList').onclick=e=>{const c=e.target.closest('.mapc');if(!c||c.classList.contains('cur'))return;const m=c.dataset.m;$('hMap').classList.remove('on');window.__switchMap&&window.__switchMap(m)}
    $('mpList').onmouseover=e=>{const c=e.target.closest('.mapc');if(c&&window.__prefetchMap)window.__prefetchMap(c.dataset.m)}}

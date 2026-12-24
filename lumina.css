@@ -703,17 +703,43 @@ label.pg-title{display:flex;justify-content:space-between;align-items:center;mar
 .xload[data-lt=noel] #lmsg{color:#e3d3a4}.xload[data-lt=noel] .larc circle{stroke:#ebbb4c}
 .xload[data-lt=noel] #lbar{background:rgba(246,227,176,.22)}.xload[data-lt=noel] #lbar i{background:#ebbb4c}
 
-/* ---------- MỞ ĐẦU: logo + intro (src/ui/intro/boot.js) ---------- */
-#vlIntro{position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;cursor:pointer;user-select:none;transition:opacity .75s ease}
-#vlIntro.out{opacity:0;pointer-events:none}
+/* ---------- BẢN ĐỒ NHÀ (mặt cắt: sân thượng → vườn) · MENU LA BÀN theo nhóm ---------- */
+#hMap #mBox{width:56rem;max-height:calc(100vh - 5.3333rem)}
+#mpList{padding:0 2rem 0.6667rem}
+.mfl{display:grid;grid-template-columns:7.5rem 1fr;align-items:start;padding:1rem 0;border-top:1px solid var(--line-2)}.mfl:first-child{border-top:0;padding-top:0.3333rem}
+#mpList .mfl h4{margin:0;padding-top:0.1667rem;font:600 1.1667rem/1.75rem var(--font-title);color:var(--text-2)}
+.mfl>div{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.mapc{position:relative;display:block;height:auto;padding:0;border-radius:var(--radius);box-shadow:none!important}
+.mapc img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);opacity:.86;transition:opacity var(--m-hover) var(--e-std)}
+.mapc b{display:block;margin-top:0.4167rem;font:500 1.0833rem/1.5rem var(--font-body);color:var(--text-2);transition:color var(--m-hover) var(--e-std)}
+.mapc:hover,.mapc.cur{background:none}.mapc:hover img,.mapc.cur img{opacity:1}.mapc:hover b,.mapc.cur b{color:var(--text)}
+.mapc:hover img{outline:1px solid rgba(244,247,243,.55);outline-offset:-1px}.mapc.cur img{outline:0.1667rem solid var(--mint);outline-offset:-0.1667rem}
+.mapc::before,.mapc.cur::before{display:none!important}
+.mapc .here{position:absolute;right:0.5rem;top:0.5rem;margin:0;padding:0.0833rem 0.5rem;border-radius:var(--radius);background:rgba(10,30,33,.72);color:var(--mint)}
+#hTop .tbMenu h5{margin:0;padding:0.6667rem 0.6667rem 0.1667rem;font:600 1rem/1.3333rem var(--font-title);color:var(--text-3)}#hTop .tbMenu h5:first-child{padding-top:0.25rem}
+#hTop .tbMenu h5:not(:first-child){margin-top:0.3333rem;border-top:1px solid var(--line-2)}
+#hTop .tbMenu .ib .dot{position:static;order:3;margin:0 0 0 auto}
+.help a{color:var(--mint)}
+#sNoti .help{padding:0.5rem 0.6667rem 0}
+
+/* ---------- MỞ ĐẦU: logo + intro (src/ui/intro/boot.js). Nút dùng đúng kiểu gợi ý tương tác trong game (.ixp: phím + chữ, không hộp) ---------- */
+#vlIntro{position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;cursor:pointer;user-select:none}
 #vlIntro .vi-st,#vlIntro video,#vlIntro .vi-k{position:absolute;inset:0;width:100%;height:100%}
 #vlIntro .vi-st{isolation:isolate;z-index:0}
 #vlIntro video{object-fit:cover;pointer-events:none}
 #vlIntro .vi-a{z-index:3;background:#000}#vlIntro .vi-a.off{display:none}
 #vlIntro .vi-m{z-index:1}#vlIntro .vi-h{z-index:2;visibility:hidden}#vlIntro .vi-h.on{visibility:visible}
-#vlIntro .vi-k{z-index:1;background:#000;opacity:0;transition:opacity .4s ease;pointer-events:none}#vlIntro .vi-k.on{opacity:1}
-#vlIntro .vi-p{z-index:2;position:absolute;left:50%;transform:translate(-50%,-50%);padding:.42em 1.5em .46em;border:2px solid #f6d27a;border-radius:999px;background:#a3141c;color:#fff3d6;font:600 max(16px,2.5vh)/1.3 "Bricolage Grotesque",Inter,sans-serif;white-space:nowrap;box-shadow:0 .3em 1em rgba(40,4,4,.45);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .6s ease,background-color .15s ease}
-#vlIntro.ready .vi-p{opacity:1;pointer-events:auto}
-#vlIntro .vi-p:hover{background:#c01c25}#vlIntro .vi-p:active{background:#870d14}#vlIntro .vi-p:focus-visible{outline:3px solid #fff3d6;outline-offset:3px}
-#vlIntro .vi-s{z-index:2;position:absolute;right:24px;bottom:22px;display:none;align-items:center;gap:8px;padding:8px 14px 8px 11px;border:0;border-radius:999px;background:rgba(18,14,12,.72);color:#fff;font:500 14px/20px Inter,sans-serif;cursor:pointer}
-#vlIntro.mute .vi-s{display:flex}#vlIntro .vi-s svg{width:18px;height:18px}
+#vlIntro .vi-k{z-index:1;background:#000;opacity:0;transition:opacity .4s var(--e-std);pointer-events:none}#vlIntro .vi-k.on{opacity:1}
+#vlIntro .vi-p{position:absolute;z-index:2;left:50%;translate:-50% -30%;display:flex;align-items:center;gap:0.75em;padding:0.4em 0.6em;border:0;background:none;color:var(--text);font:600 max(1.5rem,2.3vh)/1.3 var(--font-title);white-space:nowrap;text-shadow:0 1px 0.1667rem rgba(0,0,0,.7),0 0 0.8333rem rgba(0,0,0,.4);opacity:0;pointer-events:none;cursor:pointer;transition:opacity var(--m-reveal) var(--e-out),translate var(--m-reveal) var(--e-out)}
+#vlIntro .vi-p::before{content:"";position:absolute;z-index:-1;inset:-1.6em -4em;border-radius:50%;background:radial-gradient(closest-side,rgba(10,30,33,.74),rgba(10,30,33,.5) 50%,rgba(10,30,33,0))}
+#vlIntro .vi-p kbd{display:grid;place-items:center;height:1.55em;padding:0 0.6em;border:1px solid rgba(244,247,243,.7);border-radius:var(--radius);background:rgba(10,30,33,.62);font:600 0.72em/1 var(--font-body);color:var(--text);text-shadow:none;transition:background-color var(--m-hover) var(--e-std),color var(--m-hover) var(--e-std)}
+#vlIntro.ready .vi-p{opacity:1;translate:-50% -50%;pointer-events:auto}
+#vlIntro .vi-p:hover kbd{background:var(--text);color:var(--base)}#vlIntro .vi-p:active kbd{background:var(--mint);color:var(--base)}#vlIntro .vi-p:focus-visible{outline:0.1667rem solid var(--mint);outline-offset:0.1667rem;border-radius:var(--radius)}
+#vlIntro .vi-s{position:absolute;z-index:2;right:var(--hud-inset);bottom:var(--hud-inset);display:none;align-items:center;gap:0.6667rem;height:var(--hit);padding:0 1rem 0 0.8333rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-hi);color:var(--text);font:500 1.0833rem/1.5rem var(--font-body);cursor:pointer}
+/* ánh sáng dâng từ logo rồi trắng hẳn */
+#vlIntro .vi-g{position:absolute;z-index:3;left:50%;top:58%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#fff 0,#fff6dc 22%,rgba(255,214,140,.62) 45%,rgba(255,186,96,.22) 70%,rgba(255,180,90,0))}
+#vlIntro .vi-f{position:absolute;z-index:4;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vlIntro.go{cursor:default}#vlIntro.go .vi-p{opacity:0;pointer-events:none;transition-duration:var(--m-panel)}
+html.vlintro #load{visibility:hidden}
+#vlIntro .vi-w{position:absolute;z-index:2;left:50%;bottom:var(--hud-inset);translate:-50% 0;font:500 1.0833rem/1.5rem var(--font-body);font-variant-numeric:tabular-nums;color:var(--text-2);display:none}#vlIntro.wait .vi-w{display:block}
+#vlIntro.mute .vi-s{display:flex}#vlIntro .vi-s:hover{background:var(--petrol)}#vlIntro .vi-s svg{width:1.3333rem;height:1.3333rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}

@@ -9,7 +9,10 @@ export function mountKeyHints(keys) {
   let last = '';
   const render = () => {
     const run = !!(window.__runMode && window.__runMode.v);
-    const h = LIST.filter(([id]) => keys[id] && !(id === 'walk' && !run)).map(([id, t]) =>
+    // chỉ hiện việc làm được lúc này: đang ngồi → làm việc / rời ghế; đang nằm → dậy; còn lại → chạy / ngồi / ngủ
+    const P = window.VY && VY.local && VY.local.P, m = P ? P.mode : 'free', seat = /^(sit|type|watch)$/.test(m), bed = m === 'bed';
+    const can = {run: !seat && !bed, walk: run && !seat && !bed, sit: !seat && !bed, type: !bed && m !== 'type', off: seat, sleep: !seat && !bed, wake: bed};
+    const h = LIST.filter(([id]) => keys[id] && can[id]).map(([id, t]) =>
       `<button type="button" class="ks${id === 'run' && run ? ' on' : ''}" data-a="${id}" title="${t}"><span>${id === 'run' && run ? 'Đang chạy' : t}</span><kbd>${keyName(keys[id])}</kbd></button>`).join('');
     if (h !== last) { last = h; el.innerHTML = h; }
   };

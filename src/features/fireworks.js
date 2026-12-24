@@ -1,8 +1,7 @@
 // PHÁO HOA (🎆) cho Năm mới + giao thừa Tết. Chỉ bắn khi CẢ HAI cùng online: đếm ngược 10 giây → bắn ~2,5 phút trên bầu trời sau nhà.
 // Giờ bắn: FIREWORKS trong src/season/calendar.js (giờ Việt Nam). Tới giờ mà chưa đủ 2 người: lúc cả hai cùng có mặt (trong windowMin phút) thì đếm ngược rồi bắn.
-// Bản test: nút "🎆 Thử pháo hoa" — đếm ngược 10 giây rồi bắn 1 phút, cho cả hai cùng xem.
+// Xem thử: gõ __fireworks.countdown() trong console
 import {FIREWORKS} from '../season/calendar.js';
-import {HOUSE_RULES} from '../house.js';
 import {MAP_CONFIGS} from '../map-configs.js';
 
 const PAL = [[1, 0.25, 0.25], [1, 0.82, 0.3], [1, 1, 1], [0.35, 1, 0.5], [0.4, 0.65, 1], [1, 0.45, 0.85], [1, 0.55, 0.15]];
@@ -136,10 +135,6 @@ export default {
       }
     }, 500);
 
-    if (HOUSE_RULES.mode === 'test') {
-      ctx.on('test', () => countdownThen('Thử pháo hoa', 60));
-      ctx.ui.addButton({icon: '🎆', label: 'Thử pháo hoa', title: 'Bản thử: đếm ngược 10 giây rồi bắn pháo hoa (người kia cũng thấy)', onClick: () => { ctx.send('test', {}); countdownThen('Thử pháo hoa', 60); }});
-    }
     window.__fireworks = {start: (s = 30) => start('Pháo hoa', s), countdown: () => countdownThen('Pháo hoa', 60)};
   },
 };

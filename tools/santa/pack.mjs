@@ -1,0 +1,6 @@
+// Nén bộ quà: node tools/santa/pack.mjs vào.glb ra.glb (cần @gltf-transform/{core,extensions,functions}, meshoptimizer)
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,dedup,prune,reorder,quantize,meshopt} from '@gltf-transform/functions';import {MeshoptEncoder,MeshoptDecoder,MeshoptSimplifier} from 'meshoptimizer';
+await MeshoptEncoder.ready;await MeshoptSimplifier.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
+const d=await io.read(process.argv[2]);for(const m of d.getRoot().listMeshes()){let n=0;for(const p of m.listPrimitives()){for(const s of p.listSemantics())if(s.startsWith('TEXCOORD'))p.setAttribute(s,null);n+=p.getIndices().getCount()/3}m._t=n}
+await d.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:.62,error:.0016}),dedup(),prune(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:13,quantizeNormal:8,quantizeColor:8}));
+let T=0;for(const m of d.getRoot().listMeshes()){let n=0;for(const p of m.listPrimitives())n+=p.getIndices().getCount()/3;T+=n}console.log('tam giác',T);await io.write(process.argv[3],d);

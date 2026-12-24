@@ -125,7 +125,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
   function ghostSnap() {
     if (!ghost.on) return; const L = window.VY && window.VY.local; if (!L) return;
     if (!ghost.pos) { const p = L.P.pos, w = L.P.yaw; ghost.pos = {x: p.x + Math.sin(w + 1.2) * 1.4, y: p.y, z: p.z + Math.cos(w + 1.2) * 1.4, l: L.P.level}; }
-    const g = ghost.pos; deliver({k: 's', n: ++ghost.n, x: g.x, y: g.y, z: g.z, w: Math.atan2(L.P.pos.x - g.x, L.P.pos.z - g.z), l: g.l, m: 'free', b: 0, vx: 0, vz: 0, mv: 0, mp: window.MAPID, ts: Math.round(performance.now()), ix: 0, iz: 0, ir: 0, im: 0});
+    const g = ghost.pos, sx = window.__santa && window.__santa.act.get(other), sp = sx && sx.on && sx.pose; if (sp) { g.x = sp.x; g.z = sp.z; } deliver({k: 's', n: ++ghost.n, x: g.x, y: g.y, z: g.z, w: sp ? sp.yaw : Math.atan2(L.P.pos.x - g.x, L.P.pos.z - g.z), l: g.l, m: sp ? 'ride' : 'free', b: 0, vx: 0, vz: 0, mv: 0, mp: window.MAPID, ts: Math.round(performance.now()), ix: 0, iz: 0, ir: 0, im: 0});
   }
   function ghostOn() {
     S.ghost = true; saveS(); if (ghost.on) return; ghost.on = true; ghost.pos = null;
@@ -156,6 +156,10 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     return r;
   };
   sess.on('reconnected', () => { if (ghost.on) RV.ghostOn(other, {pv: PROTO, app: APP_VERSION}); });
+  // Secret Santa: người thứ hai giả lập chơi đúng luật qua cùng bộ máy (dev/santa-ghost.js)
+  const santa = {stop: null};
+  async function santaGhost(speed) { ghostOn(); const {startSantaGhost} = await import('../../dev/santa-ghost.js'); if (santa.stop) santa.stop(); { const st = startSantaGhost({RV, me: slot, other, deliver, speed}), sn = setInterval(ghostSnap, 200); santa.stop = () => { st(); clearInterval(sn); santa.stop = null; }; } toast(NAME[other] + ' giả lập đã vào Nhà Giáng sinh. Ra bàn trà bấm E để mời', 3200); render(); }
+  async function santaFill() { const {sampleDrafts} = await import('../../dev/santa-ghost.js'), d = sampleDrafts(), N = window.__santa.N, m = N.st && N.st.me; if (!m || N.st.round.phase !== 'prep') return toast('Chỉ dùng được lúc đang chuẩn bị quà'); try { await N.op('draft', {kind: 'gift', base: m.gv, body: d.gift, done: true}); await N.op('draft', {kind: 'card', base: N.st.me.cv, body: d.card, done: true}); toast('Đã điền quà + thiệp mẫu'); } catch (e) { toast(e.message); } }
   const invite = kind => {
     if (!ghost.on) { toast('Bật "' + NAME[other] + ' online" trước'); return; }
     const sid = Math.random().toString(36).slice(2, 9);
@@ -263,6 +267,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     ];
     if (S.tab === 'play') return [
       ['Chuyến xe Noel Expanse', [B('Lên xe (một mình)', () => ride('start')), B('QTE thành công', () => ride('ok')), B('QTE trượt', () => ride('fail')), B('Tới màn kết', () => ride('finale')), B('Xuống xe', quitRide, 'warn')]],
+      ['Secret Santa (Nhà Giáng sinh)', window.__santa ? [B(santa.stop ? NAME[other] + ' giả lập đang chơi cùng' : 'Chơi với ' + NAME[other] + ' giả lập', () => santaGhost(1), santa.stop ? 'on' : ''), B('Giả lập làm nhanh ×5', () => santaGhost(5)), B('Làm sẵn quà + thiệp của mình', santaFill), B('Mở bàn gói quà', () => window.__santa.desk('gift')), B('Mở bàn viết thiệp', () => window.__santa.desk('card')), B('Xoá ván + kỷ niệm thử', () => { RV.santa.clear(); window.__santa.N.refresh(); toast('Đã xoá dữ liệu Secret Santa của bản thử'); }, 'warn')] : [B('(mở ở Nhà Giáng sinh)', () => (SH ? SH.go('xmasin') : window.__switchMap('xmasin')))]],
       ['Thoại nhân vật (giọng Anh)', window.__vlAmbient ? [B('Bin nói một câu', () => amb('bin')), B('Vy nói một câu', () => amb('vy')), B('Hai người đối đáp', () => amb('duo')), B('Dừng', () => window.__vlAmbient.D.cancel('review'), 'warn')] : [B('(chưa nạp)', () => {})]],
       ['Noel Expanse · cảnh S01–S16 (nhảy tới)', XR() ? [...XR().cues.list.map(c => B(c.id + ' · ' + c.name, () => shot(c.id)))] : [B('(mở ở Sân thượng Giáng sinh)', () => {})]],
       ['Cảnh / cutscene', [B('Bật chế độ điện ảnh (ẩn HUD)', () => document.documentElement.classList.toggle('lm-cine'), document.documentElement.classList.contains('lm-cine') ? 'on' : ''), B('Pháo hoa ngay', () => window.__fireworks && window.__fireworks.start(20))]],

@@ -1,0 +1,11 @@
+// SECRET SANTA — NỐI MÁY CHỦ: mọi luật + quyền xem nằm ở hàm santa_op (Supabase, hoặc sandbox chạy cùng luật). Kênh realtime chỉ gửi "có gì mới, hỏi lại đi", không bao giờ gửi nội dung.
+const ERR = {busy: 'Đang có một ván rồi', no_round: 'Ván này đã kết thúc', stale: 'Bản nháp đã đổi ở máy khác', not_sealed: 'Món quà chưa niêm phong', locked: 'Hai bạn đã đồng ý mở rồi', no_gift: 'Chưa gói xong quà', no_card: 'Chưa niêm phong thiệp', too_big: 'Thiệp nhiều nét quá, bớt lại chút nhé', no_player: 'Chưa đăng nhập nhân vật'};
+export function createNet({ctx, onState}) {
+  let st = null, off = 0, rtt = 1e9, pull = 0, busy = 0, dead = false; const now = () => Date.now() + off;
+  async function raw(op, p = {}) { const t0 = Date.now(), r = await ctx.sess.sb.rpc('santa_op', {p_op: op, p}); if (r.error) { const m = String(r.error.message || r.error), k = (m.match(/[a-z_]{4,}/) || [m])[0], e = new Error(ERR[k] || 'Mạng chưa ổn, thử lại nhé'); e.code = r.error.code === 'PGRST202' || r.error.code === '42883' || /find the function|does not exist/i.test(m) ? 'missing' : k; throw e; } const t1 = Date.now(), q = t1 - t0; if (r.data && r.data.now && q <= rtt + 40) { rtt = Math.min(rtt, q); off = r.data.now - (t0 + t1) / 2; } return r.data; }
+  function take(d) { if (!d || d.round === undefined) return; const a = st && st.round, b = d.round; if (a && b && a.id === b.id && b.ver < a.ver) return; st = d; onState(d); }
+  async function op(name, p = {}) { busy++; try { const d = await raw(name, {...(st && st.round ? {rid: st.round.id} : {}), ...p}); take(d); if (name !== 'state' && name !== 'mem' && name !== 'draft') ctx.send('sync', {}); return d; } finally { busy--; } }
+  const refresh = () => { clearTimeout(pull); pull = setTimeout(() => { if (!dead) raw('state').then(take).catch(() => {}); }, 60); }; ctx.on('sync', refresh);
+  const live = () => st && st.round && !/^(done|void)$/.test(st.round.phase), tm = setInterval(() => { if (!busy && !document.hidden && (live() || Math.random() < .3)) refresh(); }, 4000); ctx.onPeer(() => refresh());
+  return {op, refresh, now, get st() { return st; }, live, first: () => raw('state').then(take), dispose() { dead = true; clearInterval(tm); clearTimeout(pull); }};
+}

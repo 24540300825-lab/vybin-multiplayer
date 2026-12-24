@@ -6,6 +6,7 @@
 // Công cụ cho bảng F8 (src/review/panel.js): client.__review — thêm XP, mở thành tựu, người chơi thứ hai giả lập, trạng thái rỗng / đang tải / lỗi / hoàn thành.
 import {createClient as mockClient} from './mock-supabase.js';
 import CFG from './review-seed.js';
+import {apply as santaApply, view as santaView, blank as santaBlank} from '../src/features/santa/rules.js';
 
 const KEY = 'vybin-review-db', NAME = {bin: 'Bin', vy: 'Vy'};
 const ITEM = Object.fromEntries((CFG.items || []).map(i => [i.id, i]));
@@ -98,6 +99,7 @@ function activeQuests() {
 const skillsOf = p => (CFG.skills || []).map(s => { const v = p.skills[s.id] || 0, st = CFG.skill_step || 100; return {...s, points: v, level: 1 + Math.floor(v / st), into: v % st, step: st}; });
 const bagList = o => Object.entries(o).filter(([, n]) => n > 0).sort(([a], [b]) => a < b ? -1 : 1).map(([id, n]) => ({id, n}));
 
+const SK = 'vybin-santa', santaLoad = () => { try { const s = JSON.parse(localStorage.getItem(SK)); if (s && s.v === 1) return s; } catch (e) {} return santaBlank(); }, santaSave = s => { try { localStorage.setItem(SK, JSON.stringify(s)); } catch (e) { s.past.length = Math.min(s.past.length, 2); try { localStorage.setItem(SK, JSON.stringify(s)); } catch (x) {} } };
 // ---------- các hàm game_* (cùng tên, cùng dạng dữ liệu với supabase/migrations) ----------
 const R = {
   game_roster() { const s = mySlot(); return ok({me: s, owned: []}); },
@@ -222,7 +224,11 @@ const R = {
   },
   game_place_use({p_id, p_on}) { for (const L of Object.values(load().placed)) { const r = L.find(x => x.id === p_id); if (r) { r.state = {...r.state, on: !!p_on}; save(); return ok({ok: true}); } } return err('not_found'); },
   wr_is_owner() { return ok(true); },
+  // Secret Santa: cùng luật với hàm santa_op thật (supabase/migrations/016). Đọc / ghi thẳng localStorage mỗi lần → hai tab cùng trình duyệt thấy chung một ván
+  // khoá theo trình duyệt = advisory lock của máy chủ thật: hai tab cùng ghi không đè lên nhau
+  santa_op(q) { return navigator.locks ? navigator.locks.request('vybin-santa', () => RPC_SANTA(q)) : RPC_SANTA(q); },
 };
+function RPC_SANTA({p_op, p}) { const s = mySlot(); if (!s) return err('no_player'); const S = santaLoad(); try { const extra = santaApply(S, s, p_op, p || {}); santaSave(S); return ok({...santaView(S, s), extra}); } catch (e) { if (!e.santa) console.error(e); santaSave(S); return err(e.santa || 'santa_error'); } }
 // các hàm hiện danh sách: dùng để xem trạng thái rỗng / đang tải / lỗi của giao diện
 const LISTS = new Set(['game_bag', 'game_shop', 'game_recipes', 'game_quests', 'game_history', 'game_placed']);
 function empty(n, d) {
@@ -267,7 +273,8 @@ export function createClient(...args) {
   client.__review = {
     db: () => load(), save, levelOf, xpFor, cfg: CFG,
     mode: m => { if (m) { load().mode = m; save(); } return load().mode; },
-    reset() { try { localStorage.removeItem(KEY); localStorage.removeItem('vybin-mock-db'); } catch (e) {} DB = null; },
+    santa: {load: santaLoad, save: santaSave, apply: santaApply, clear: () => localStorage.removeItem(SK)},
+    reset() { try { localStorage.removeItem(KEY); localStorage.removeItem(SK); localStorage.removeItem('vybin-mock-db'); } catch (e) {} DB = null; },
     choose(slot) { load().chosen = slot; save(); },
     addXp(n) { const p = me(); const b = levelOf(p.xp); give(p, [{c: 'xp', n}], 'XP thử nghiệm (F8)'); levelGifts(p, b); save(); },
     levelUp() { const p = me(), L = levelOf(p.xp); const n = xpFor(L + 1) - p.xp; client.__review.addXp(n); return n; },

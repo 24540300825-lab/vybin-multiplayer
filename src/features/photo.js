@@ -116,7 +116,6 @@ export default {
       if (blob) saved = true; ctx.toast(blob ? 'Đã lưu ảnh' : 'Không chụp được ảnh');
       busy = false;
     }
-    ctx.ui.addButton({icon: '📸', label: 'Chụp ảnh', title: 'Chế độ chụp ảnh (ẩn giao diện, khung 9:16 / 1:1, viền mùa lễ)', onClick: () => setOpen(!open)});
     const cam = document.getElementById('iCam'); if (cam) cam.onclick = () => setOpen(true);
     addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
     // ghim photobooth trong đồ trang trí mùa lễ

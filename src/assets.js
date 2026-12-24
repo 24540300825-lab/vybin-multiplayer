@@ -15,22 +15,11 @@ const def = (id, o = {}) => {
 def('map-living', {owner: 'living', priority: 1});
 def('map-vy', {owner: 'vy', priority: 1});
 def('map-bin', {owner: 'bin', priority: 1});
-def('map-exterior', {owner: null, priority: 1});     // dùng chung: map vườn + ngoại cảnh của 3 phòng
 def('map-exterior-l2', {owner: null, priority: 1});  // nhà L2: = map-exterior bản chính (vườn giữ nguyên), chỉ thay phần nhà bằng nhà L2
 def('map-game', {owner: 'game', priority: 1});
 def('map-workshop', {owner: 'workshop', priority: 1});
 def('map-memory', {owner: 'memory', priority: 1});
 def('map-greenhouse', {owner: 'greenhouse', priority: 1});
-def('map-exterior-l3', {owner: null, priority: 1});
-def('map-exterior-l4', {owner: null, priority: 1});
-def('map-master', {owner: 'master', priority: 1});
-def('map-pets', {owner: 'pets', priority: 1});
-def('map-cafe', {owner: 'cafe', priority: 1});
-def('map-bowling', {owner: 'bowling', priority: 1});  // nhà L4: = map-exterior-l3 + khu nghỉ dưỡng 130 × 80 m (trang trại, khu vui chơi, hồ, đồi hoa, rừng, tàu)  // nhà L3: = map-exterior-l2 + đất mới, vườn rải lại, nhà vườn / tháp / hoạt động ngoài vườn
-def('map-karaoke', {owner: 'karaoke', priority: 1});
-def('map-spa', {owner: 'spa', priority: 1});
-def('map-library', {owner: 'library', priority: 1});
-def('map-cinema', {owner: 'cinema', priority: 1});
 if (FILES['map-xmasin']) def('map-xmasin', {owner: 'xmasin', priority: 1});       // mùa Giáng sinh, nhà L2: trong Nhà Giáng sinh (tầng sân thượng)
 if (FILES['map-xmasdeck']) def('map-xmasdeck', {owner: 'xmasdeck', priority: 1}); // mùa Giáng sinh, nhà L2: ban công / sân thượng quanh nhà
 def('char-vy', {owner: null, priority: 2});

@@ -7,6 +7,6 @@ module.exports = (req, res) => {
   res.statusCode = 200;
   // Project xem thử công khai "vibelab-world" (tách hẳn project thật): địa chỉ của nó luôn là sandbox → 'review'.
   // Vercel định tuyến theo Host nên bản production thật không bao giờ nhận được Host này.
-  const pub = /^vibelab-(?:world|review)(?:-[a-z0-9-]+)?\.vercel\.app$/.test(String(req.headers.host || ''));
+  const pub = /^vibelab-(?:world|review|ai)(?:-[a-z0-9-]+)?\.vercel\.app$/.test(String(req.headers.host || ''));
   res.end(JSON.stringify({env: pub ? 'review' : process.env.VERCEL_ENV || 'development'}));
 };
