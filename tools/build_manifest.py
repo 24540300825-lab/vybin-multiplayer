@@ -22,4 +22,11 @@ open(os.path.join(root, 'src', 'manifest.js'), 'w').write(
     + 'export const DEEP = ' + json.dumps(deep, separators=(',', ':')) + ';\n'
     + "// 'assets/…' → 'assets/…?v=hash' (mọi file trong assets/, kể cả thư mục con)\n"
     + "export const vurl = u => { const k = u.replace(/^\\.?\\/?assets\\//, ''), h = DEEP[k]; return h ? u + (u.includes('?') ? '&' : '?') + 'v=' + h : u; };\n")
-print(json.dumps(m, indent=1))
+# danh sách TẢI SẴN (src/preload.js): xếp theo thứ tự nên có trước. Bỏ: phòng cấp nhà chưa mở, video mở đầu (trình duyệt phát theo đoạn), ảnh duyệt nội bộ
+import re
+SKIP = re.compile(r'^(map-(bowling|cafe|cinema|karaoke|library|master|pets|spa)\.|map-exterior(-l[34])?\.glb|ui/(intro|review)/|.*\.(map|md|txt)$)')
+ORD = [r'^(char-|bin/|vy/|vl/|lite/|basis/|flora|ground|grass|tex/|decal/|nature/|ui/)', r'^(map-|season-|xmas-garden/|xmas/|furniture/)', r'^(sky/|dialogue/|bgm/)', r'^(noel/|noel-audio/|xmas-ride/|santa/)', r'.']
+pl = [[k, os.path.getsize(os.path.join(ad, k))] for k in deep if not SKIP.search(k)]
+pl.sort(key=lambda e: (next(i for i, r in enumerate(ORD) if re.search(r, e[0])), e[0]))
+open(os.path.join(root, 'src', 'preload-list.js'), 'w').write('// TỰ SINH bởi tools/build_manifest.py — đừng sửa tay\nexport const LIST = ' + json.dumps(pl, separators=(',', ':')) + ';\n')
+print('tải sẵn:', len(pl), 'file', round(sum(e[1] for e in pl) / 1048576), 'MB')

@@ -140,5 +140,6 @@ export async function bootShell() {
     const l = $('load'); if (!l || l.style.display === 'none') return;
     l.classList.add('black'); setTimeout(() => { l.classList.add('out'); setTimeout(() => l.style.display = 'none', 450); }, 280);
   };
+  import('./preload.js').then(m => { SH.preload = m.createPreload(); const go = () => SH.preload.auto(), l = $('load'); if (l.style.display === 'none') return go(); const o = new MutationObserver(() => { if (l.style.display === 'none') { o.disconnect(); setTimeout(go, 3000); } }); o.observe(l, {attributes: true}); }).catch(e => console.warn('[preload]', e));   // tải sẵn dữ liệu game vào máy (sống ở vỏ → đổi phòng không đứt)
   SH.fail = msg => { const m = $('lmsg'); if (m) { m.textContent = 'LỖI: ' + msg; m.style.color = '#ff8080'; } };
 }

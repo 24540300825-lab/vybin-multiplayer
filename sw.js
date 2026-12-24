@@ -1,4 +1,11 @@
-// Service worker của VIBE LAB — chỉ lo THÔNG BÁO HỆ THỐNG (không cache game, không chặn mạng).
+// Service worker của VIBE LAB: (1) đọc dữ liệu game đã TẢI SẴN trong máy (src/preload.js ghi vào kho 'vl-data'), (2) thông báo hệ thống.
+// (1) chỉ đụng file /assets/…?v=<mã nội dung>: đổi nội dung là đổi địa chỉ nên không bao giờ trả bản cũ. Không có trong kho / có lỗi → ra mạng như thường. Code (/src, index.html) không bao giờ giữ lại.
+self.addEventListener('fetch', e => {
+  const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return;
+  const u = new URL(q.url); if (u.origin !== self.location.origin || !u.pathname.includes('/assets/') || !(u.searchParams.has('v') || u.pathname.includes('/assets/vl/'))) return;   // vl/ = tên file chính là mã nội dung
+  e.respondWith(caches.open('vl-data').then(c => c.match(u.href)).catch(() => null).then(r => r || fetch(q)));
+});
+// Phần dưới: THÔNG BÁO HỆ THỐNG
 // - Trang gọi registration.showNotification(...) khi đang ở tab khác / thu nhỏ → thông báo nổi ở góc màn hình như Zalo/Messenger.
 // - Bấm vào thông báo: đưa tab game lên trước (mở mới nếu đã đóng) và báo trang biết cần mở gì (chat, cuộc gọi…).
 // - Sự kiện 'push' để sẵn cho bước sau (thông báo khi đã đóng hẳn trình duyệt — cần máy chủ gửi).
