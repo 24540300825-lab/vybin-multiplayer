@@ -7,6 +7,7 @@ import {vurl} from '../../manifest.js';
 import {MOON} from './world.js';
 import {RU} from './rig.js';
 import {lookOf, mixLook} from './look.js';
+import {createFx} from './fx.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 export const MOON_S = V(MOON.x, MOON.z, -MOON.y);     // hướng tới trăng, toạ độ three
 
@@ -54,7 +55,7 @@ export function createStage({api, scene, camera, renderer, rig}) {
   // ---- cảnh thành phố: cùng cấu trúc đèn với cảnh gốc
   const cs = new THREE.Scene(); cs.name = 'NOEL_STAGE'; cs.background = new THREE.Color(0x05070f); cs.fog = new THREE.Fog(0x0a0d1a, 4000, 16000); const L0 = window.__L;
   const hemi = new THREE.HemisphereLight(0x8fa6dc, 0x3a2a2c, .55), amb = new THREE.AmbientLight(0xffffff, .10), sun = new THREE.DirectionalLight(0xb9cdf5, 1.1); sun.castShadow = true; sun.shadow.mapSize.copy(L0.sun.shadow.mapSize); Object.assign(sun.shadow.camera, {left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, near: 1, far: 40}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; cs.add(hemi, amb, sun, sun.target);
-  const snow = streaks(1500, 34), wind = streaks(70, 26, {ribbon: true}), sp = sparks(900); cs.add(snow, wind, sp.o); wind.material.uniforms.uC.value.set(.30, .40, .62);
+  const snow = streaks(1500, 34), wind = streaks(70, 26, {ribbon: true}), sp = sparks(900); cs.add(snow, wind, sp.o); const vfx = createFx({camera}); vfx.attach(cs); wind.material.uniforms.uC.value.set(.30, .40, .62);
   let W = null, inCity = false, prox = null, saved = null, dof = null, comp0 = null, grain = 0; const K = {warm: 0, ap: 0, foc: 2, tree: 0, treeC: V(1, .66, .30), kick: 0, windK: 0, snowK: .62, key: V(-1.7, 1.95, 1.5), keyI: .5, star: 0, spill: 0, look: null, lookOn: true}; const a = V(), b = V(), at = V(), q = new THREE.Quaternion(), prevCam = V(), velC = V(), drift = V(), acc = V();
   // vũng đèn mặt phố (light.webp, kênh R) → ánh ấm hắt lên bụng xe khi bay thấp qua đường / chợ
   const li = new Image(); li.crossOrigin = 'anonymous'; const loadProbe = () => { if (prox || li.src) return; li.onload = () => { try { const c = document.createElement('canvas'); c.width = 240; c.height = 1100; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(li, 0, 0, 240, 1100); prox = x.getImageData(0, 0, 240, 1100).data; } catch (e) { console.warn('[noel] probe', e); } }; li.src = vurl('assets/noel/light.webp'); };
@@ -67,16 +68,16 @@ export function createStage({api, scene, camera, renderer, rig}) {
   const setScene = s => { const c = comp(); if (c && c.passes[0]) c.passes[0].scene = s; };
 
   return {
-    scene: cs, sun, K, sparks: sp, snow, wind, get W() { return W; }, get inCity() { return inCity; }, loadProbe,
+    scene: cs, sun, K, sparks: sp, vfx, snow, wind, get W() { return W; }, get inCity() { return inCity; }, loadProbe,
     setWorld(w) { W = w; cs.add(w.root); },
     /** bắt đầu / kết thúc cả chuyến (sân thượng + thành phố) */
     begin() { saved = {near: camera.near, far: camera.far, fov: camera.fov, up: camera.up.clone(), out: {...OUT_LIGHT}}; hookComposer(); scene.add(sp.o); },
-    end() { unhookComposer(); if (inCity) this.leaveCity([]); if (saved) { camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.up.copy(saved.up); camera.updateProjectionMatrix(); } K.ap = 0; saved = null; OU.uOExpo.value.set(1, 1, 1); RU.uRK.value.w = RU.uRR.value.w = 0; OU.uORKey.value.w = OU.uORRim.value.w = 0; K.look = null; sp.clear(); scene.remove(sp.o); window.__envApply && window.__envApply(0); },
+    end() { unhookComposer(); if (inCity) this.leaveCity([]); if (saved) { camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.up.copy(saved.up); camera.updateProjectionMatrix(); } K.ap = 0; saved = null; OU.uOExpo.value.set(1, 1, 1); RU.uRK.value.w = RU.uRR.value.w = 0; OU.uORKey.value.w = OU.uORRim.value.w = 0; K.look = null; sp.clear(); vfx.clear(); scene.remove(sp.o); window.__envApply && window.__envApply(0); },
     /** đổi thế giới (dưới màn đen): chuyển rig + nhân vật sang cảnh thành phố; cảnh sân thượng đứng yên trong bộ nhớ */
     enterCity(objs) { inCity = true; sp.clear(); cs.add(sp.o); for (const o of objs) if (o) cs.add(o); setScene(cs); renderer.shadowMap.needsUpdate = true; prevCam.set(NaN, 0, 0); },
     leaveCity(objs) { inCity = false; sp.clear(); scene.add(sp.o); for (const o of objs) if (o) scene.add(o); setScene(scene); camera.far = saved ? saved.far : 900; camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; window.__envApply && window.__envApply(0); },
     /** biên dịch sẵn shader THÀNH PHỐ (không có nhân vật trong cảnh lúc này) rồi vẽ thử 1 khung nhỏ để đẩy dữ liệu lên GPU */
-    async warm() { const vis = [snow, wind, sp.o].map(o => [o, o.visible]); vis.forEach(([o]) => { o.visible = true; }); try { if (renderer.compileAsync) await renderer.compileAsync(cs, camera); else renderer.compile(cs, camera); } catch (e) { console.warn('[noel] warm', e); } vis.forEach(([o, v]) => { o.visible = v; }); },
+    async warm() { const vis = [snow, wind, sp.o, vfx.edge, ...vfx.shocks].map(o => [o, o.visible]); vis.forEach(([o]) => { o.visible = true; }); try { if (renderer.compileAsync) await renderer.compileAsync(cs, camera); else renderer.compile(cs, camera); } catch (e) { console.warn('[noel] warm', e); } vis.forEach(([o, v]) => { o.visible = v; }); },
     setComposerScene() { if (inCity) setScene(cs); hookComposer(); },
     /** ánh sáng riêng của cảnh: cắt cảnh → đổi ngay; cùng cảnh → trộn êm */
     look(id, dt, cut, seg) { const T = lookOf(id); K.look = !K.look || cut || K.lookSeg !== seg ? {...T} : mixLook(K.look, T, 1 - Math.exp(-dt * 7)); K.lookSeg = seg; const L = K.look; K.key.set(...L.k);
@@ -91,7 +92,8 @@ export function createStage({api, scene, camera, renderer, rig}) {
       TU.uSunC.value.set(.62, .80, 1.22); TU.uAmbS.value.set(.40, .47, .70); TU.uAmbG.value.set(.34 + .34 * w, .26 + .18 * w, .28 + .07 * w); TU.uLampC.value.set(2.3, 1.36, .64); TU.uLK.value = 1; TU.uCloudSh.value = 0; TU.uWet.value = 0; TU.uWindA.value = .9 + K.windK;
       const LP = TU.uLP.value; rig.rig.localToWorld(a.copy(rig.P.lantern)); LP[0].set(a.x, a.y, a.z, 2.3); rig.rig.localToWorld(a.copy(rig.P.lanternR)); LP[1].set(a.x, a.y, a.z, 2.3); rig.rig.localToWorld(a.copy(K.key)); LP[2].set(a.x, a.y, a.z, 2.8 + 2.2 * K.keyI); let n = 3; if (K.tree > .01) { rig.rig.localToWorld(a.set(4.6, 2.8, 1.1)); LP[3].set(a.x, a.y, a.z, 3 + 5.2 * K.tree); n = 4; } TU.uLN.value = n;
       sun.position.copy(MOON_S).multiplyScalar(18); sun.target.position.set(0, .8, 1); sun.color.setRGB(.60, .74, 1); sun.intensity = 2.1; hemi.intensity = 1.7 + .5 * w; hemi.groundColor.setRGB(.22 + .5 * w, .15 + .25 * w, .15 + .08 * w); 
-      GU.uExpo.value = 1.0; GU.uCon.value = 1.0; GU.uMid.value = .27; GU.uSat.value = 1.08; GU.uTemp.value = 0; GU.uVig.value = .34; GU.uGold.value = 0; GU.uLift.value.set(.0012, .0022, .0050); GU.uGrain.value = .010; GU.uTintAmt.value = .16; GU.uTintSh.value.set(.42, .46, .66); GU.uTintHi.value.set(1, .80, .58); GU.uFlash.value = 0;
+      { const L = K.look, g = K.gr || (K.gr = [0, 1.07, 1]), k = 1 - Math.exp(-dt * 1.1); if (L) { g[0] += (L.gt - g[0]) * k; g[1] += (L.gs - g[1]) * k; g[2] += (L.gk - g[2]) * k; } }   /* ám màu đổi chậm qua cả các cú cắt → không nhảy tông giữa hai máy */
+      GU.uExpo.value = 1.0; GU.uCon.value = K.gr[2]; GU.uMid.value = .27; GU.uSat.value = K.gr[1]; GU.uTemp.value = K.gr[0]; GU.uVig.value = .27; GU.uGold.value = 0; GU.uLift.value.set(.0012, .0022, .0050); GU.uGrain.value = .010; GU.uTintAmt.value = .16; GU.uTintSh.value.set(.42, .46, .66); GU.uTintHi.value.set(1, .80, .58); GU.uFlash.value = 0;
       if (bloom) { bloom.strength = .30 + .10 * K.tree + .14 * K.kick; bloom.radius = .62; bloom.threshold = .95; }
     },
     /** ánh sáng nhân vật (vật liệu HANA): gọi ngay sau syncHanaLight. Hai đèn lồng + 1 đèn phụ theo cảnh + trăng làm viền */

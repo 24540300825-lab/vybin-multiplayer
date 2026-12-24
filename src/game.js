@@ -2390,14 +2390,14 @@ ${HANA_COLOR}
     // Giảm tải 3D (trần độ phân giải thấp hơn, màn tần số quét cao thì vẽ 1/3 thay vì 1/2) + CSS bỏ làm mờ nền kính (xem html.media trong ui.css).
     if((mediaN&15)===0)uiFocus=!!document.querySelector('.modal.on,#vlOrbit.on');   // hộp thoại / vòng khám phá phủ cảnh → vẽ 3D ~20 fps, nhường GPU cho giao diện (kính mờ chỉ tính lại 20 lần/giây)
     if((mediaN++&15)===0){const m=!!document.querySelector('#hYt.on,#hCall.on,#cine.mini');if(m!==media){media=m;document.documentElement.classList.toggle('media',m);adaptCool=Math.min(adaptCool,10)}}
-    const hz=1000/rIv,minDt=uiFocus?50:!hasFoc?1000/30:hz>100?(media?3000/hz:2000/hz):0;throttled=!hasFoc;
+    const hz=1000/rIv,minDt=api.benchFree?0:uiFocus?50:!hasFoc?1000/30:hz>100?(media?3000/hz:2000/hz):0;throttled=!hasFoc&&!api.benchFree;
     if(api.lowDraw&&t-lastDraw<240)return;if(minDt&&t-lastDraw<minDt-2)return;lastDraw=t;
     rawDt=R.getDelta();if(resumeN>0){resumeN--;rawDt=Math.min(rawDt,1/60)}Perf.frame(rawDt*1000);
     // BẮT KỊP THỜI GIAN THẬT: máy yếu/khung hình tụt <20fps trước đây bị ép dt<=0.05s => thế giới chạy CHẬM so với đồng hồ thật, trong khi máy kia vẫn chạy đúng tốc độ
     // (nhân vật remote bị dự đoán đi quá xa rồi giật về). Giờ chia nhỏ thành nhiều bước <=0.05s (tối đa 0.25s thực/khung; tab vừa bật lại sau khi ẩn thì không nhảy vọt).
     let acc=Math.min(rawDt,0.25);while(acc>0.0501){tick(0.05,false);acc-=0.05}
     // màn rạp phủ kín màn hình: chỉ chạy logic (nhân vật, mạng), gần như không vẽ 3D (1 khung/giây) → máy dồn sức cho video
-    Perf.begin();if(api.theater){theaterAcc+=rawDt;const draw=theaterAcc>1;if(draw)theaterAcc=0;tick(acc,draw)}else tick(acc);Perf.end();Perf.draw(performance.now());}
+    if(api.benchPre)api.benchPre();Perf.begin();if(api.theater){theaterAcc+=rawDt;const draw=theaterAcc>1;if(draw)theaterAcc=0;tick(acc,draw)}else tick(acc);Perf.end();Perf.draw(performance.now());if(api.benchPost)api.benchPost();}
   let theaterAcc=0;
   Perf.context(()=>({map:MAPID,q:TP.quality,pr:+curPR.toFixed(2)}));
   if(!TEST)loop();

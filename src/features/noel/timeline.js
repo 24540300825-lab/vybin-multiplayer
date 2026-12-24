@@ -56,6 +56,13 @@ export function buildEvents(turns = ['right', 'left']) {
 export const ORDER = ['wind', 'canal', 'gift', 'bells', 'finale'];
 /** số dấu cần có để vai này đạt */
 export const needOf = r => r.type === 'seq' ? r.steps.length : r.type === 'mash' ? r.n : r.type === 'beats' ? r.at.length : 1;
+/** R3-12 điểm chất lượng một vai: 0 = lỡ · 1 = tốt · 2 = hoàn hảo. Tính từ GIỜ BẤM đã ghi (hai máy ra cùng kết quả). x = giây từ lúc bắt đầu nhận phím */
+export const gradeOf = (e, r, marks, ok) => { const c = e.roles[r], M = marks.filter(Boolean); if (!ok) return c.type === 'beats' && M.length >= 2 ? 1 : 0; const x = M.map(m => m.at - e.q0); if (!M.length) return 1; const near = (v, m, h) => Math.abs(v - m) <= h + 1e-6;
+  if (c.type === 'tap') return near(x[0], c.beat ?? (c.win[0] + c.win[1]) / 2, (c.win[1] - c.win[0]) * .22) ? 2 : 1; if (c.type === 'hold') return M[0].at - (M[0].dn ?? M[0].at) - c.need <= c.slack * .55 ? 2 : 1; if (c.type === 'holdBeat') return near(x[0], c.beat, c.tol * .45) ? 2 : 1;
+  if (c.type === 'seq') return marks.every((m, i) => m && m.at - e.q0 - c.steps[i].win[0] <= (c.steps[i].win[1] - c.steps[i].win[0]) * .55) ? 2 : 1; if (c.type === 'mash') return x.at(-1) - x[0] <= c.within * .62 ? 2 : 1;
+  if (c.type === 'beats') return marks.reduce((a, m, i) => a + (m ? Math.abs(m.at - e.q0 - c.at[i]) : 1), 0) / c.at.length <= c.tol * .42 ? 2 : 1; return 1; };
+/** xếp hạng: mỗi vai mỗi sự kiện 0–2 điểm, tổng 20 → 5 sao (4 điểm một sao, tính nửa sao) */
+export const starsOf = pts => Math.round(pts / 4 * 2) / 2;
 export const assisted = (evs) => { const o = JSON.parse(JSON.stringify(evs)); for (const e of Object.values(o)) for (const r of Object.values(e.roles)) { if (r.type === 'beats') r.tol = 0.5; if (r.type === 'holdBeat') r.tol = 0.55; if (r.win) r.win = [r.win[0] - .15, r.win[1] + .15]; if (r.slack) r.slack += .4; } return o; };
 
 /** ước lượng lệch đồng hồ: inv(t0) → ans(t1,t2) nhận lúc t3; off = đồng hồ B − đồng hồ A (ms) */
@@ -113,6 +120,8 @@ export function createSession({sid, role, duo, events, solo = 'helper'}) {
     if (t >= e.q1 && S.open === k) { S.open = null; if (S.hold && S.hold.k === k) S.hold = null; acts.push({type: 'close', ev: k}); }
     if (!S.out[k] && t >= e.q1 + (S.duo ? GRACE : 0) + (S.authority() ? 0 : late)) { if (!S.authority()) S.log.push({why: 'no-res', d: {k, t}}); S.out[k] = {...result(k), by: S.authority() ? 'A' : 'local'}; acts.push({type: 'resolve', ev: k, out: S.out[k], packet: S.duo && role === 'A' ? {sid, ev: k, out: S.out[k]} : null}); } } return acts; };
   /** tổng kết thật theo từng vai */
-  S.total = () => { let a = 0, b = 0, sum = 0, of = 0; for (const k of ORDER) { const o = S.out[k]; if (!o) continue; a += o.A ? 1 : 0; b += o.B ? 1 : 0; sum += o.n; of += o.of; } return {A: a, B: b, events: ORDER.length, sum, of}; };
+  S.total = () => { let a = 0, b = 0, sum = 0, of = 0, pts = 0; for (const k of ORDER) { const o = S.out[k]; if (!o) continue; a += o.A ? 1 : 0; b += o.B ? 1 : 0; sum += o.n; of += o.of; pts += S.grade(k); } return {A: a, B: b, events: ORDER.length, sum, of, pts, stars: starsOf(pts)}; };
+  /** 0..4 điểm của một sự kiện (hai vai cộng lại) */
+  S.grade = k => { const o = S.out[k]; if (!o) return 0; if (o.by === 'jump') return 4; return gradeOf(events[k], 'A', S.marks.A[k], o.A) + gradeOf(events[k], 'B', S.marks.B[k], o.B); };
   return S;
 }

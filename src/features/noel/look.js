@@ -1,8 +1,9 @@
 // ÁNH SÁNG THEO CẢNH — bảng đạo diễn ánh sáng. THUẦN DỮ LIỆU + trộn (Round 2, tr. 15–17).
 // k: vị trí đèn chính (toạ độ xe, m) · kc: màu vùng sáng · sh: màu vùng tối · kw: độ tương phản 0..1 · r: hướng viền (toạ độ xe) | null = trăng thật · rc: màu viền · rw: độ mạnh viền
 // ex: phơi sáng nhân vật · dx: phơi sáng xe + tuần lộc · em: cửa sổ · mo: trăng · ck: mảng trăng · fg: mật độ không khí · w: vũng đèn dạ quang gần (0..1)
-const BASE = {k: [1.5, 2.1, 2.2], kc: [1.10, .98, .84], sh: [.38, .42, .64], kw: 1, r: null, rc: [.50, .68, 1.10], rw: 1, ex: .92, dx: 1, em: .60, mo: 1, ck: .8, wv: .85, fg: .00040, gc: [0, 0, 0]};
+const BASE = {k: [1.5, 2.1, 2.2], kc: [1.10, .98, .84], sh: [.38, .42, .64], kw: 1, r: null, rc: [.50, .68, 1.10], rw: 1, ex: .92, dx: 1, em: .60, mo: 1, ck: .8, wv: .85, fg: .00040, gc: [0, 0, 0], gt: 0, gs: 1.07, gk: 1};   // gt/gs/gk = ám màu · bão hoà · tương phản của cả khung (R3-10: theo đoạn, không theo từng máy)
 const ROOF = {k: [-2.0, 1.9, 1.2], kc: [1.12, .97, .80], sh: [.40, .42, .60], kw: .85, r: [.4, .7, -1], rc: [.45, .62, 1.0], rw: .8, ex: .80, dx: 1};
+const SEQ = [[/^S0[56]/, {gt: -.012, gs: 1.05, gk: 1.03}], [/^S0[789]|^S10/, {gt: .010, gs: 1.09}], [/^S11/, {gt: -.020, gs: 1.00}], [/^S12[AB]/, {gt: -.014, gs: 1.02}], [/^S12[DE]|^S13/, {gt: .008, gs: 1.09}], [/^S14|^S15A/, {gt: .004, gs: 1.05}], [/^S15[BCD]|^S16A/, {gt: .022, gs: 1.10}], [/^S16/, {gt: .010, gs: 1.05}]];
 export const LOOK = {
   // sân thượng: đèn cửa sổ + dây đèn nhà = nguồn chính bên trái xe; trời = viền
   S01A: {...ROOF, k: [2.4, 1.6, 2.6], rw: 1.5, sh: [.46, .48, .66], dx: 1.45}, S01B: {...ROOF, k: [3, 1.8, 1], rw: 1}, S01C: {...ROOF, k: [2.5, 1.2, 1.5]},
@@ -27,6 +28,6 @@ export const LOOK = {
   S16H: {...ROOF, k: [0, 1.4, 5], rw: 1.9}, S16D: {...ROOF, k: [-1.8, 1.6, 4.2], rw: 1.7, dx: 1.35, sh: [.50, .52, .72]}, S16E: {...ROOF, k: [-1.9, 1.5, 1.6], dx: 1.15, sh: [.48, .49, .66]},
 };
 LOOK.S03F = LOOK.S03E; LOOK.S16C = LOOK.S16G;
-export const lookOf = id => ({...BASE, ...(LOOK[id] || {})});
+export const lookOf = id => ({...BASE, ...((SEQ.find(q => q[0].test(id)) || [0, {}])[1]), ...(LOOK[id] || {})});
 /** trộn hai bảng (cùng không gian, chuyển êm trong một cảnh) */
 export function mixLook(a, b, k) { const o = {}; for (const n in b) { const x = a[n], y = b[n]; o[n] = Array.isArray(y) ? (Array.isArray(x) ? y.map((v, i) => x[i] + (v - x[i]) * k) : y.slice()) : typeof y === 'number' && typeof x === 'number' ? x + (y - x) * k : y; } return o; }

@@ -2,6 +2,7 @@
 // Sống ở trang VỎ (src/shell.js) → đổi map / nạp lại iframe game KHÔNG cắt nhạc. Game gọi window.__vyBgm('walk' | 'ptb' | 'off').
 //   walk : MỖI LÚC CHỈ 1 BÀI WALKTHROUGH — vào game chọn ngẫu nhiên 1 bài, hết bài đổi sang bài khác (chuyển mượt 2 s, không lặp bài vừa nghe)
 //   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
+//   end:<giây> : NHẠC KẾT chuyến xe Noel (assets/noel-audio/ride-end.m4a) — vào ở đoạn bay về, phát tiếp tới HẾT BÀI khi đã xuống xe / đổi map, rồi mới về danh sách walk
 //   off  : im (Workroom tập trung làm việc)
 // Ưu tiên nhạc của người chơi: khi đang bật Lofi / nhạc YouTube → nhạc nền tự nhỏ về 0, tắt nhạc của mình thì nhạc nền lên lại.
 // duck(k, s): nhạc lùi xuống khi có cuộc gọi / âm báo quan trọng. Âm lượng + bật/tắt lưu localStorage 'vyBgm'.
@@ -10,7 +11,7 @@ import {vurl} from './manifest.js';
 const KEY = 'vyBgm';
 const TRACKS = {walk: ['walk1', 'walk2', 'walk3', 'walk4'], ptb: ['photobooth']};
 const url = id => vurl('assets/bgm/' + id + '.m4a');
-export const BGM_TITLES = {walk1: 'Tuyết Đầu Mùa', walk2: 'Khu Vườn Lấp Lánh', walk3: 'Đèn Lồng Bên Hiên', walk4: 'Chiều Đông Ấm Áp', photobooth: 'Khoảnh Khắc Lung Linh'};
+export const BGM_TITLES = {walk1: 'Tuyết Đầu Mùa', walk2: 'Khu Vườn Lấp Lánh', walk3: 'Đèn Lồng Bên Hiên', walk4: 'Chiều Đông Ấm Áp', photobooth: 'Khoảnh Khắc Lung Linh', ride_end: 'RIDING 2 (Maybe Final)'};
 
 export function createBgm({userMusic = () => false} = {}) {
   let cfg = {vol: 0.45, on: true};
@@ -50,7 +51,7 @@ export function createBgm({userMusic = () => false} = {}) {
   const level = () => (cfg.on ? cfg.vol : 0) * duckK * (userMusic() ? 0 : 1);
   let lastT = performance.now();
   function tick() {
-    raf = 0; let busy = false; const now = performance.now(), dt = Math.min(0.25, (now - lastT) / 1000); lastT = now;
+    raf = 0; let busy = false; const now = performance.now(), dt = Math.min(0.25, (now - lastT) / 1000); lastT = now; if (endTick(dt)) busy = true;
     for (const name in decks) {
       const d = decks[name], want = scene === name ? 1 : 0;
       d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? 1.6 : 2.2)); if (Math.abs(want - d.cur) < 0.01) d.cur = want;   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS)
@@ -71,13 +72,23 @@ export function createBgm({userMusic = () => false} = {}) {
 
   // đổi bài ngay (nút ⏭ / ⏮ trên trình nhạc): chuyển mượt 1.2 s
   function skip(dir) {
-    if (scene !== 'walk') return; const d = deck('walk'); if (d.xf) return;
+    if (E && E.on) { endStop(1, true); return; } if (scene !== 'walk') return; const d = deck('walk'); if (d.xf) return;
     let id; if (dir < 0 && hist.length) { if (lastWalk) order.unshift(lastWalk); id = lastWalk = hist.pop(); setTimeout(emit, 0); } else id = nextWalk();
     const o = d.act === 'a' ? 'b' : 'a', y = d[o]; y.src = url(id); d.id = id; y.currentTime = 0; y.volume = 0;
     if (unlocked) y.play().catch(() => {});
     d.xfDur = 1.2; d.xf = performance.now(); d.from = d.act; d.act = o; setTimeout(() => { d.xfDur = 2; }, 1400); kick();
   }
+  // ---- nhạc kết: một đầu phát duy nhất, không nối. Trong lúc đang phát, lệnh 'walk' (đổi map, trả nhạc nền) được GIỮ LẠI tới khi hết bài; 'ptb' / 'off' / nút đổi bài thì nhường ngay
+  let E = null;
+  function endStart(t) {
+    if (!E) { const x = el(); x.src = vurl('assets/noel-audio/ride-end.m4a'); E = {x, k: 0, on: true}; x.addEventListener('ended', () => endStop(0, true)); }
+    E.on = true; const x = E.x; if (Number.isFinite(t) && Math.abs(x.currentTime - t) > .7) { try { x.currentTime = t; } catch (e) {} } if (scene) { scene = null; setTimeout(emit, 0); } if (unlocked && x.paused && level() > 0) x.play().catch(() => {}); kick();
+  }
+  function endStop(ms, walk) { const e = E; if (!e || !e.on) return; e.on = false; if (!ms) { e.x.pause(); e.x.removeAttribute('src'); e.x.load(); if (E === e) E = null; } if (walk) setScene('walk'); setTimeout(emit, 0); kick(); }
+  function endTick(dt) { const e = E; if (!e) return false; e.k += ((e.on ? 1 : 0) - e.k) * Math.min(1, dt * (e.on ? 9 : 2.6)); const L = level(), x = e.x; x.volume = Math.max(0, Math.min(1, L * 1.25 * e.k)); if (!e.on) { if (e.k < .012) { x.pause(); x.removeAttribute('src'); x.load(); E = null; } } else if (L === 0 && !x.paused) x.pause(); else if (L > 0 && x.paused && unlocked && !x.ended) x.play().catch(() => {}); return true; }
   function setScene(s) {
+    if (/^end:/.test(s)) return endStart(parseFloat(s.slice(4)));
+    if (E && E.on) { if (s === 'walk') return; endStop(1); }
     s = s === 'walk' || s === 'ptb' ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
     if (s) { const d = deck(s), x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; if (!d.xf && !o.paused) o.pause(); if (unlocked && x.paused) x.play().catch(() => {}); }
     kick();
@@ -95,9 +106,10 @@ export function createBgm({userMusic = () => false} = {}) {
     get level() { return level(); },      // âm lượng đang áp dụng (0 khi tắt / người chơi bật nhạc riêng / đang gọi)
     scene: setScene, unlock, skip, h, on(ev, fn) { (h[ev] ||= []).push(fn); },
     // trình nhạc HUD: đang phát gì (khi người chơi không bật nhạc riêng)
-    get info() { const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },
+    get info() { if (E && E.on) return {id: 'ride_end', title: BGM_TITLES.ride_end, sub: 'VIBE LAB · Chuyến xe Noel', playing: !!(cfg.on && unlocked), scene: 'end'}; const d = scene && decks[scene]; const id = d ? d.id : null; return {id, title: id ? BGM_TITLES[id] || id : '', sub: scene === 'ptb' ? 'VIBE LAB · Photobooth' : 'VIBE LAB · Nhạc nền game', playing: !!(cfg.on && scene && unlocked), scene}; },
     toggle() { cfg.on = !cfg.on; save(); kick(); emit(); return cfg.on; }, get cfg() { return cfg; }, get current() { return scene; }, get track() { const d = scene && decks[scene]; return d ? d.id : null; },
     get decks() { const o = {}; for (const n in decks) { const d = decks[n]; o[n] = {act: d.act, cur: +d.cur.toFixed(4), xf: !!d.xf, a: [(d.a.src || '').split('/').pop().split('?')[0], d.a.paused, +d.a.volume.toFixed(2)], b: [(d.b.src || '').split('/').pop().split('?')[0], d.b.paused, +d.b.volume.toFixed(2)]}; } return o; },
+    get end() { return E ? {on: E.on, t: +E.x.currentTime.toFixed(2), paused: E.x.paused, vol: +E.x.volume.toFixed(3), dur: E.x.duration} : null; },
     get debug() { const d = scene && decks[scene], x = d && d[d.act]; return x ? {paused: x.paused, t: +x.currentTime.toFixed(1), vol: +x.volume.toFixed(3), ready: x.readyState} : null; },
     setVol(v) { cfg.vol = Math.max(0, Math.min(1, +v)); save(); kick(); },
     setOn(v) { cfg.on = !!v; save(); kick(); emit(); },

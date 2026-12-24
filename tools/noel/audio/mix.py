@@ -24,9 +24,10 @@ L=[(g(e[1]),e[2]) for e in log if e[0]=='l' and g(e[1]) is not None]; tt=np.arra
 for k in M['loops']:
     v=np.interp(grid,tt,[l[1].get(k,0) for l in L],right=0); a=np.exp(-1/(.12*SR)); v=lfilter([1-a],[1,-a],v); s,d=M['clips'][k]; x=sfx[:,int(s*SR):int((s+d)*SR)]; idx=np.arange(n)%x.shape[1]; fx+=x[:,idx]*v
 e=np.abs(fx).max(0); a=np.exp(-1/(.16*SR)); e=np.maximum(e,lfilter([1-a],[1,-a],e)); fx*=np.where(e>.316,(np.maximum(e,1e-6)/.316)**(1/6-1),1); fx*=.8
-for k in base:
-    x=rd(f'{D}/ride-{k}.wav'); i=int(base[k]*SR); x=x[:,:n-i]; nx={'roof':LR,'city':LR+LC}.get(k)
-    if nx: j=int((nx-base[k])*SR); f=np.ones(x.shape[1]); m=min(len(f)-j,int(1.6*SR)); f[j:j+m]=np.linspace(1,0,m)**2; f[j+m:]=0; x=x*f
+EB=LR+150.05; base2={'roof':0,'city':LR,'end':EB}
+for k in base2:
+    x=rd(f'{D}/ride-{k}.wav'); i=int(base2[k]*SR); x=x[:,:n-i]; nx={'roof':LR}.get(k)
+    if nx: j=int((nx-base2[k])*SR); f=np.ones(x.shape[1]); m=min(len(f)-j,int(1.6*SR)); f[j:j+m]=np.linspace(1,0,m)**2; f[j+m:]=0; x=x*f
     mu[:,i:i+x.shape[1]]+=x
 y=mu*duck*.45*1.25+fx; fo=int(1.2*SR); y[:,-fo:]*=np.linspace(1,0,fo)**2; y*=float(os.environ['GAIN']) if 'GAIN' in os.environ else min(1.6,.89/np.abs(y).max())
 if len(sys.argv)>5: y=y[:,int(float(sys.argv[4])*SR):int(float(sys.argv[5])*SR)]

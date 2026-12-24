@@ -14,6 +14,7 @@ export const U = {
   uCam: {value: new THREE.Vector3()}, uTime: {value: 0}, uMoonC: {value: new THREE.Vector3(0.205, 0.285, 0.50)}, uSkyC: {value: new THREE.Vector3(0.060, 0.088, 0.180)}, uGndC: {value: new THREE.Vector3(0.026, 0.031, 0.058)},
   uWarmC: {value: new THREE.Vector3(1.0, 0.50, 0.20)}, uWarmK: {value: 0.30}, uEmK: {value: 0.62}, uFogC: {value: new THREE.Vector3(0.036, 0.050, 0.104)}, uFogD: {value: 0.00040}, uMoonD: {value: MOON}, uLM: {value: null},
   uMat: {value: []}, uEm: {value: []}, uAtlas: {value: null}, uAtlasE: {value: null},
+  uDis: {value: new THREE.Vector4(0, 0, 0, 0)}, uDisB: {value: new THREE.Vector4(2360, 3020, 0, 2560)},   // R3-13 KHU PHỐ TỐI: x = độ tối · y = bán kính sóng đã thắp (m) · z = gờ sáng ở đầu sóng | dải y0…y1, tâm sóng (x, y)
   uPulse: {value: new THREE.Vector4(0, 0, 1, 0)}, uPulseC: {value: new THREE.Vector3(1, 0.72, 0.36)},      // E4: vòng sáng lan trên phố (tâm x,y · bán kính · độ mạnh)
   uTreeL: {value: 0},                                                                                   // E5: cây Royal hắt sáng ấm xuống quảng trường, 0..1
   uFar: {value: 14000},
@@ -21,7 +22,7 @@ export const U = {
   uLm: {value: Array.from({length: 6}, () => new THREE.Vector4(0, 0, -999, 0))}, uLmC: {value: new THREE.Vector3(1, .62, .30)},   // tối đa 6 vũng đèn gần máy (đi cùng cột đèn thật trong dress.js)
 };
 const COMMON = `
-uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD,uTreeL,uCk,uWv,uMoonI;uniform vec4 uLm[6];uniform vec3 uLmC;uniform sampler2D uLM;uniform vec4 uPulse;
+uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD,uTreeL,uCk,uWv,uMoonI;uniform vec4 uLm[6];uniform vec3 uLmC;uniform sampler2D uLM;uniform vec4 uPulse,uDis,uDisB;
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
 vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.078,.070,.128),m=vec3(.024,.034,.084),z=vec3(.006,.011,.034);vec3 c=mix(h,m,smoothstep(0.,.20,t));c=mix(c,z,smoothstep(.16,.85,t));
@@ -29,22 +30,23 @@ vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.078,.070,.128),m=vec3(
 vec3 fogIt(vec3 c,vec3 p){if(!(c.r+c.g+c.b>=0.))c=vec3(.02);vec3 d=p-uCam;float l=length(d);float f=1.-exp(-pow(l*uFogD,1.15));vec3 v=d/max(l,.01);vec3 fc=mix(uFogC,skyCol(vec3(v.xy,abs(v.z)*.5+.01)),.55);return mix(c,fc,f);}
 vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.);vec2 e=smoothstep(vec2(0.),vec2(.03,.008),uv)*smoothstep(vec2(0.),vec2(.03,.008),1.-uv);vec4 t=texture2D(uLM,uv);return vec4(t.rgb,e.x*e.y);}
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên
+float litK(vec2 p,float lag){if(uDis.x<.001)return 1.;float q=smoothstep(uDisB.x-40.,uDisB.x+40.,p.y)*(1.-smoothstep(uDisB.y-40.,uDisB.y+40.,p.y))*uDis.x;if(q<.001)return 1.;float d=length(p-uDisB.zw)+vn(p*.055)*34.+lag,o=1.-smoothstep(uDis.y-13.,uDis.y,d);return mix(1.,o*(1.+uDis.z*exp(-pow((uDis.y-d)/20.,2.))),q);}
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
   float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);float ck=smoothstep(.30,.70,vn(p.xy*.0085+vec2(uTime*.004,3.7))*.66+vn(p.xy*.024+9.)*.34);vec3 L=uMoonC*uMoonI*nl*sh*mix(1.,mix(.22,1.70,ck),uCk)+mix(uGndC,uSkyC,n.z*.5+.5)*(.45+.55*ao)*1.22;
-  float w=m.r*m.r*9.*m.a;w=w/(1.+w*.16);L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
-  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.05/(1.3+t2/900.);}
+  float w=m.r*m.r*9.*m.a;w=w/(1.+w*.16)*litK(p.xy,16.);L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
+  float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.5*smoothstep(.15,.75,n.z)*exp(-max(p.z,0.)/9.);if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.05/(1.3+t2/900.);}
 #ifndef LITE
   for(int i=0;i<6;i++){vec4 q=uLm[i];if(q.w<.001)continue;vec3 d=q.xyz-p;float d2=dot(d,d);if(d2>1600.)continue;L+=uLmC*q.w*(.30+.70*max(dot(n,d)*inversesqrt(max(d2,.01)),0.))*(1.-smoothstep(500.,1600.,d2))/(1.+d2*.085);}
 #endif
   return L;}
-float winK(vec2 p){float b=smoothstep(.28,.74,vn(p*.0135+31.)*.7+vn(p*.041+5.)*.3);return mix(1.,mix(.20,1.50,b),uWv);}
+float winK(vec2 p){float b=smoothstep(.28,.74,vn(p*.0135+31.)*.7+vn(p*.041+5.)*.3);return mix(1.,mix(.20,1.50,b),uWv)*litK(p,0.);}
 `;
 // R3-02: model Meshy dùng CHUNG trăng, vũng đèn, sương, sóng sáng với cả thành phố; màu tuyết ép về đúng Snow.Drift nên không lệch tông. kit: x có bản đồ pháp tuyến · y cửa sổ theo khu · z có đèn · w tuyết phủ mặt trên
 const KITFN = `vec3 kitShade(vec3 t,vec3 n,vec3 V,float D,vec3 P,vec3 lp,float r,vec4 kit){float gr=t.g/max(t.r,.01),emk=kit.z*smoothstep(.30,.46,t.r-t.b)*smoothstep(.60,.72,t.r)*smoothstep(.50,.58,gr)*(1.-smoothstep(.80,.88,gr));
   float mn=min(t.r,min(t.g,t.b)),mx=max(t.r,max(t.g,t.b)),wh=smoothstep(.50,.72,mn)*(1.-smoothstep(.16,.30,mx-mn));vec3 alb=max(pow(t,vec3(1.30))*1.12,vec3(.070,.074,.092));float sn=max(wh,kit.w*smoothstep(.36,.66,n.z)*(1.-emk));
   float fd=1.-smoothstep(50.,150.,D);if(fd>.01&&sn>.1){vec2 q=P.xy*1.7+P.z;float a0=vn(q);n=normalize(n+vec3(a0-vn(q+vec2(.3,0.)),a0-vn(q+vec2(0.,.3)),0.)*.55*fd*sn);}
-  alb=mix(alb,vec3(.75,.84,1.)*mix(.55,1.,smoothstep(.45,.92,mx)),sn);alb*=mix(.92,1.06,r);float lo=1.-lmAt(P.xy).a,wf=exp(-max(P.z-1.,0.)/11.);vec3 c=alb*(cityLight(P,n,.16)+uWarmC*uWarmK*(.10+lo*.42)*wf*(.7+.6*r));c+=alb*uMoonC*uMoonI*.10*pow(1.-max(dot(n,V),0.),3.);if(kit.y>1.5){vec3 q=lp-vec3(0.,-.12,.50);c+=alb*vec3(1.,.55,.21)*1.5*uEmK*(1.-smoothstep(.50,.64,lp.z))/(.35+dot(q,q)*26.);}
-  if(emk>.01){float k=1.;if(kit.y>.5){float pane=h12(floor(lp.xy*.9+r*91.)+floor(lp.z*9.)*7.);k=mix(.55,1.10,pane)*step(.07,pane)*winK(P.xy)*(1.+.04*sin(uTime*(.7+pane)+pane*30.));}c=mix(c,vec3(1.,.47,.10)*2.15*k*uEmK+c*.25,emk);}return c;}`;
+  alb=mix(alb,vec3(.75,.84,1.)*mix(.55,1.,smoothstep(.45,.92,mx)),sn);alb*=mix(.92,1.06,r);float lo=1.-lmAt(P.xy).a,wf=exp(-max(P.z-1.,0.)/11.);vec3 c=alb*(cityLight(P,n,.16)+uWarmC*uWarmK*(.10+lo*.42)*wf*(.7+.6*r)*litK(P.xy,16.));c+=alb*uMoonC*uMoonI*.10*pow(1.-max(dot(n,V),0.),3.);if(kit.y>1.5){vec3 q=lp-vec3(0.,-.12,.50);c+=alb*vec3(1.,.55,.21)*1.5*uEmK*litK(P.xy,0.)*(1.-smoothstep(.50,.64,lp.z))/(.35+dot(q,q)*26.);}
+  if(emk>.01){float k=1.;if(kit.y>.5){float pane=h12(floor(lp.xy*.9+r*91.)+floor(lp.z*9.)*7.);k=mix(.55,1.10,pane)*step(.07,pane)*winK(P.xy)*(1.+.04*sin(uTime*(.7+pane)+pane*30.));}else k=litK(P.xy,0.);c=mix(c,vec3(1.,.47,.10)*2.15*k*uEmK+mix(vec3(.016,.024,.046),c*.25,min(k,1.)),emk);}return c;}`;
 // Tấm xa: ảnh chụp sẵn 16 hướng × 2 độ cao, quay về máy, nhận sáng bằng pháp tuyến thật. Độ sâu đẩy về phía máy nửa thân nhà để không bị mặt đất cắt.
 const IVS = `attribute vec2 position2;attribute vec4 i0,i1,i2;uniform vec3 uCam;uniform vec2 uH;varying vec3 vP,vR0,vR1,vR2;varying vec2 vQ;varying vec4 vF;varying float vR;varying vec3 vL;
 void main(){vec3 X=vec3(i0.x,i1.x,i2.x),Y=vec3(i0.y,i1.y,i2.y),Z=vec3(i0.z,i1.z,i2.z);float s=length(Z),sh=(length(X)+length(Y))*.5;vec3 C=vec3(i0.w,i1.w,i2.w)+Z*.5;vec3 d=uCam-C;float hl=max(length(d.xy),.01);vec2 h=d.xy/hl;float az=atan(dot(h,normalize(Y.xy)),dot(h,normalize(X.xy)));if(dot(X,X)<1e-6)az=0.;float fa=fract(az/6.2831853+1.)*16.;float el=clamp(atan(d.z,hl),0.,.70);
@@ -141,7 +143,7 @@ void main(){
   vec3 t=texture2D(uAtlas,vUv).rgb;if(uKit.x>.5){vec3 no=texture2D(uAtlasE,vUv).rgb*2.-1.;n=normalize(vec3(dot(vR0,no),dot(vR1,no),dot(vR2,no))+vec3(0.,0.,1e-4));if(dot(n,V)<-.35)n=-n;}
   c=kitShade(t,n,V,D,vP,vL,vR,uKit);
 #elif defined(ATLAS)
-  vec4 a=texture2D(uAtlas,vUv);vec3 e=texture2D(uAtlasE,vUv).rgb;vec3 alb=mix(pow(a.rgb,vec3(1.65)),vec3(.70,.79,.95),smoothstep(.30,.62,n.z));float wf=exp(-max(vP.z-1.,0.)/8.);c=alb*(cityLight(vP,n,.15)+uWarmC*uWarmK*(.16+.62*wf)*(.6+.8*vR))+e*e*vec3(1.,.60,.27)*(1.05+.5*vR)*uEmK*1.25*winK(vP.xy);
+  vec4 a=texture2D(uAtlas,vUv);vec3 e=texture2D(uAtlasE,vUv).rgb;vec3 alb=mix(pow(a.rgb,vec3(1.65)),vec3(.70,.79,.95),smoothstep(.30,.62,n.z));float wf=exp(-max(vP.z-1.,0.)/8.);c=alb*(cityLight(vP,n,.15)+uWarmC*uWarmK*(.16+.62*wf)*(.6+.8*vR)*litK(vP.xy,16.))+e*e*vec3(1.,.60,.27)*(1.05+.5*vR)*uEmK*1.25*winK(vP.xy);
 #else
   vec3 alb=vAlb.rgb;float ro=vAlb.w;vec3 em=vEm.rgb;float glow=em.r+em.g+em.b;
 #ifdef ROYAL
@@ -166,7 +168,7 @@ void main(){
     c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.12+.80*fr)*mix(.62,.18+1.15*rip,fa)*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
   }else if(vMt>.5&&vMt<1.5){vec3 R=reflect(-V,n);c=alb*(L*.55+skyCol(vec3(R.xy,abs(R.z)))*1.6+L*pow(max(dot(R,uMoonD),0.),24.)*1.5);}   // kim loại
   else{vec3 H=normalize(V+uMoonD);c+=uMoonC*pow(max(dot(n,H),0.),mix(60.,8.,ro))*(1.-ro)*.10;}
-  if(glow>.05){float win=vMt>4.5&&vMt<5.5?1.:0.;float k=1.;if(win>.5){float pane=h12(floor(vL.xy*.55+vR*91.)+floor(vL.z*.42)*7.);k=mix(.42,1.15,pane)*step(.10,pane)*(1.+.05*sin(uTime*(.7+pane)+pane*30.));k*=mix(1.,.72+.28*smoothstep(-.4,.5,fract(vL.z*.42)-.35),.6);k*=winK(vP.xy);}
+  if(glow>.05){float win=vMt>4.5&&vMt<5.5?1.:0.;float k=1.;if(win>.5){float pane=h12(floor(vL.xy*.55+vR*91.)+floor(vL.z*.42)*7.);k=mix(.42,1.15,pane)*step(.10,pane)*(1.+.05*sin(uTime*(.7+pane)+pane*30.));k*=mix(1.,.72+.28*smoothstep(-.4,.5,fract(vL.z*.42)-.35),.6);k*=winK(vP.xy);}else k*=litK(vP.xy,0.);
     c+=em*k*uEmK;}
 #endif
   c=fogIt(c,vP);gl_FragColor=vec4(c,1.);
@@ -220,11 +222,14 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
     if (rc && kj.royal && /Fir bough/.test(a.n)) {   // R3-02: cành cây Royal = cành Meshy, giữ đúng ma trận tầng cũ + một lớp so le ở giữa hai tầng → hết dáng đĩa xếp
       const R = X.subarray(rc[1] * 12, (rc[1] + rc[2]) * 12), {m, s: [sx, sy, sz], x: ox, z: oz} = kj.royal, I = kitI[m] || (kitI[m] = []), cx = hero.c || (hero.c = [-35.57, 3815]), put = (A, sc, dz, w) => { const c = Math.cos(w), q = Math.sin(w), T = [[c, -q], [q, c]], P = [A[3] - cx[0], A[7] - cx[1]], M2 = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (let r = 0; r < 2; r++) { for (let k = 0; k < 2; k++) M2[r][k] = (T[r][0] * A[k] + T[r][1] * A[4 + k]) * sc; M2[r][3] = (T[r][0] * P[0] + T[r][1] * P[1]) * sc + cx[r]; }
         for (let r = 0; r < 2; r++) I.push(M2[r][0] * sx, M2[r][1] * sy, 0, M2[r][3] + M2[r][0] * ox); I.push(0, 0, sz * (.34 + .66 * Math.hypot(A[0], A[4]) / 2.12) * sc, A[11] + dz + oz); };
-      for (let i = 0; i < rc[2]; i++) { const A = R.subarray(i * 12, i * 12 + 12), tier = Math.round((A[11] - 4.3) / 3.3), up = 1 + .30 * Math.max(0, (A[11] - 24) / 17), w0 = tier * .115; put(A, (1.02 + .06 * Math.sin(i * 7.3)) * up, .22 * Math.sin(i * 3.1), w0 + .07 * Math.sin(i * 5.7)); put(A, (.935 + .06 * Math.sin(i * 4.1)) * up, 1.62 + .2 * Math.sin(i * 1.3), w0 + .232 + .07 * Math.sin(i * 2.9)); if (A[11] > 38) { if (i % 2) put(A, 1.0, 2.4, i * .9); if (i % 3 === 0) put(A, .62, 3.3, i * 1.7); } }
+      let tipN = 0; for (let i = 0; i < rc[2]; i++) { const A = R.subarray(i * 12, i * 12 + 12), tier = Math.round((A[11] - 4.3) / 3.3), up = 1 + .30 * Math.max(0, (A[11] - 24) / 17), w0 = tier * .115; put(A, (1.02 + .06 * Math.sin(i * 7.3)) * up, .22 * Math.sin(i * 3.1), w0 + .07 * Math.sin(i * 5.7)); put(A, (.935 + .06 * Math.sin(i * 4.1)) * up, 1.62 + .2 * Math.sin(i * 1.3), w0 + .232 + .07 * Math.sin(i * 2.9)); if (A[11] > 38) { if (i % 2) put(A, 1.0, 2.4, i * .9); if (i % 3 === 0) put(A, .62, 3.3, i * 1.7); if (i < 400 && A[11] > 40 && tipN < 14) { put(A, .46 - .022 * tipN, 4.3 + .11 * tipN, tipN * 2.4 - Math.atan2(A[7] - cx[1], A[3] - cx[0])); tipN++; } } }   /* ngọn cây: vài cành nhỏ che lõi cụt dưới chân sao */
     } else if (rc) {   // cây Royal festival tree: đèn do màn FINALE điều khiển
       const L = a.lods[0], g = geoOf(L, false), n = rc[2], R = X.subarray(rc[1] * 12, (rc[1] + n) * 12), inst = (gg) => { const B0 = new THREE.InstancedInterleavedBuffer(R.slice(), 12); ['i0', 'i1', 'i2'].forEach((q, i) => gg.setAttribute(q, new THREE.InterleavedBufferAttribute(B0, 4, i * 4))); gg.instanceCount = n; };
       if (/canopy core/.test(a.n)) {   // tách ngôi sao (z > 44,6 m trong toạ độ cây) thành vật riêng cho người B mang lên
-        const pm = g.attributes.pm, I = g.index.array, A = [], S = []; for (let t = 0; t < I.length; t += 3) (pm.getZ(I[t]) * L.s + L.c[2] > 44.55 && pm.getZ(I[t + 1]) * L.s + L.c[2] > 44.55 ? S : A).push(I[t], I[t + 1], I[t + 2]);
+        const pm = g.attributes.pm, I = g.index.array, A = [], S = [];   // R3-007: tách theo KHỐI LIỀN của lưới (cả năm cánh), không cắt ngang ở một cao độ — trước đây hai cánh dưới bị bỏ lại trên cây
+        { const zf = i => pm.getZ(i) * L.s + L.c[2], id = new Map(), W0 = new Int32Array(pm.count), P = []; for (let i = 0; i < pm.count; i++) { const k = pm.getX(i) + '|' + pm.getY(i) + '|' + pm.getZ(i); let v = id.get(k); if (v == null) { v = P.length; id.set(k, v); P.push(v); } W0[i] = v; } const fd = a => { while (P[a] !== a) a = P[a] = P[P[a]]; return a; }; for (let t = 0; t < I.length; t += 3) { const x = fd(W0[I[t]]); P[fd(W0[I[t + 1]])] = x; P[fd(W0[I[t + 2]])] = x; }
+          const lo = new Map(), hi = new Map(); for (let t = 0; t < I.length; t++) { const c = fd(W0[I[t]]), z = zf(I[t]); lo.set(c, Math.min(lo.get(c) ?? 1e9, z)); hi.set(c, Math.max(hi.get(c) ?? -1e9, z)); } const isS = c => hi.get(c) > 44.55 && lo.get(c) > 40; let any = false; for (const c of hi.keys()) if (isS(c)) any = true;
+          for (let t = 0; t < I.length; t += 3) ((any ? isS(fd(W0[I[t]])) : zf(I[t]) > 44.55 && zf(I[t + 1]) > 44.55) ? S : A).push(I[t], I[t + 1], I[t + 2]); window.__starSplit = {any, tri: S.length / 3, z: [...hi.keys()].filter(isS).map(c => [+lo.get(c).toFixed(2), +hi.get(c).toFixed(2)])}; }
         const gs = g.clone(); gs.setIndex(S); g.setIndex(A); inst(gs); hero.base = new THREE.Matrix4().set(...R.subarray(0, 12), 0, 0, 0, 1);
         const sm = matFor({ROYAL: 1}, {uRoy: {value: new THREE.Vector4(1e4, 1, 0, 1)}}); sm.uniforms = {...U, uObj: {value: hero.base.clone()}, uC0: {value: new THREE.Vector3()}, uS0: {value: 1}, uRoy: {value: new THREE.Vector4(1e4, 1, 0, 1)}}; setU(sm, L); gs.instanceCount = 1;
         let z0 = 1e9, z1 = -1e9; for (const i of S) { const z = pm.getZ(i) * L.s + L.c[2]; z0 = Math.min(z0, z); z1 = Math.max(z1, z); } hero.star = {mesh: add(gs, sm), obj: sm.uniforms.uObj.value, roy: sm.uniforms.uRoy.value, local: new THREE.Vector3(0, 0, (z0 + z1) / 2), h: z1 - z0}; hero.star.mesh.name = 'NOEL_STAR'; }
