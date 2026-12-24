@@ -35,7 +35,7 @@ vec3 lampS(vec3 r,vec3 wp,float p){vec3 s=vec3(0.);for(int i=0;i<2;i++){vec3 d=u
 `;
 const SURF = {
   '': '',
-  gold: `vec3 F0=mix(diffuseColor.rgb/max(max(diffuseColor.r,diffuseColor.g),.05),vec3(1.,.60,.21),.62)*.86;vec3 F=F0+(1.-F0)*pow(1.-nvR,5.);cR=cR*.42+F*(envN(rR)*1.0+uRKC*.72*pow(max(dot(rR,uRK.xyz),0.),14.)+uRRC*1.1*uRR.w*pow(max(dot(rR,uRR.xyz),0.),20.)+lampS(rR,wpR,9.));`,
+  gold: `vec3 F0=mix(diffuseColor.rgb/max(max(diffuseColor.r,diffuseColor.g),.05),vec3(1.,.60,.21),.62)*.86;vec3 F=F0+(1.-F0)*pow(1.-nvR,5.);cR=cR*.42+F*(envN(rR)*1.0+uRKC*.72*pow(max(dot(rR,uRK.xyz),0.),14.)+uRRC*1.1*uRR.w*pow(max(dot(rR,uRR.xyz),0.),20.)+min(lampS(rR,wpR,9.)*.62,vec3(1.1)));`,
   paint: `float FR=.05+.60*pow(1.-nvR,5.);cR=cR*1.06+diffuseColor.rgb*uRKC*.30*pow(max(dot(rR,uRK.xyz),0.),5.)+FR*(envN(rR)*1.25+lampS(rR,wpR,30.)*1.3)+uRKC*.13*pow(max(dot(rR,uRK.xyz),0.),46.);`,
   rope: `cR=diffuseColor.rgb*(mix(uRSC,uRKC,lR)*1.25+.10)+uRRC*.05*fR;`,
   glass: `float gc=.55+.45*pow(nvR,1.6);cR=vec3(2.5,1.30,.46)*gc;`,

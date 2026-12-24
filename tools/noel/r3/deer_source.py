@@ -55,6 +55,11 @@ def chans(jj, BB, an):
     return r
 exp('Reindeer_Run_Gallop_v2.001', '/tmp/_gal.glb'); g1 = chans(*load('/tmp/_gal.glb'), load('/tmp/_gal.glb')[0]['animations'][0]); g0 = chans(j, B, j['animations'][0]); dif = max(np.abs(np.abs(g1[k][1]) - np.abs(g0[k][1])).max() if g1[k][1].shape == g0[k][1].shape else 9 for k in g0 if k in g1); print('đối chiếu clip phi cũ / file gốc: lệch lớn nhất', dif, '· kênh', len(g0), len(g1), 'thiếu', [k for k in g0 if k not in g1][:5])
 exp('Reindeer_Rest_To_Run', '/tmp/_run.glb'); jr, BR = load('/tmp/_run.glb'); cr = chans(jr, BR, jr['animations'][0])
+# GLB đang dùng có head.x là CON của c_head.x (c_head.x mang chuyển động, head.x đứng yên); bản xuất mới gộp cả vào head.x → chép kênh đầu sang c_head.x
+g = lambda pa: max(np.abs(np.abs(g1[('head.x', pa)][1]) - np.abs(g0[('c_head.x', pa)][1])).max(), 0)
+print('đầu: clip phi, head.x (mới) so với c_head.x (cũ) lệch', g('translation'), g('rotation')); assert g('translation') < 2e-3 and g('rotation') < 2e-2
+for pa in ('translation', 'rotation', 'scale'):
+    if ('head.x', pa) in cr: cr[('c_head.x', pa)] = cr[('head.x', pa)]; T, V, ip = cr[('head.x', pa)]; cr[('head.x', pa)] = (T[:1], np.array([[0, 0, 0, 1] if pa == 'rotation' else [1, 1, 1] if pa == 'scale' else [0, 0, 0]], np.float32), ip)
 an = {'name': 'Rest_To_Run', 'channels': [], 'samplers': []}; tcache = {}
 def add(arr, typ, mm=False):
     while len(B) % 4: B.append(0)
