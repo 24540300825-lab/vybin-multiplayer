@@ -4,7 +4,7 @@
    Chiếu 1 lần cho mỗi tab (F5, đổi nhân vật, quay về từ đăng nhập Google thì không chiếu lại). ?intro=1 ép chiếu · ?nointro tắt.
    Trình duyệt cấm tự phát tiếng khi người chơi chưa bấm gì → phim vẫn chạy, có nút bật tiếng; cú bấm đầu tiên chỉ bật tiếng.
    Bấm lúc đang chiếu = sang cảnh kế (mốc do chủ dự án chốt: khung 72 · 222 · 300 · 408 của bản gốc 30 fps); sau mốc cuối không bỏ qua được.
-   Phim được tải TRỌN vào bộ nhớ trong lúc chiếu logo rồi mới phát → không khựng vì mạng. 16 s đầu là 24 fps gốc (bản giao 30 fps lặp 1/5 khung → giật), phần logo 30 fps.
+   Phim được tải TRỌN vào bộ nhớ trong lúc chiếu logo rồi mới phát → không khựng vì mạng. Bản web khử nhiễu của chủ dự án, chép nguyên luồng hình; chỉ đổi giờ hiện khung ở 16 s đầu (24 fps gốc đóng trong 30 fps, lặp 1/5 khung → giật).
    Lỗi / mạng đứng ở bất cứ bước nào → bỏ qua bước đó, không bao giờ chặn đường vào game. */
 (function () {
   var R = document.documentElement, q = location.search, force = /[?&]intro=1\b/.test(q), KEY = 'vlIntro', go = !force ? false : true;
@@ -21,7 +21,7 @@
   var $ = function (s) { return root.querySelector(s) }, A = $('.vi-a'), M = $('.vi-m'), H = $('.vi-h'), K = $('.vi-k'), P = $('.vi-p'), S = $('.vi-s'), W = $('.vi-w');
   /* AV1 10 bit nhẹ hơn cùng chất lượng; máy không giải mã được thì dùng H.264 */
   var av1 = !!M.canPlayType('video/mp4; codecs="av01.0.08M.10"'), urls = [], pct = 0;
-  function file(n, h264) { return DIR + n + (av1 && !h264 ? '.av1' : '') + (n === 'intro' ? '.v2.mp4' : '.v1.mp4') }
+  function file(n, h264) { return DIR + n + (av1 && !h264 ? '.av1' : '') + (n === 'intro' ? '.v3.mp4' : '.v2.mp4') }
   function pull(v, n, h264, prog) {   /* tải trọn → blob; sẵn sàng khi giải mã được khung đầu */
     var u = file(n, h264);
     return fetch(u).then(function (r) { if (!r.ok || !r.body) throw r.status; var tot = +r.headers.get('content-length') || 0, got = 0, parts = [], rd = r.body.getReader();
