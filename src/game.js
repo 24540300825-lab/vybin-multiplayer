@@ -25,6 +25,7 @@ import './hud.js';
 import {SFX} from './sfx.js';
 import {makeAO,aoGrid,AOU} from './ao.js';
 import {initPins} from './ui/pins.js';
+import {fastRaycast} from './fast-raycast.js';
 import {LazyMouth} from './lazyrig.js';
 import {setupHanaChar,syncHanaLight} from './char-hana.js';
 
@@ -351,7 +352,7 @@ ${HANA_COLOR}
   // mẫu Scatter (SF_BiomeProxy_* / SF_SourceProxy_* / SF_BiomeSurface_*: đá, cỏ Plant_01, hoa, bụi, cây) nằm ở gốc toạ độ GLB = góc trước-trái phòng khách → hiện thành cụm đá + lá phẳng dính tường. Chỉ là mẫu cho instancing → ẩn (mesh thường, không đụng InstancedMesh).
   {const wp=new THREE.Vector3();let n=0;env.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible)return;let tpl=false;for(let q=o;q&&q!==scene;q=q.parent)if(/^\.?SF_(Biome|Source)/.test(q.name||'')){tpl=true;break}
     if(!tpl)return;o.getWorldPosition(wp);env.worldToLocal(wp);if(Math.abs(wp.x)<0.01&&Math.abs(wp.z)<0.01){o.visible=false;n++}});if(n)console.log('env: ẩn '+n+' mẫu scatter ở gốc toạ độ')}
-  const envMeshes=[];const byName={};
+  const envMeshes=[];let rayWarm=null,rayOk=false;const byName={};
   env.traverse(o=>{byName[o.name]=o;if(o.isMesh){envMeshes.push(o);const m=o.material;const tr=m&&(m.transparent||m.opacity<1);o.userData.glass=tr||/glass/i.test(o.name);
     if(!tr){o.castShadow=true;}o.receiveShadow=true;}});
   const isUnder=(o,name)=>{while(o){if(o.name===name)return true;o=o.parent}return false};
@@ -1404,7 +1405,7 @@ ${HANA_COLOR}
   $('bSleep').onclick=cmdSleep;$('bWake').onclick=cmdWake;
   $('bSit').onclick=()=>cmdSit();$('bType').onclick=()=>{if(P.mode==='type')cmdSit('sit');else cmdSit('type')};
   $('bOff').onclick=cmdOffChair;$('bBlink').onclick=()=>local.blink();
-  let pinsUpd=null;
+  let pinsUpd=null;rayWarm=fastRaycast(envMeshes);   // dò tia nhanh (nhắc tương tác, bấm chuột để đi): chuẩn bị dần 1 ms / khung
   // ===== nút tương tác ghim 3D: ghế / giường / TV / cửa (src/ui/pins.js; thông số Figma trong docs/UI.md) =====
   {const ctr=n=>{const o=byName[n];if(!o)return null;env.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o);return b.isEmpty()?null:b};
    const mid=(b,dy)=>b?new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y+dy,(b.min.z+b.max.z)/2):null;
@@ -1762,7 +1763,7 @@ ${HANA_COLOR}
       gr.list.forEach(o=>removed.add(o));gs.forEach(g=>g.dispose())}
     removed.forEach(o=>{o.parent&&o.parent.remove(o)});
     for(let i=envMeshes.length-1;i>=0;i--)if(removed.has(envMeshes[i]))envMeshes.splice(i,1);
-    out.forEach(m=>envMeshes.push(m));
+    out.forEach(m=>envMeshes.push(m));if(rayWarm){rayWarm=fastRaycast(envMeshes);rayOk=false}
     optStats.before=before;optStats.after=before-removed.size+made;
     // ===== InstancedMesh khổng lồ (cỏ/bụi rải trong GLB) -> chia ô 8m: frustum-cull theo ô + LOD mật độ theo khoảng cách + chỉ ô gần mới đổ bóng =====
     {const lst=[];env.traverse(o=>{if(o.isInstancedMesh&&o.count>24)lst.push(o)});
@@ -2327,7 +2328,7 @@ ${HANA_COLOR}
           else{TP.post=false;try{localStorage.setItem('vyPostLvl','2')}catch(e){}toast('Post-fx lỗi: đã tắt tự động (giữ nguyên toon + ánh sáng)');}}}}
       else renderer.render(api.rideScene||scene,camera);
       if(window.__shot){const f=window.__shot;window.__shot=null;f()}
-      adaptRes(rawDt);if(pinsUpd)pinsUpd();}
+      adaptRes(rawDt);if(rayWarm&&!rayOk)rayOk=rayWarm(1);if(pinsUpd)pinsUpd();}
   }
   // Quay lại tab sau một lúc ở tab khác: vài khung đầu luôn khựng (trình duyệt nạp lại tài nguyên GPU đã bị thu hồi, GC, kênh mạng nối lại…).
   // Trước đây: (1) bước bắt kịp thời gian chạy dồn 0.25s mô phỏng ngay khung đầu, (2) bộ tự co độ phân giải coi các khung khựng đó là "máy yếu"

@@ -1,0 +1,10 @@
+// So fast-raycast với THREE.Mesh.raycast gốc: 1500 tia, lưới có/không index, scale âm, nhiều vật liệu. node tools/fast_raycast_test.mjs <thư mục three>
+import {readFileSync, writeFileSync, mkdtempSync} from 'fs'; import {pathToFileURL} from 'url'; import {tmpdir} from 'os'; import {join} from 'path';
+const tu = pathToFileURL(join(process.argv[2], 'build/three.module.js')).href, dir = mkdtempSync(join(tmpdir(), 'fr-')); writeFileSync(join(dir, 'f.mjs'), readFileSync(new URL('../src/fast-raycast.js', import.meta.url), 'utf8').replace("'three'", `'${tu}'`));
+const THREE = await import(tu), {fastRaycast} = await import(pathToFileURL(join(dir, 'f.mjs')).href); const L = [], rnd = () => Math.random() * 2 - 1;
+for (let k = 0; k < 8; k++) { let g = k % 2 ? new THREE.TorusKnotGeometry(1, .3, 400, 40) : new THREE.SphereGeometry(1, 160, 120); if (k % 3 === 0) g = g.toNonIndexed(); let m = new THREE.MeshBasicMaterial({side: k % 3}); if (k === 5) { const n = g.index.count, h = Math.floor(n / 6) * 3; g.clearGroups(); g.addGroup(0, h, 0); g.addGroup(h, n - h, 1); m = [m, new THREE.MeshBasicMaterial({side: 2})]; }
+  const o = new THREE.Mesh(g, m); o.position.set(rnd() * 3, rnd() * 3, rnd() * 3); o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.scale.set(k === 4 ? -1 : 1.3, 1, .8); o.updateMatrixWorld(true); L.push(o); }
+const rays = Array.from({length: 1500}, () => { const r = new THREE.Raycaster(); r.set(new THREE.Vector3(rnd() * 6, rnd() * 6, rnd() * 6), new THREE.Vector3(rnd(), rnd(), rnd()).normalize()); r.far = Math.random() < .5 ? 5 : Infinity; return r; });
+const go = () => { const t = performance.now(), a = rays.map(r => r.intersectObjects(L, false).map(h => L.indexOf(h.object) + ':' + h.faceIndex + ':' + h.distance.toFixed(5)).sort().join('|')); return [a, performance.now() - t]; };
+const [a, ta] = go(); const w = fastRaycast(L); while (!w(1)); const [b, tb] = go(); let bad = 0; a.forEach((x, i) => { if (x !== b[i]) bad++; });
+console.log(`${1500 - bad}/1500 tia khớp · trúng ${a.filter(Boolean).length} · gốc ${ta.toFixed(0)} ms → nhanh ${tb.toFixed(0)} ms`); process.exit(bad ? 1 : 0);
