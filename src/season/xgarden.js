@@ -12,7 +12,7 @@ import {fetchBuf} from '../assets.js';
 import {GARDEN, TERRACE, COL_R, CLEAR} from './xmas-garden-data.js';
 import {HOUSE, WASH} from './xmas-house-data.js';
 
-const BASIS = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
+const BASIS = new URL('../../assets/basis/', import.meta.url).href;   // tự chứa bộ giải nén, không phụ thuộc máy chủ ngoài
 const TER = [-9.6, 13.06, 2.0];                                            // toạ độ xmasdeck → toạ độ vườn
 // cỡ trên màn hình (px, đường kính) để dùng L0 / L1; nhỏ hơn → L2; nhỏ hơn `min` → ẩn. Theo preset đồ hoạ của game.
 const LV = {low: {a: 520, b: 170, min: 9, far: 55, shadow: 0, lights: 0}, medium: {a: 380, b: 125, min: 7, far: 75, shadow: 12, lights: 4}, high: {a: 270, b: 95, min: 5, far: 110, shadow: 16, lights: 8}, ultra: {a: 190, b: 70, min: 4, far: 150, shadow: 20, lights: 10}};

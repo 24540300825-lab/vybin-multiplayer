@@ -49,7 +49,7 @@ const OCCF_GLSL=`
 `;
 export function init(ctx){
   const envG=ctx.env,treeG=ctx.tree,MAPID=window.MAPID;
-  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){try{renderer=new THREE.WebGLRenderer({antialias:false})}catch(e2){throw new Error('Trình duyệt chưa bật tăng tốc đồ hoạ. Vào Cài đặt trình duyệt → Hệ thống → bật "Sử dụng tính năng tăng tốc đồ hoạ", rồi mở lại trình duyệt')}}
   Perf.attach(renderer);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

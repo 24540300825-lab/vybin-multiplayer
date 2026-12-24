@@ -93,8 +93,15 @@ async function boot() {
   const EXT = extAsset(), mapKey = mapId === 'exterior' ? EXT : 'map-' + mapId;
   eng.init({xgOn: !!XG, xgIndoor: !!XG && !/^(exterior|xmas)/.test(mapId), env: files[mapKey], ext: mapId !== 'exterior' ? files[EXT] || null : null, houseL2: EXT !== 'map-exterior', houseLv: 2, localGlb: files['char-' + slot], localSlot: slot, mapId, hana: hanaKit, season: SEASON ? {id: SEASON, garden: XG ? await XG.catch(() => null) : null, glb: seasonAsset ? files[seasonAsset] : null, glbs: [seasonAsset, ...seasonParts].filter(Boolean).map(k => files[k]).filter(Boolean), rooftop: rooftopSeason(houseLevel())} : null});
   const api = eng.api;
-  if (XG && api.xPots) { let M = null, g = null; try { M = await XG; g = await M.loadXGarden(window.VY.renderer, 'indoor'); } catch (e) { console.warn('[xgarden] trong phòng', e); } api.mountXIndoor(M, g); }
-  if (XG) { try { const M = await XG; const [g, h] = await Promise.all([M.loadXGarden(window.VY.renderer), M.loadXGarden(window.VY.renderer, 'house').catch(e => { console.warn('[xgarden] nhà', e); return null; })]); api.mountXGarden(M, g, h); } catch (e) { console.warn('[xgarden]', e); } }
+  // Đồ Noel (24 MB) KHÔNG được giữ chân người chơi: chờ tối đa vài giây (có sẵn trong cache thì kịp ngay), chưa xong thì vào game trước, tải xong tự hiện.
+  // Trước đây chờ vô thời hạn → mạng chậm / máy chủ bộ giải nén bị chặn là đứng mãi ở 75% (máy Vy, 25/12).
+  if (XG) {
+    const R0 = window.VY.renderer, opt = (p, n) => p.catch(e => { console.warn('[xgarden]', n, e); return null; }), load = (M, k) => opt(M.loadXGarden(R0, k), k), t0 = performance.now(), soon = p => Promise.race([p, new Promise(r => setTimeout(r, Math.max(0, 5000 - (performance.now() - t0))))]);
+    const safe = f => { try { f(); } catch (e) { console.warn('[xgarden] dựng', e); } };
+    const jobs = opt(XG, 'mã').then(M => { if (!M) { if (api.xPots) safe(() => api.mountXIndoor(null, null)); return; }
+      const a = api.xPots ? load(M, 'indoor').then(g => safe(() => api.mountXIndoor(M, g))) : null, b = Promise.all([load(M, 'kit'), load(M, 'house')]).then(([g, h]) => { if (g) safe(() => api.mountXGarden(M, g, h)); }); return Promise.all([a, b]); });
+    let done = false; jobs.then(() => { done = true; }); LB(80, 'Trang trí Noel...'); await soon(jobs); if (!done) console.warn('[xgarden] chưa tải xong sau 5 s → vào game trước, đồ Noel hiện sau');
+  }
   LB(88, 'Biên dịch shader...');
   let warmed = false; try { warmed = localStorage.getItem('vyWarm') === mapId; } catch (e) {}   // lần sau: trình duyệt đã cache shader → chờ ngắn hơn
   try { await Promise.race([api.warm(), new Promise(r => setTimeout(r, warmed ? 4000 : 12000))]); } catch (e) { console.warn('warm', e); }
