@@ -11,7 +11,7 @@ export default {
   id: 'ambient-dialogue',
   async init(ctx) {
     const V = window.VY, {api, sess, slot, other, mapId} = ctx; if (!V || !V.local || !slot) return;
-    const cfg = {on: true, voice: true, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} if (cfg.vo !== 3) { cfg.voice = true; cfg.vo = 3; }   /* 24.12: giọng đã chốt (Vy = V1, Bin = B2) → bật mặc định cho mọi máy, một lần */
+    const cfg = {on: true, voice: true, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} if (cfg.vo !== 4) { cfg.voice = true; cfg.sub = 'en'; cfg.vo = 4; try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }   /* 24.12: giọng đã chốt (Vy = V1, Bin = B2) + phụ đề tiếng Anh → bật mặc định cho mọi máy, một lần */
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
     const bank = await fetch(vurl('src/dialogue/bank.en-vo.json')).then(r => r.json()), voice = await createVoice({cfg}), sub = mountAmbientSubtitle();
     const now = () => (performance.timeOrigin + performance.now()) / 1000, C = createContext({V, api, sess, slot, mapId, now});

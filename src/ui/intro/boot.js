@@ -70,7 +70,7 @@
     an(f, [{opacity: 0}, {opacity: 1}], {duration: glow ? 750 : T, delay: glow ? T - 750 : 0, easing: 'cubic-bezier(.5,0,.4,1)'});
     setTimeout(function () { st.remove(); g.remove(); hush(); urls.forEach(function (u) { URL.revokeObjectURL(u) }); okDone();   /* đã trắng hẳn: mới cho game bắt đầu nạp */
       var t0 = performance.now(); (function wait() { var c = D.getElementById('lcv'), run = c && c.classList.contains('live'), t = performance.now() - t0;
-        if ((run && t > 450) || t > 3500 || (!c && t > 900)) { root.style.pointerEvents = 'none'; root.style.background = 'none'; K.remove(); an(f, [{opacity: 1}, {opacity: 0}], {duration: 950, easing: 'cubic-bezier(.45,0,.35,1)'}).onfinish = function () { root.remove(); if (AC) AC.close().catch(function () {}); off() } }
+        if ((run && t > 450) || t > 9000 || (!c && t > 900)) { root.style.pointerEvents = 'none'; root.style.background = 'none'; K.remove(); an(f, [{opacity: 1}, {opacity: 0}], {duration: 950, easing: 'cubic-bezier(.45,0,.35,1)'}).onfinish = function () { root.remove(); if (AC) AC.close().catch(function () {}); off() } }
         else setTimeout(wait, 40) })() }, T + 60) }
   /* cứ .25 s: nạp trước đoạn chờ, hiện nút, canh phim đứng */
   wd = setInterval(function () { if (D.hidden) { still = 0; return }

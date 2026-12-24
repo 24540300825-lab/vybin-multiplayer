@@ -10,6 +10,7 @@ export async function createStage(canvas, base, {start = 0, ver = 'v1', theme = 
   const get = async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(r.status + ' ' + f); return r; };
   const img = async f => createImageBitmap(await (await get(f)).blob());
   if (theme) ver = theme + '.' + ver;
+  const pre = Promise.all([img('runners.v1.webp'), img(`frame.${ver}.webp`)]); pre.catch(() => {});   // tải song song với bảng cảnh → vào hình sớm hơn
   const M = await (await get(`scenes.${ver}.json`)).json(), N = M.order.length;
   const rooms = new Map();                                       // chỉ giữ phòng hiện tại + kế tiếp
   const load = id => { let r = rooms.get(id); if (!r) { r = {id, d: M.rooms[id], bmp: null, bad: 0}; rooms.set(id, r); img(r.d.file).then(b => { if (rooms.get(id) === r && !dead) r.bmp = b; else b.close(); }).catch(() => { r.bad = 1; }); } return r; };
@@ -22,8 +23,7 @@ export async function createStage(canvas, base, {start = 0, ver = 'v1', theme = 
   const Z = (k, i, d) => TH ? (i == null ? TH[k] : TH[k][i]) : d;
   let dead = false, W = 1920, S = 1, CX = 880, back = null, frame = null, mist = null;
   let idx = ((start % N) + N) % N;
-  const [run, orn] = await Promise.all([img('runners.v1.webp'), img(`frame.${ver}.webp`)]);
-  const first = load(M.order[idx]); for (let i = 0; i < 600 && !first.bmp && !first.bad; i++) await new Promise(r => setTimeout(r, 16));
+  const first = load(M.order[idx]), [run, orn] = await pre; for (let i = 0; i < 600 && !first.bmp && !first.bad; i++) await new Promise(r => setTimeout(r, 16));
   if (!first.bmp) throw new Error('phòng đầu không tải được');
   // ---- phối cảnh
   const PR = 235, PF = 520, V = 2.3, YH = 580, EYE = 1.2, BASE = YH + EYE * PR;       // người chạy: 235 px/m · tầng tiền: 520 px/m
@@ -108,7 +108,7 @@ export async function createStage(canvas, base, {start = 0, ver = 'v1', theme = 
   }
   const each = f => { segs.forEach((s, i) => { const a = i ? Math.max(0, X(s.x0, PF)) : 0, b = i < segs.length - 1 ? Math.min(W, X(xEnd(s), PF)) : W; if (b - a < .5) return; g.save(); g.beginPath(); g.rect(a, 0, b - a, H); g.clip(); f(s, a, b, i); g.restore(); }); };
   function walls(s, a, b, i, near) { if (i < segs.length - 1 && xEnd(s) > cam) side(xEnd(s), s, near); if (s.prev && s.x0 < cam) side(s.x0, s, near); }
-  function draw() {
+  function draw(cover = 0) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.setTransform(S, 0, 0, S, 0, 0);
     each((s, a, b, i) => { const d = s.r.d;
       if (d.kind === 'in') { floorIn(s, a, b); ceiling(s, a, b); plane(s, d.planes[0], a, b); veil(d.planes[1].veil, a, b, Y(0, d.planes[0].p)); walls(s, a, b, i, 0); for (const l of d.planes.slice(1)) plane(s, l, a, b); }
@@ -118,6 +118,7 @@ export async function createStage(canvas, base, {start = 0, ver = 'v1', theme = 
     each((s, a, b, i) => { walls(s, a, b, i, 1); for (const [n, x, y, sc, f] of s.r.d.front) for (let k = 0; k < Math.max(1, Math.round(s.len / s.r.d.w)); k++) put(s.r, n, s.x0 + x + k * s.r.d.w, y, PF, sc, f); snow(s, 1); });
     for (let i = 0; i < segs.length - 1; i++) post(segs[i], xEnd(segs[i]));
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(frame, 0, 0);
+    if (cover > 0) { g.globalAlpha = cover * cover * (3 - 2 * cover); g.fillStyle = theme === 'noel' ? '#285440' : theme === 'teal' ? '#e8b767' : '#d8ba85'; g.fillRect(0, 0, canvas.width, canvas.height); g.globalAlpha = 1; }   // hiện dần từ màu nền, nhân vật vẫn đang chạy
   }
   // vào giữa chừng bằng một phòng trong nhà (đổi map): cần sẵn phòng kế vì cửa sang phòng đó đã nằm trong tầm nhìn
   { const n = kick(); if (first.d.kind === 'in') for (let i = 0; i < 150 && !n.bmp && !n.bad; i++) await new Promise(r => setTimeout(r, 16)); }

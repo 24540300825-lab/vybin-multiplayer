@@ -20,5 +20,6 @@ for line in src.split('\n'):
     parts = re.split(r'(url\([^)]*\))', line)
     out.append(''.join(p if p.startswith('url(') else re.sub(r'(?<![\w.#-])(\d+(?:\.\d+)?)px', conv, p) for p in parts))
 hdr = '/* SINH TỰ ĐỘNG từ tools/ui/lumina.src.css — đừng sửa tay. */\n'
-open(os.path.join(ROOT, 'lumina.css'), 'w', encoding='utf-8').write(hdr + '\n'.join(out))
+tail = open(os.path.join(R, 'lumina.tail.css'), encoding='utf-8').read()   # màn loading + mở đầu: giữ nguyên px / vh, không đổi đơn vị
+open(os.path.join(ROOT, 'lumina.css'), 'w', encoding='utf-8').write(hdr + '\n'.join(out) + tail)
 print('lumina.css', len(hdr + '\n'.join(out)), 'bytes')
