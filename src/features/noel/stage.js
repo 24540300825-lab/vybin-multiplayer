@@ -78,19 +78,20 @@ export function createStage({api, scene, camera, renderer, rig}) {
     leaveCity(objs) { inCity = false; sp.clear(); scene.add(sp.o); for (const o of objs) if (o) scene.add(o); setScene(scene); camera.far = saved ? saved.far : 900; camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; window.__envApply && window.__envApply(0); },
     /** biên dịch sẵn shader THÀNH PHỐ (không có nhân vật trong cảnh lúc này) rồi vẽ thử 1 khung nhỏ để đẩy dữ liệu lên GPU */
 async warm() {
-      const vis = [snow, wind, sp.o, vfx.edge, ...vfx.shocks].map(o => [o, o.visible]), c = comp(), tgt = c ? c.renderTarget1 : null, nap = () => new Promise(r => setTimeout(r, 0)), T0 = performance.now(); let nT = 0, nM = 0;
+      const vis = [snow, wind, sp.o, vfx.edge, ...vfx.shocks].map(o => [o, o.visible]), c = comp(), tgt = c ? c.renderTarget1 : null, nap = () => new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(f); setTimeout(f, 120); }), T0 = performance.now(); let nT = 0, nM = 0;
       /* R3-15: biên dịch với ĐÚNG đích vẽ của bộ hậu kỳ (khoá chương trình phụ thuộc đích vẽ) — trước đây biên dịch nhầm biến thể nên 12 shader phải dựng lại ngay lúc vào phố */
       let ps = null; vis.forEach(([o]) => { o.visible = true; }); { const prev = renderer.getRenderTarget(); try { if (tgt) renderer.setRenderTarget(tgt); ps = renderer.compileAsync ? renderer.compileAsync(cs, camera) : renderer.compile(cs, camera); } catch (e) { console.warn('[noel] warm', e); } renderer.setRenderTarget(prev); } vis.forEach(([o, v]) => { o.visible = v; }); try { await ps; } catch (e) {}
-      if (inCity || !W) return;
+      const rest = async () => { if (inCity || !W) return;
       /* đẩy ảnh lên GPU từng tấm một, nghỉ giữa các tấm */
       const seen = new Set(), put = t => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image && !seen.has(t)) seen.add(t); }; W.root.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k].value); } });
-      for (const t of seen) { if (inCity) return; try { if (t.image.decode) await t.image.decode().catch(() => {}); renderer.initTexture(t); nT++; } catch (e) {} await nap(); }
+      let tb = performance.now(); for (const t of seen) { if (inCity) return; try { if (t.image.decode) await t.image.decode().catch(() => {}); renderer.initTexture(t); nT++; } catch (e) {} if (performance.now() - tb > 4) { await nap(); tb = performance.now(); } }
       /* đẩy lưới + trạng thái vẽ: chỉ vật TĨNH của thành phố, theo mẻ ≤ 5 ms, vào một ô 64 điểm ảnh ngoài màn hình (không có nhân vật nào trong cảnh này) */
       const L = []; W.root.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isSkinnedMesh) L.push(o); }); const cam = camera.clone(); cam.layers.set(9); const rt = new THREE.WebGLRenderTarget(64, 64, {type: tgt ? tgt.texture.type : THREE.HalfFloatType, samples: tgt ? tgt.samples : 0}), lt = [hemi, amb, sun];
       for (let i = 0; i < L.length && !inCity;) { const t0 = performance.now(), sm = renderer.shadowMap.needsUpdate, prev = renderer.getRenderTarget(), auto = renderer.info.autoReset; renderer.info.autoReset = false; renderer.shadowMap.needsUpdate = false; lt.forEach(l => l.layers.enable(9)); renderer.setRenderTarget(rt);
         do { const o = L[i++], up = [], fc = o.frustumCulled; for (let p = o; p && p !== cs; p = p.parent) { up.push([p, p.visible]); p.visible = true; } o.frustumCulled = false; o.layers.enable(9); try { renderer.render(cs, cam); nM++; } catch (e) {} o.layers.disable(9); o.frustumCulled = fc; for (const [p, v] of up) p.visible = v; } while (i < L.length && performance.now() - t0 < 5);
         renderer.setRenderTarget(prev); lt.forEach(l => l.layers.disable(9)); renderer.shadowMap.needsUpdate = sm; renderer.info.autoReset = auto; await nap(); }
-      rt.dispose(); console.log(`[noel] làm nóng phố: ${nT} ảnh · ${nM} lưới · ${Math.round(performance.now() - T0)} ms`); },
+      rt.dispose(); console.log(`[noel] làm nóng phố: ${nT} ảnh · ${nM} lưới · ${Math.round(performance.now() - T0)} ms`); };
+      await Promise.race([rest(), new Promise(r => setTimeout(r, 6000))]); },   /* không bao giờ giữ màn chờ quá 6 giây vì bước này; vào phố rồi thì tự dừng */
     setComposerScene() { if (inCity) setScene(cs); hookComposer(); },
     /** ánh sáng riêng của cảnh: cắt cảnh → đổi ngay; cùng cảnh → trộn êm */
     look(id, dt, cut, seg) { const T = lookOf(id); K.look = !K.look || cut || K.lookSeg !== seg ? {...T} : mixLook(K.look, T, 1 - Math.exp(-dt * 7)); K.lookSeg = seg; const L = K.look; K.key.set(...L.k);
