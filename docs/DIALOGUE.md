@@ -18,6 +18,6 @@
 - **Sự kiện:** `dispatchEvent(new CustomEvent('vl:moment', {detail: {type}}))` với `photo_saved`, `photo_saved_pair`, `ride_landed`, `ride_landed_pair` (kèm `count` = số người đúng nhịp ở cây Royal). Chỉ phát khi việc đã xảy ra thật.
 - **Không bao giờ nói:** 3 mục cần thấy ảnh xem trước sau khi thoát (`photoPreviewVisibleAfterSafeExit`) vì game hiện không có màn đó.
 - **Khẩu hình:** mở / khép theo năng lượng âm thanh, dùng bảng miệng có sẵn. Không phải khớp từng âm.
-- **Giọng:** Kokoro-82M (Apache-2.0), phiên âm misaki. Trạng thái trong manifest: *candidate — chờ duyệt giọng*. Thay giọng: đè file cùng `audioKey` rồi chạy `pack_voice.py` và `tools/build_manifest.py`.
+- **Giọng:** Vy = V1 "Nắng sớm", Bin = B2 "Bối rối" (ZipVoice-distill, Apache-2.0, giọng tổng hợp). Chủ dự án chốt 24.12.2026, bật mặc định. Thu lại: `tools/dialogue/voice_v1b2.py`; đóng gói: `pack_voice.py` rồi `tools/build_manifest.py`.
 - **Tắt:** Cài đặt → Âm thanh → Thoại tự động nhân vật; hoặc xoá dòng `ambient-dialogue.js` trong `registry.js`.
 - **Nghe lần lượt:** F8 → Chơi thử → Thoại nhân vật.

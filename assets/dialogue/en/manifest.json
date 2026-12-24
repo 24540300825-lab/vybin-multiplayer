@@ -1,10 +1,10 @@
 {
 "version": 2,
 "locale": "en-US",
-"status": "candidate — chờ duyệt giọng",
+"status": "đã chốt nhận dạng giọng 24.12.2026",
 "cast": {
-"bin": "Kokoro-82M (Apache-2.0) am_michael 65 + am_puck 35",
-"vy": "Kokoro-82M (Apache-2.0) af_heart 75 + af_bella 25"
+"bin": "B2 (ZipVoice-distill, Apache-2.0, giọng tổng hợp)",
+"vy": "V1 (ZipVoice-distill, Apache-2.0, giọng tổng hợp)"
 },
 "count": 159,
 "missing": [],
@@ -15,9 +15,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_01_01_en.m4a"
 },
-"durationMs": 1935,
+"durationMs": 1900,
 "cls": "muse",
-"sha": "c63c8e350a55f28d"
+"sha": "0df1246bc7c3d201"
 },
 "bin.idle.02.01": {
 "speaker": "bin",
@@ -25,9 +25,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_02_01_en.m4a"
 },
-"durationMs": 1515,
+"durationMs": 1590,
 "cls": "give",
-"sha": "8d472c745c3bc2db"
+"sha": "5c9dfea7e4253e58"
 },
 "bin.idle.03.01": {
 "speaker": "bin",
@@ -35,9 +35,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_03_01_en.m4a"
 },
-"durationMs": 1715,
+"durationMs": 1940,
 "cls": "dry",
-"sha": "4247d55b573d9e01"
+"sha": "25fdacc7f8473524"
 },
 "bin.idle.04.01": {
 "speaker": "bin",
@@ -45,9 +45,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_04_01_en.m4a"
 },
-"durationMs": 2095,
+"durationMs": 1560,
 "cls": "quiet",
-"sha": "cf935a1a563d9dbc"
+"sha": "256577a27b51eb32"
 },
 "bin.idle.05.01": {
 "speaker": "bin",
@@ -55,9 +55,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_05_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_05_01_en.m4a"
 },
-"durationMs": 955,
+"durationMs": 1150,
 "cls": "muse",
-"sha": "ce653c89751c0997"
+"sha": "ffe64315b40c00f4"
 },
 "bin.idle.06.01": {
 "speaker": "bin",
@@ -65,9 +65,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_06_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_06_01_en.m4a"
 },
-"durationMs": 1865,
+"durationMs": 2730,
 "cls": "dry",
-"sha": "450223460a5204b6"
+"sha": "f6d9a698a39ac3ae"
 },
 "bin.idle.07.01": {
 "speaker": "bin",
@@ -75,9 +75,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_07_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_07_01_en.m4a"
 },
-"durationMs": 1835,
+"durationMs": 1810,
 "cls": "muse",
-"sha": "5c32828ee902d67b"
+"sha": "6b6c595d01209465"
 },
 "bin.idle.08.01": {
 "speaker": "bin",
@@ -85,9 +85,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_08_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_08_01_en.m4a"
 },
-"durationMs": 1815,
+"durationMs": 1540,
 "cls": "plain",
-"sha": "c1185f5dc4907b37"
+"sha": "6aeeb31b84fc0f0c"
 },
 "bin.idle.09.01": {
 "speaker": "bin",
@@ -95,9 +95,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_09_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_09_01_en.m4a"
 },
-"durationMs": 1835,
+"durationMs": 2370,
 "cls": "plain",
-"sha": "75f5abbaf4626d90"
+"sha": "3b625bb1c2c77e69"
 },
 "bin.idle.10.01": {
 "speaker": "bin",
@@ -105,9 +105,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_10_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_10_01_en.m4a"
 },
-"durationMs": 1415,
+"durationMs": 1580,
 "cls": "give",
-"sha": "9e00f401ae7d3278"
+"sha": "bddf6618f9914c98"
 },
 "bin.idle.11.01": {
 "speaker": "bin",
@@ -115,9 +115,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_11_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_11_01_en.m4a"
 },
-"durationMs": 1805,
+"durationMs": 2350,
 "cls": "tease",
-"sha": "aaf848fbca0df202"
+"sha": "d7e275d0d7a3a721"
 },
 "bin.idle.12.01": {
 "speaker": "bin",
@@ -125,9 +125,9 @@
 "opus": "assets/dialogue/en/bin/bin_idle_12_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_idle_12_01_en.m4a"
 },
-"durationMs": 1425,
+"durationMs": 1700,
 "cls": "quiet",
-"sha": "0dabba7e07c456db"
+"sha": "5459351d2c95b588"
 },
 "vy.idle.01.01": {
 "speaker": "vy",
@@ -135,9 +135,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_01_01_en.m4a"
 },
-"durationMs": 1985,
+"durationMs": 1490,
 "cls": "curious",
-"sha": "8775ab6fe14b5997"
+"sha": "8254e8ee59da75a9"
 },
 "vy.idle.02.01": {
 "speaker": "vy",
@@ -145,9 +145,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_02_01_en.m4a"
 },
-"durationMs": 1655,
+"durationMs": 2100,
 "cls": "quiet",
-"sha": "4d6a95fc48dde1db"
+"sha": "cebec886ae96713a"
 },
 "vy.idle.03.01": {
 "speaker": "vy",
@@ -155,9 +155,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_03_01_en.m4a"
 },
-"durationMs": 2005,
+"durationMs": 2220,
 "cls": "tease",
-"sha": "3d8b222d814aeb1f"
+"sha": "bb8728b6ff68705e"
 },
 "vy.idle.04.01": {
 "speaker": "vy",
@@ -165,9 +165,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_04_01_en.m4a"
 },
-"durationMs": 1875,
+"durationMs": 1750,
 "cls": "curious",
-"sha": "c012b8d7588416ce"
+"sha": "db70087b0a0db658"
 },
 "vy.idle.05.01": {
 "speaker": "vy",
@@ -175,9 +175,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_05_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_05_01_en.m4a"
 },
-"durationMs": 2305,
+"durationMs": 2190,
 "cls": "quiet",
-"sha": "235c1ae08bb4b22f"
+"sha": "26fb26a260d90dd4"
 },
 "vy.idle.06.01": {
 "speaker": "vy",
@@ -185,9 +185,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_06_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_06_01_en.m4a"
 },
-"durationMs": 1475,
+"durationMs": 1960,
 "cls": "give",
-"sha": "383b8f2f034483a5"
+"sha": "8ca5287a9f3ddeab"
 },
 "vy.idle.07.01": {
 "speaker": "vy",
@@ -195,9 +195,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_07_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_07_01_en.m4a"
 },
-"durationMs": 1915,
+"durationMs": 1340,
 "cls": "warm",
-"sha": "4b56cd12cec5810e"
+"sha": "ebdbb25778db94d6"
 },
 "vy.idle.08.01": {
 "speaker": "vy",
@@ -205,9 +205,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_08_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_08_01_en.m4a"
 },
-"durationMs": 1515,
+"durationMs": 1320,
 "cls": "curious",
-"sha": "c33a19f39c06b57e"
+"sha": "f5b4a5ffeeee68fa"
 },
 "vy.idle.09.01": {
 "speaker": "vy",
@@ -215,9 +215,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_09_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_09_01_en.m4a"
 },
-"durationMs": 885,
+"durationMs": 1050,
 "cls": "muse",
-"sha": "328a102110408cee"
+"sha": "0853db6fee963ba4"
 },
 "vy.idle.10.01": {
 "speaker": "vy",
@@ -225,9 +225,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_10_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_10_01_en.m4a"
 },
-"durationMs": 1995,
+"durationMs": 1670,
 "cls": "warm",
-"sha": "246025151cdc6cfe"
+"sha": "755d9676a18706c7"
 },
 "vy.idle.11.01": {
 "speaker": "vy",
@@ -235,9 +235,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_11_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_11_01_en.m4a"
 },
-"durationMs": 1835,
+"durationMs": 1490,
 "cls": "give",
-"sha": "176022f0bcedd714"
+"sha": "1997e6b2fc317e1b"
 },
 "vy.idle.12.01": {
 "speaker": "vy",
@@ -245,9 +245,9 @@
 "opus": "assets/dialogue/en/vy/vy_idle_12_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_idle_12_01_en.m4a"
 },
-"durationMs": 1735,
+"durationMs": 1810,
 "cls": "plain",
-"sha": "1f6f996d82eca409"
+"sha": "e66997c3cf4a77c6"
 },
 "bin.walk.01.01": {
 "speaker": "bin",
@@ -255,9 +255,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_01_01_en.m4a"
 },
-"durationMs": 1655,
+"durationMs": 1410,
 "cls": "quiet",
-"sha": "0c8f4720d310962b"
+"sha": "6349829a4bf2d094"
 },
 "bin.walk.02.01": {
 "speaker": "bin",
@@ -265,9 +265,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_02_01_en.m4a"
 },
-"durationMs": 1705,
+"durationMs": 2150,
 "cls": "muse",
-"sha": "73ff14b7f5d71a04"
+"sha": "ff5f94012196f639"
 },
 "bin.walk.03.01": {
 "speaker": "bin",
@@ -275,9 +275,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_03_01_en.m4a"
 },
-"durationMs": 1335,
+"durationMs": 1950,
 "cls": "curious",
-"sha": "9dfeab0292948cf7"
+"sha": "db00a6449c3ff303"
 },
 "bin.walk.04.01": {
 "speaker": "bin",
@@ -285,9 +285,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_04_01_en.m4a"
 },
-"durationMs": 1645,
+"durationMs": 1970,
 "cls": "muse",
-"sha": "eb6e0ce4c38a9b3e"
+"sha": "9ef98edf5a3b81bb"
 },
 "bin.walk.05.01": {
 "speaker": "bin",
@@ -295,9 +295,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_05_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_05_01_en.m4a"
 },
-"durationMs": 1735,
+"durationMs": 1870,
 "cls": "plain",
-"sha": "406048e11666aee9"
+"sha": "f8986ff3095364bf"
 },
 "bin.walk.06.01": {
 "speaker": "bin",
@@ -305,9 +305,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_06_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_06_01_en.m4a"
 },
-"durationMs": 1235,
+"durationMs": 1680,
 "cls": "plain",
-"sha": "e30ad8dc40e0e102"
+"sha": "7b8a6f9db492870f"
 },
 "bin.walk.07.01": {
 "speaker": "bin",
@@ -315,9 +315,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_07_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_07_01_en.m4a"
 },
-"durationMs": 1915,
+"durationMs": 1890,
 "cls": "curious",
-"sha": "d4cfa36d1ffb68dd"
+"sha": "312ffe569ee4df1f"
 },
 "bin.walk.08.01": {
 "speaker": "bin",
@@ -325,9 +325,9 @@
 "opus": "assets/dialogue/en/bin/bin_walk_08_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_walk_08_01_en.m4a"
 },
-"durationMs": 1445,
+"durationMs": 1910,
 "cls": "warm",
-"sha": "598fbe61d88ea317"
+"sha": "f91da42d390dee27"
 },
 "vy.walk.01.01": {
 "speaker": "vy",
@@ -335,9 +335,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_01_01_en.m4a"
 },
-"durationMs": 1825,
+"durationMs": 2270,
 "cls": "bright",
-"sha": "7350ff3276c1bf6b"
+"sha": "32285944b92ec65a"
 },
 "vy.walk.02.01": {
 "speaker": "vy",
@@ -345,9 +345,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_02_01_en.m4a"
 },
-"durationMs": 1735,
+"durationMs": 1710,
 "cls": "bright",
-"sha": "505f84d95a15a808"
+"sha": "7722be8b59ea2f40"
 },
 "vy.walk.03.01": {
 "speaker": "vy",
@@ -355,9 +355,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_03_01_en.m4a"
 },
-"durationMs": 1655,
+"durationMs": 1910,
 "cls": "curious",
-"sha": "abfd099d1cff4442"
+"sha": "768a27c354fe7d71"
 },
 "vy.walk.04.01": {
 "speaker": "vy",
@@ -365,9 +365,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_04_01_en.m4a"
 },
-"durationMs": 2185,
+"durationMs": 2880,
 "cls": "warm",
-"sha": "a02a7acfb6977de8"
+"sha": "39a9e6f96f8aea91"
 },
 "vy.walk.05.01": {
 "speaker": "vy",
@@ -375,9 +375,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_05_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_05_01_en.m4a"
 },
-"durationMs": 1325,
+"durationMs": 1040,
 "cls": "quiet",
-"sha": "24b9d351b8a67443"
+"sha": "7c493500f6bbf291"
 },
 "vy.walk.06.01": {
 "speaker": "vy",
@@ -385,9 +385,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_06_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_06_01_en.m4a"
 },
-"durationMs": 1975,
+"durationMs": 2100,
 "cls": "plain",
-"sha": "9075f01f5077cee0"
+"sha": "52d02f0fb7c72568"
 },
 "vy.walk.07.01": {
 "speaker": "vy",
@@ -395,9 +395,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_07_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_07_01_en.m4a"
 },
-"durationMs": 1255,
+"durationMs": 850,
 "cls": "bright",
-"sha": "c32ecee772d415c9"
+"sha": "f932155351704d26"
 },
 "vy.walk.08.01": {
 "speaker": "vy",
@@ -405,9 +405,9 @@
 "opus": "assets/dialogue/en/vy/vy_walk_08_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_walk_08_01_en.m4a"
 },
-"durationMs": 2435,
+"durationMs": 1460,
 "cls": "muse",
-"sha": "b5fd1dde0eaea67f"
+"sha": "28a13684e59d5ce0"
 },
 "bin.rooftop.01.01": {
 "speaker": "bin",
@@ -415,9 +415,9 @@
 "opus": "assets/dialogue/en/bin/bin_rooftop_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_rooftop_01_01_en.m4a"
 },
-"durationMs": 1755,
+"durationMs": 2220,
 "cls": "wonder",
-"sha": "87af56f1697bb0e1"
+"sha": "a8d3ed1c2dced473"
 },
 "bin.rooftop.02.01": {
 "speaker": "bin",
@@ -425,9 +425,9 @@
 "opus": "assets/dialogue/en/bin/bin_rooftop_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_rooftop_02_01_en.m4a"
 },
-"durationMs": 2115,
+"durationMs": 2550,
 "cls": "warm",
-"sha": "5a6fec04f37c4a4f"
+"sha": "0a07b6aa810d8460"
 },
 "bin.rooftop.03.01": {
 "speaker": "bin",
@@ -435,9 +435,9 @@
 "opus": "assets/dialogue/en/bin/bin_rooftop_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_rooftop_03_01_en.m4a"
 },
-"durationMs": 1855,
+"durationMs": 2570,
 "cls": "wonder",
-"sha": "928e7a537dbb3e9d"
+"sha": "adf689d9255ddce2"
 },
 "bin.rooftop.04.01": {
 "speaker": "bin",
@@ -445,9 +445,9 @@
 "opus": "assets/dialogue/en/bin/bin_rooftop_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_rooftop_04_01_en.m4a"
 },
-"durationMs": 1705,
+"durationMs": 1820,
 "cls": "give",
-"sha": "ad64df34cade9f67"
+"sha": "535ea08b1ce49763"
 },
 "vy.rooftop.01.01": {
 "speaker": "vy",
@@ -455,9 +455,9 @@
 "opus": "assets/dialogue/en/vy/vy_rooftop_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_rooftop_01_01_en.m4a"
 },
-"durationMs": 1845,
+"durationMs": 1850,
 "cls": "warm",
-"sha": "b9d03c0a3a79ba9e"
+"sha": "45bec494bc86e4d8"
 },
 "vy.rooftop.02.01": {
 "speaker": "vy",
@@ -465,9 +465,9 @@
 "opus": "assets/dialogue/en/vy/vy_rooftop_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_rooftop_02_01_en.m4a"
 },
-"durationMs": 1795,
+"durationMs": 1990,
 "cls": "wonder",
-"sha": "d2f041169db7490c"
+"sha": "fe11ac8ec181dfef"
 },
 "vy.rooftop.03.01": {
 "speaker": "vy",
@@ -475,9 +475,9 @@
 "opus": "assets/dialogue/en/vy/vy_rooftop_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_rooftop_03_01_en.m4a"
 },
-"durationMs": 2155,
+"durationMs": 1570,
 "cls": "quiet",
-"sha": "cff6c0c19b902e24"
+"sha": "623133899fc4120f"
 },
 "vy.rooftop.04.01": {
 "speaker": "vy",
@@ -485,9 +485,9 @@
 "opus": "assets/dialogue/en/vy/vy_rooftop_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_rooftop_04_01_en.m4a"
 },
-"durationMs": 1745,
+"durationMs": 2060,
 "cls": "muse",
-"sha": "d0b0d77ab918d391"
+"sha": "e559797cb20598dc"
 },
 "bin.xmas_tree.01.01": {
 "speaker": "bin",
@@ -495,9 +495,9 @@
 "opus": "assets/dialogue/en/bin/bin_xmas_tree_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_xmas_tree_01_01_en.m4a"
 },
-"durationMs": 1975,
+"durationMs": 2090,
 "cls": "wonder",
-"sha": "e0bd5f1fcd766466"
+"sha": "fb50db8591a52c66"
 },
 "bin.xmas_tree.02.01": {
 "speaker": "bin",
@@ -505,9 +505,9 @@
 "opus": "assets/dialogue/en/bin/bin_xmas_tree_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_xmas_tree_02_01_en.m4a"
 },
-"durationMs": 1675,
+"durationMs": 2300,
 "cls": "warm",
-"sha": "d40903ff8af07e86"
+"sha": "b0023e3d5e4dbcb7"
 },
 "bin.xmas_tree.03.01": {
 "speaker": "bin",
@@ -515,9 +515,9 @@
 "opus": "assets/dialogue/en/bin/bin_xmas_tree_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_xmas_tree_03_01_en.m4a"
 },
-"durationMs": 1665,
+"durationMs": 2440,
 "cls": "warm",
-"sha": "0f011df4186216f5"
+"sha": "39416bb46b36a4ab"
 },
 "bin.xmas_tree.04.01": {
 "speaker": "bin",
@@ -525,9 +525,9 @@
 "opus": "assets/dialogue/en/bin/bin_xmas_tree_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_xmas_tree_04_01_en.m4a"
 },
-"durationMs": 2245,
+"durationMs": 1930,
 "cls": "dry",
-"sha": "b90979b03f07d416"
+"sha": "54cedf9af98f12d4"
 },
 "vy.xmas_tree.01.01": {
 "speaker": "vy",
@@ -535,9 +535,9 @@
 "opus": "assets/dialogue/en/vy/vy_xmas_tree_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_xmas_tree_01_01_en.m4a"
 },
-"durationMs": 1675,
+"durationMs": 1690,
 "cls": "delight",
-"sha": "2e080449f63b33e0"
+"sha": "6c0f7fb8816b3f69"
 },
 "vy.xmas_tree.02.01": {
 "speaker": "vy",
@@ -545,9 +545,9 @@
 "opus": "assets/dialogue/en/vy/vy_xmas_tree_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_xmas_tree_02_01_en.m4a"
 },
-"durationMs": 1285,
+"durationMs": 1210,
 "cls": "delight",
-"sha": "2c9651a8272a0e52"
+"sha": "6f0c2216af3a71d1"
 },
 "vy.xmas_tree.03.01": {
 "speaker": "vy",
@@ -555,9 +555,9 @@
 "opus": "assets/dialogue/en/vy/vy_xmas_tree_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_xmas_tree_03_01_en.m4a"
 },
-"durationMs": 1695,
+"durationMs": 2120,
 "cls": "bright",
-"sha": "1c4af2645b8ea7a4"
+"sha": "c0dfb26b4d0f2aa2"
 },
 "vy.xmas_tree.04.01": {
 "speaker": "vy",
@@ -565,9 +565,9 @@
 "opus": "assets/dialogue/en/vy/vy_xmas_tree_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_xmas_tree_04_01_en.m4a"
 },
-"durationMs": 1875,
+"durationMs": 2210,
 "cls": "bright",
-"sha": "33293f177d453643"
+"sha": "8d1b54ee0b97a82d"
 },
 "bin.night.01.01": {
 "speaker": "bin",
@@ -575,9 +575,9 @@
 "opus": "assets/dialogue/en/bin/bin_night_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_night_01_01_en.m4a"
 },
-"durationMs": 2465,
+"durationMs": 3610,
 "cls": "warm",
-"sha": "72a7c1a2a95335db"
+"sha": "666152eeca423d60"
 },
 "bin.night.02.01": {
 "speaker": "bin",
@@ -585,9 +585,9 @@
 "opus": "assets/dialogue/en/bin/bin_night_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_night_02_01_en.m4a"
 },
-"durationMs": 1745,
+"durationMs": 2130,
 "cls": "wonder",
-"sha": "8b16082bebaae2f9"
+"sha": "a1c4489a6f10206d"
 },
 "bin.night.03.01": {
 "speaker": "bin",
@@ -595,9 +595,9 @@
 "opus": "assets/dialogue/en/bin/bin_night_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_night_03_01_en.m4a"
 },
-"durationMs": 1945,
+"durationMs": 2660,
 "cls": "quiet",
-"sha": "6334cf143f9a62d8"
+"sha": "a9df17c8efcae8c1"
 },
 "vy.night.01.01": {
 "speaker": "vy",
@@ -605,9 +605,9 @@
 "opus": "assets/dialogue/en/vy/vy_night_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_night_01_01_en.m4a"
 },
-"durationMs": 2165,
+"durationMs": 2040,
 "cls": "wonder",
-"sha": "a644eaaa83937642"
+"sha": "8528d0b38dc6c3ed"
 },
 "vy.night.02.01": {
 "speaker": "vy",
@@ -615,9 +615,9 @@
 "opus": "assets/dialogue/en/vy/vy_night_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_night_02_01_en.m4a"
 },
-"durationMs": 1325,
+"durationMs": 1900,
 "cls": "warm",
-"sha": "463f543e2185c841"
+"sha": "c4d4f9f1463d121c"
 },
 "vy.night.03.01": {
 "speaker": "vy",
@@ -625,9 +625,9 @@
 "opus": "assets/dialogue/en/vy/vy_night_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_night_03_01_en.m4a"
 },
-"durationMs": 1415,
+"durationMs": 1500,
 "cls": "quiet",
-"sha": "49ac5f507f08f9be"
+"sha": "5ec369e1fb40b92b"
 },
 "bin.snow.01.01": {
 "speaker": "bin",
@@ -635,9 +635,9 @@
 "opus": "assets/dialogue/en/bin/bin_snow_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_snow_01_01_en.m4a"
 },
-"durationMs": 1725,
+"durationMs": 1400,
 "cls": "wonder",
-"sha": "fdde744b460626a4"
+"sha": "8b35626f7b412bf2"
 },
 "bin.snow.02.01": {
 "speaker": "bin",
@@ -645,9 +645,9 @@
 "opus": "assets/dialogue/en/bin/bin_snow_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_snow_02_01_en.m4a"
 },
-"durationMs": 1975,
+"durationMs": 2060,
 "cls": "quiet",
-"sha": "200ea8c4bf02a86b"
+"sha": "174ef8725af3692b"
 },
 "bin.snow.03.01": {
 "speaker": "bin",
@@ -655,9 +655,9 @@
 "opus": "assets/dialogue/en/bin/bin_snow_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_snow_03_01_en.m4a"
 },
-"durationMs": 1605,
+"durationMs": 2410,
 "cls": "tease",
-"sha": "73dbacc1eefdd0b4"
+"sha": "ff013140550a0063"
 },
 "vy.snow.01.01": {
 "speaker": "vy",
@@ -665,9 +665,9 @@
 "opus": "assets/dialogue/en/vy/vy_snow_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_snow_01_01_en.m4a"
 },
-"durationMs": 1305,
+"durationMs": 850,
 "cls": "delight",
-"sha": "27e602fc6393abc9"
+"sha": "d537b6c26d8deafa"
 },
 "vy.snow.02.01": {
 "speaker": "vy",
@@ -675,9 +675,9 @@
 "opus": "assets/dialogue/en/vy/vy_snow_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_snow_02_01_en.m4a"
 },
-"durationMs": 1375,
+"durationMs": 1600,
 "cls": "delight",
-"sha": "44b35ba298ceba64"
+"sha": "6c00157a8c9284c3"
 },
 "vy.snow.03.01": {
 "speaker": "vy",
@@ -685,9 +685,9 @@
 "opus": "assets/dialogue/en/vy/vy_snow_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_snow_03_01_en.m4a"
 },
-"durationMs": 1965,
+"durationMs": 2810,
 "cls": "warm",
-"sha": "c6cd1562df2260f5"
+"sha": "4ac685f1b6909c9a"
 },
 "bin.seat.01.01": {
 "speaker": "bin",
@@ -695,9 +695,9 @@
 "opus": "assets/dialogue/en/bin/bin_seat_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_seat_01_01_en.m4a"
 },
-"durationMs": 1295,
+"durationMs": 1510,
 "cls": "relief",
-"sha": "f7cecf12f0a7d7ee"
+"sha": "1f1ea63ef9523578"
 },
 "bin.seat.02.01": {
 "speaker": "bin",
@@ -705,9 +705,9 @@
 "opus": "assets/dialogue/en/bin/bin_seat_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_seat_02_01_en.m4a"
 },
-"durationMs": 1245,
+"durationMs": 1060,
 "cls": "give",
-"sha": "c42a5513f72fb3a3"
+"sha": "7aa22551fa702b32"
 },
 "bin.seat.03.01": {
 "speaker": "bin",
@@ -715,9 +715,9 @@
 "opus": "assets/dialogue/en/bin/bin_seat_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_seat_03_01_en.m4a"
 },
-"durationMs": 3055,
+"durationMs": 1780,
 "cls": "relief",
-"sha": "e97e7ca93e9c725a"
+"sha": "71526cb8a9acec05"
 },
 "vy.seat.01.01": {
 "speaker": "vy",
@@ -725,9 +725,9 @@
 "opus": "assets/dialogue/en/vy/vy_seat_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_seat_01_01_en.m4a"
 },
-"durationMs": 1905,
+"durationMs": 1750,
 "cls": "quiet",
-"sha": "edc098a24857a72b"
+"sha": "d0abe82e2edb485f"
 },
 "vy.seat.02.01": {
 "speaker": "vy",
@@ -735,9 +735,9 @@
 "opus": "assets/dialogue/en/vy/vy_seat_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_seat_02_01_en.m4a"
 },
-"durationMs": 1595,
+"durationMs": 1960,
 "cls": "tease",
-"sha": "db7ff0026735e16d"
+"sha": "25cfd089523878cd"
 },
 "vy.seat.03.01": {
 "speaker": "vy",
@@ -745,9 +745,9 @@
 "opus": "assets/dialogue/en/vy/vy_seat_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_seat_03_01_en.m4a"
 },
-"durationMs": 1645,
+"durationMs": 2370,
 "cls": "warm",
-"sha": "d13a34872c700661"
+"sha": "c0c55bc4018011e4"
 },
 "bin.photo_done.01.01": {
 "speaker": "bin",
@@ -755,9 +755,9 @@
 "opus": "assets/dialogue/en/bin/bin_photo_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_photo_done_01_01_en.m4a"
 },
-"durationMs": 1975,
+"durationMs": 2310,
 "cls": "bright",
-"sha": "630fd02d61fc6ca2"
+"sha": "5825e5700b2cf1a9"
 },
 "bin.photo_done.02.01": {
 "speaker": "bin",
@@ -765,9 +765,9 @@
 "opus": "assets/dialogue/en/bin/bin_photo_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_photo_done_02_01_en.m4a"
 },
-"durationMs": 1485,
+"durationMs": 1890,
 "cls": "plain",
-"sha": "53f8db7945a4b099"
+"sha": "5d3562c407b28b5e"
 },
 "vy.photo_done.01.01": {
 "speaker": "vy",
@@ -775,9 +775,9 @@
 "opus": "assets/dialogue/en/vy/vy_photo_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_photo_done_01_01_en.m4a"
 },
-"durationMs": 1225,
+"durationMs": 950,
 "cls": "delight",
-"sha": "bb74e083a9e9b664"
+"sha": "85b11d5670460a2e"
 },
 "vy.photo_done.02.01": {
 "speaker": "vy",
@@ -785,9 +785,9 @@
 "opus": "assets/dialogue/en/vy/vy_photo_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_photo_done_02_01_en.m4a"
 },
-"durationMs": 1405,
+"durationMs": 1700,
 "cls": "warm",
-"sha": "ac112845fc5a1f8c"
+"sha": "503613bd9b9386a1"
 },
 "bin.ride_done.01.01": {
 "speaker": "bin",
@@ -795,9 +795,9 @@
 "opus": "assets/dialogue/en/bin/bin_ride_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_ride_done_01_01_en.m4a"
 },
-"durationMs": 1735,
+"durationMs": 1700,
 "cls": "relief",
-"sha": "be575813ef542476"
+"sha": "39689f3335d3c5d7"
 },
 "bin.ride_done.02.01": {
 "speaker": "bin",
@@ -805,9 +805,9 @@
 "opus": "assets/dialogue/en/bin/bin_ride_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/bin_ride_done_02_01_en.m4a"
 },
-"durationMs": 1125,
+"durationMs": 1280,
 "cls": "bright",
-"sha": "f3e96b0dc83f5f74"
+"sha": "9e1a57790835cfe3"
 },
 "vy.ride_done.01.01": {
 "speaker": "vy",
@@ -815,9 +815,9 @@
 "opus": "assets/dialogue/en/vy/vy_ride_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_ride_done_01_01_en.m4a"
 },
-"durationMs": 1535,
+"durationMs": 1860,
 "cls": "curious",
-"sha": "29438a98c22ea1bf"
+"sha": "8029dfb45936fe31"
 },
 "vy.ride_done.02.01": {
 "speaker": "vy",
@@ -825,9 +825,9 @@
 "opus": "assets/dialogue/en/vy/vy_ride_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/vy_ride_done_02_01_en.m4a"
 },
-"durationMs": 1345,
+"durationMs": 1970,
 "cls": "warm",
-"sha": "5b20180b856cfc90"
+"sha": "a56c30cf2f019672"
 },
 "duo.idle.01.01": {
 "speaker": "bin",
@@ -835,9 +835,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_01_01_en.m4a"
 },
-"durationMs": 1795,
+"durationMs": 1330,
 "cls": "curious",
-"sha": "87f9eecd215313ef"
+"sha": "d23ec6486af85098"
 },
 "duo.idle.01.02": {
 "speaker": "vy",
@@ -845,9 +845,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_01_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_01_02_en.m4a"
 },
-"durationMs": 2115,
+"durationMs": 2540,
 "cls": "tease",
-"sha": "91beda27b1f352e6"
+"sha": "f2a6f27f72c03f93"
 },
 "duo.idle.01.03": {
 "speaker": "bin",
@@ -855,9 +855,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_01_03_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_01_03_en.m4a"
 },
-"durationMs": 715,
+"durationMs": 770,
 "cls": "give",
-"sha": "a542bf83c2f7328d"
+"sha": "21b980d19aca1ee0"
 },
 "duo.idle.02.01": {
 "speaker": "vy",
@@ -865,9 +865,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_02_01_en.m4a"
 },
-"durationMs": 1375,
+"durationMs": 1130,
 "cls": "curious",
-"sha": "67b9a2ba695a2020"
+"sha": "5f2f12b9cbe765cf"
 },
 "duo.idle.02.02": {
 "speaker": "bin",
@@ -875,9 +875,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_02_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_02_02_en.m4a"
 },
-"durationMs": 1895,
+"durationMs": 2590,
 "cls": "muse",
-"sha": "0128a6c3d7c5cf7e"
+"sha": "8e6a6d9a1f134ea6"
 },
 "duo.idle.02.03": {
 "speaker": "vy",
@@ -885,9 +885,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_02_03_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_02_03_en.m4a"
 },
-"durationMs": 1665,
+"durationMs": 1990,
 "cls": "tease",
-"sha": "d675927471ae8291"
+"sha": "4a47ed61ab8dfb3b"
 },
 "duo.idle.03.01": {
 "speaker": "bin",
@@ -895,9 +895,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_03_01_en.m4a"
 },
-"durationMs": 1865,
+"durationMs": 1560,
 "cls": "quiet",
-"sha": "c1692e95701e1e01"
+"sha": "a69ab02e000c4ab6"
 },
 "duo.idle.03.02": {
 "speaker": "vy",
@@ -905,9 +905,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_03_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_03_02_en.m4a"
 },
-"durationMs": 1735,
+"durationMs": 1970,
 "cls": "warm",
-"sha": "4faa5f52a4527a8e"
+"sha": "2677c7d73a24fceb"
 },
 "duo.idle.04.01": {
 "speaker": "vy",
@@ -915,9 +915,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_04_01_en.m4a"
 },
-"durationMs": 2215,
+"durationMs": 2830,
 "cls": "warm",
-"sha": "7d3f97cfa7af39e6"
+"sha": "810ec37e89f4dc06"
 },
 "duo.idle.04.02": {
 "speaker": "bin",
@@ -925,9 +925,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_04_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_04_02_en.m4a"
 },
-"durationMs": 1505,
+"durationMs": 2020,
 "cls": "plain",
-"sha": "17018f3a950d7023"
+"sha": "85b1e5c3fd92f420"
 },
 "duo.idle.05.01": {
 "speaker": "bin",
@@ -935,9 +935,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_05_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_05_01_en.m4a"
 },
-"durationMs": 1715,
+"durationMs": 680,
 "cls": "plain",
-"sha": "daf7d9a98c874f1d"
+"sha": "2538da112bbbabf8"
 },
 "duo.idle.05.02": {
 "speaker": "vy",
@@ -945,9 +945,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_05_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_05_02_en.m4a"
 },
-"durationMs": 805,
+"durationMs": 600,
 "cls": "curious",
-"sha": "f8eff8b372eab0c8"
+"sha": "270561750271d357"
 },
 "duo.idle.05.03": {
 "speaker": "bin",
@@ -955,9 +955,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_05_03_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_05_03_en.m4a"
 },
-"durationMs": 1085,
+"durationMs": 830,
 "cls": "dry",
-"sha": "1716bb4eda40226f"
+"sha": "318bc72fb875e64c"
 },
 "duo.idle.05.04": {
 "speaker": "vy",
@@ -965,9 +965,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_05_04_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_05_04_en.m4a"
 },
-"durationMs": 1045,
+"durationMs": 970,
 "cls": "tease",
-"sha": "697abebb21b95dcf"
+"sha": "4a9b364cbf306c39"
 },
 "duo.idle.06.01": {
 "speaker": "vy",
@@ -975,9 +975,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_06_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_06_01_en.m4a"
 },
-"durationMs": 1645,
+"durationMs": 2160,
 "cls": "quiet",
-"sha": "c995cbc17f110c29"
+"sha": "cb65ea508bffc77a"
 },
 "duo.idle.06.02": {
 "speaker": "bin",
@@ -985,9 +985,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_06_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_06_02_en.m4a"
 },
-"durationMs": 2305,
+"durationMs": 2360,
 "cls": "warm",
-"sha": "1c89672c71db71d9"
+"sha": "58f25f73b2a9bd5f"
 },
 "duo.idle.07.01": {
 "speaker": "bin",
@@ -995,9 +995,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_07_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_07_01_en.m4a"
 },
-"durationMs": 1045,
+"durationMs": 850,
 "cls": "tease",
-"sha": "a7d407b394c1059f"
+"sha": "1d4b9011bc9dfee6"
 },
 "duo.idle.07.02": {
 "speaker": "vy",
@@ -1005,9 +1005,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_07_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_07_02_en.m4a"
 },
-"durationMs": 1755,
+"durationMs": 1650,
 "cls": "tease",
-"sha": "4f37df21a9d711e2"
+"sha": "9e4d206751c8f48e"
 },
 "duo.idle.07.03": {
 "speaker": "bin",
@@ -1015,9 +1015,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_07_03_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_07_03_en.m4a"
 },
-"durationMs": 1775,
+"durationMs": 1900,
 "cls": "give",
-"sha": "1a1d7fda87f53cb0"
+"sha": "6ce74ea19a224f2d"
 },
 "duo.idle.08.01": {
 "speaker": "vy",
@@ -1025,9 +1025,9 @@
 "opus": "assets/dialogue/en/vy/duo_idle_08_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_idle_08_01_en.m4a"
 },
-"durationMs": 1655,
+"durationMs": 1830,
 "cls": "give",
-"sha": "925c5e7cd6b651f3"
+"sha": "87021ddf2494467c"
 },
 "duo.idle.08.02": {
 "speaker": "bin",
@@ -1035,9 +1035,9 @@
 "opus": "assets/dialogue/en/bin/duo_idle_08_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_idle_08_02_en.m4a"
 },
-"durationMs": 2165,
+"durationMs": 2060,
 "cls": "dry",
-"sha": "c0a4666e92a25af9"
+"sha": "33e14e57716e62d1"
 },
 "duo.walk.01.01": {
 "speaker": "bin",
@@ -1045,9 +1045,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_01_01_en.m4a"
 },
-"durationMs": 1305,
+"durationMs": 1210,
 "cls": "curious",
-"sha": "aa04937b2ce01be3"
+"sha": "08acc7add76dec42"
 },
 "duo.walk.01.02": {
 "speaker": "vy",
@@ -1055,9 +1055,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_01_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_01_02_en.m4a"
 },
-"durationMs": 2435,
+"durationMs": 2770,
 "cls": "bright",
-"sha": "6cdfce71311e1850"
+"sha": "5f31f0cf99de218c"
 },
 "duo.walk.02.01": {
 "speaker": "vy",
@@ -1065,9 +1065,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_02_01_en.m4a"
 },
-"durationMs": 1535,
+"durationMs": 1970,
 "cls": "curious",
-"sha": "eb4c98f3c5455026"
+"sha": "b9b521e62436894c"
 },
 "duo.walk.02.02": {
 "speaker": "bin",
@@ -1075,9 +1075,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_02_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_02_02_en.m4a"
 },
-"durationMs": 1985,
+"durationMs": 1640,
 "cls": "plain",
-"sha": "5a6876e9bef5cb8c"
+"sha": "f83c6a74a0f529b2"
 },
 "duo.walk.03.01": {
 "speaker": "bin",
@@ -1085,9 +1085,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_03_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_03_01_en.m4a"
 },
-"durationMs": 1665,
+"durationMs": 1490,
 "cls": "curious",
-"sha": "8b462e149028ab1b"
+"sha": "b28b73717ab4d706"
 },
 "duo.walk.03.02": {
 "speaker": "vy",
@@ -1095,9 +1095,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_03_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_03_02_en.m4a"
 },
-"durationMs": 1595,
+"durationMs": 1280,
 "cls": "plain",
-"sha": "e0f8385bd5dc39a8"
+"sha": "43cc474b9425ca29"
 },
 "duo.walk.04.01": {
 "speaker": "vy",
@@ -1105,9 +1105,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_04_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_04_01_en.m4a"
 },
-"durationMs": 1955,
+"durationMs": 2400,
 "cls": "bright",
-"sha": "90bbb082a32b0b14"
+"sha": "6b372cc251fae386"
 },
 "duo.walk.04.02": {
 "speaker": "bin",
@@ -1115,9 +1115,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_04_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_04_02_en.m4a"
 },
-"durationMs": 2695,
+"durationMs": 2500,
 "cls": "warm",
-"sha": "b951feac58c34cb2"
+"sha": "cffd56b1b38c142f"
 },
 "duo.walk.05.01": {
 "speaker": "bin",
@@ -1125,9 +1125,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_05_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_05_01_en.m4a"
 },
-"durationMs": 2315,
+"durationMs": 3070,
 "cls": "tease",
-"sha": "159f92d2a77b4d06"
+"sha": "47ff3d1377b4c93a"
 },
 "duo.walk.05.02": {
 "speaker": "vy",
@@ -1135,9 +1135,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_05_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_05_02_en.m4a"
 },
-"durationMs": 1685,
+"durationMs": 2210,
 "cls": "tease",
-"sha": "c85be479fe7c13c8"
+"sha": "222a447969169725"
 },
 "duo.walk.06.01": {
 "speaker": "vy",
@@ -1145,9 +1145,9 @@
 "opus": "assets/dialogue/en/vy/duo_walk_06_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_walk_06_01_en.m4a"
 },
-"durationMs": 2215,
+"durationMs": 3010,
 "cls": "warm",
-"sha": "f0b94b4b35d369a0"
+"sha": "0f6fa0a708f186ff"
 },
 "duo.walk.06.02": {
 "speaker": "bin",
@@ -1155,9 +1155,9 @@
 "opus": "assets/dialogue/en/bin/duo_walk_06_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_walk_06_02_en.m4a"
 },
-"durationMs": 1555,
+"durationMs": 1460,
 "cls": "plain",
-"sha": "883cd80ea27214ba"
+"sha": "e291119063fea1b4"
 },
 "duo.rooftop.01.01": {
 "speaker": "vy",
@@ -1165,9 +1165,9 @@
 "opus": "assets/dialogue/en/vy/duo_rooftop_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_rooftop_01_01_en.m4a"
 },
-"durationMs": 1665,
+"durationMs": 1300,
 "cls": "wonder",
-"sha": "4a250b6454361a30"
+"sha": "dbe65218d1d7cfb0"
 },
 "duo.rooftop.01.02": {
 "speaker": "bin",
@@ -1175,9 +1175,9 @@
 "opus": "assets/dialogue/en/bin/duo_rooftop_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_rooftop_01_02_en.m4a"
 },
-"durationMs": 2265,
+"durationMs": 2210,
 "cls": "warm",
-"sha": "941c3c9ce242b607"
+"sha": "23341f03a159e89e"
 },
 "duo.rooftop.02.01": {
 "speaker": "bin",
@@ -1185,9 +1185,9 @@
 "opus": "assets/dialogue/en/bin/duo_rooftop_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_rooftop_02_01_en.m4a"
 },
-"durationMs": 1605,
+"durationMs": 1770,
 "cls": "curious",
-"sha": "ddbeb59b46d50f8b"
+"sha": "cba199b30e3e5732"
 },
 "duo.rooftop.02.02": {
 "speaker": "vy",
@@ -1195,9 +1195,9 @@
 "opus": "assets/dialogue/en/vy/duo_rooftop_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_rooftop_02_02_en.m4a"
 },
-"durationMs": 1955,
+"durationMs": 1510,
 "cls": "plain",
-"sha": "739147f2d198fc37"
+"sha": "704455d07cf92029"
 },
 "duo.rooftop.03.01": {
 "speaker": "vy",
@@ -1205,9 +1205,9 @@
 "opus": "assets/dialogue/en/vy/duo_rooftop_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_rooftop_03_01_en.m4a"
 },
-"durationMs": 2195,
+"durationMs": 2210,
 "cls": "quiet",
-"sha": "401bff7cba408afc"
+"sha": "c2b41dc828b0b03e"
 },
 "duo.rooftop.03.02": {
 "speaker": "bin",
@@ -1215,9 +1215,9 @@
 "opus": "assets/dialogue/en/bin/duo_rooftop_03_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_rooftop_03_02_en.m4a"
 },
-"durationMs": 1565,
+"durationMs": 1960,
 "cls": "warm",
-"sha": "1e8d83c75e4e72a5"
+"sha": "aa7cc0b541865bc9"
 },
 "duo.rooftop.04.01": {
 "speaker": "bin",
@@ -1225,9 +1225,9 @@
 "opus": "assets/dialogue/en/bin/duo_rooftop_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_rooftop_04_01_en.m4a"
 },
-"durationMs": 1775,
+"durationMs": 2060,
 "cls": "wonder",
-"sha": "102f19d0d99ecb53"
+"sha": "627bd109e132ef1f"
 },
 "duo.rooftop.04.02": {
 "speaker": "vy",
@@ -1235,9 +1235,9 @@
 "opus": "assets/dialogue/en/vy/duo_rooftop_04_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_rooftop_04_02_en.m4a"
 },
-"durationMs": 2075,
+"durationMs": 2560,
 "cls": "bright",
-"sha": "7d05f0ba2356a804"
+"sha": "ce6cc3466888e1c1"
 },
 "duo.xmas_tree.01.01": {
 "speaker": "vy",
@@ -1245,9 +1245,9 @@
 "opus": "assets/dialogue/en/vy/duo_xmas_tree_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_xmas_tree_01_01_en.m4a"
 },
-"durationMs": 1495,
+"durationMs": 1200,
 "cls": "delight",
-"sha": "2aa50d9491f39dc6"
+"sha": "cb4ac8f737f97f86"
 },
 "duo.xmas_tree.01.02": {
 "speaker": "bin",
@@ -1255,9 +1255,9 @@
 "opus": "assets/dialogue/en/bin/duo_xmas_tree_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_xmas_tree_01_02_en.m4a"
 },
-"durationMs": 3665,
+"durationMs": 2870,
 "cls": "wonder",
-"sha": "b0fc40cccc9fafe6"
+"sha": "715ccd0eb5ffe814"
 },
 "duo.xmas_tree.02.01": {
 "speaker": "bin",
@@ -1265,9 +1265,9 @@
 "opus": "assets/dialogue/en/bin/duo_xmas_tree_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_xmas_tree_02_01_en.m4a"
 },
-"durationMs": 1425,
+"durationMs": 2280,
 "cls": "curious",
-"sha": "ac7eb6749e6cbc6e"
+"sha": "c8daa6933b4be336"
 },
 "duo.xmas_tree.02.02": {
 "speaker": "vy",
@@ -1275,9 +1275,9 @@
 "opus": "assets/dialogue/en/vy/duo_xmas_tree_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_xmas_tree_02_02_en.m4a"
 },
-"durationMs": 2185,
+"durationMs": 1840,
 "cls": "delight",
-"sha": "88c993405b0e3323"
+"sha": "8d011e47bd1e92d5"
 },
 "duo.xmas_tree.03.01": {
 "speaker": "vy",
@@ -1285,9 +1285,9 @@
 "opus": "assets/dialogue/en/vy/duo_xmas_tree_03_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_xmas_tree_03_01_en.m4a"
 },
-"durationMs": 1505,
+"durationMs": 1550,
 "cls": "wonder",
-"sha": "3f95effc1298e48d"
+"sha": "352b9f986268f8a7"
 },
 "duo.xmas_tree.03.02": {
 "speaker": "bin",
@@ -1295,9 +1295,9 @@
 "opus": "assets/dialogue/en/bin/duo_xmas_tree_03_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_xmas_tree_03_02_en.m4a"
 },
-"durationMs": 2405,
+"durationMs": 3810,
 "cls": "warm",
-"sha": "e33bd02e70f79575"
+"sha": "1d51c556f8a05f4b"
 },
 "duo.xmas_tree.04.01": {
 "speaker": "bin",
@@ -1305,9 +1305,9 @@
 "opus": "assets/dialogue/en/bin/duo_xmas_tree_04_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_xmas_tree_04_01_en.m4a"
 },
-"durationMs": 1535,
+"durationMs": 1960,
 "cls": "warm",
-"sha": "fe5fd0a377efa886"
+"sha": "706620f7f6b31a63"
 },
 "duo.xmas_tree.04.02": {
 "speaker": "vy",
@@ -1315,9 +1315,9 @@
 "opus": "assets/dialogue/en/vy/duo_xmas_tree_04_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_xmas_tree_04_02_en.m4a"
 },
-"durationMs": 1545,
+"durationMs": 1200,
 "cls": "bright",
-"sha": "b722a19af34b0974"
+"sha": "df38ba597db79679"
 },
 "duo.snow.01.01": {
 "speaker": "vy",
@@ -1325,9 +1325,9 @@
 "opus": "assets/dialogue/en/vy/duo_snow_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_snow_01_01_en.m4a"
 },
-"durationMs": 1295,
+"durationMs": 1230,
 "cls": "delight",
-"sha": "651fb0202b88f51c"
+"sha": "51dc4dbdef52f023"
 },
 "duo.snow.01.02": {
 "speaker": "bin",
@@ -1335,9 +1335,9 @@
 "opus": "assets/dialogue/en/bin/duo_snow_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_snow_01_02_en.m4a"
 },
-"durationMs": 2785,
+"durationMs": 2210,
 "cls": "tease",
-"sha": "1522a4f7715c63c1"
+"sha": "a600757c4c8f71a4"
 },
 "duo.snow.01.03": {
 "speaker": "vy",
@@ -1345,9 +1345,9 @@
 "opus": "assets/dialogue/en/vy/duo_snow_01_03_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_snow_01_03_en.m4a"
 },
-"durationMs": 855,
+"durationMs": 830,
 "cls": "delight",
-"sha": "994b4336bdd532eb"
+"sha": "8c38a2a19061c813"
 },
 "duo.snow.02.01": {
 "speaker": "bin",
@@ -1355,9 +1355,9 @@
 "opus": "assets/dialogue/en/bin/duo_snow_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_snow_02_01_en.m4a"
 },
-"durationMs": 1945,
+"durationMs": 2720,
 "cls": "wonder",
-"sha": "1af741540cf83f51"
+"sha": "73ee781e73f16c22"
 },
 "duo.snow.02.02": {
 "speaker": "vy",
@@ -1365,9 +1365,9 @@
 "opus": "assets/dialogue/en/vy/duo_snow_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_snow_02_02_en.m4a"
 },
-"durationMs": 1955,
+"durationMs": 2460,
 "cls": "warm",
-"sha": "928f5a0386f08fd4"
+"sha": "3fa3798ad2186874"
 },
 "duo.night.01.01": {
 "speaker": "vy",
@@ -1375,9 +1375,9 @@
 "opus": "assets/dialogue/en/vy/duo_night_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_night_01_01_en.m4a"
 },
-"durationMs": 1865,
+"durationMs": 2100,
 "cls": "wonder",
-"sha": "b840444ac2f1aa2e"
+"sha": "26a2e56cede6dfd9"
 },
 "duo.night.01.02": {
 "speaker": "bin",
@@ -1385,9 +1385,9 @@
 "opus": "assets/dialogue/en/bin/duo_night_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_night_01_02_en.m4a"
 },
-"durationMs": 1765,
+"durationMs": 2200,
 "cls": "warm",
-"sha": "25475f908f6a1db5"
+"sha": "4f662cfb53c635ef"
 },
 "duo.night.02.01": {
 "speaker": "bin",
@@ -1395,9 +1395,9 @@
 "opus": "assets/dialogue/en/bin/duo_night_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_night_02_01_en.m4a"
 },
-"durationMs": 2095,
+"durationMs": 2200,
 "cls": "quiet",
-"sha": "1f01c3a224d4a468"
+"sha": "9686c849a9c93b71"
 },
 "duo.night.02.02": {
 "speaker": "vy",
@@ -1405,9 +1405,9 @@
 "opus": "assets/dialogue/en/vy/duo_night_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_night_02_02_en.m4a"
 },
-"durationMs": 2045,
+"durationMs": 1600,
 "cls": "quiet",
-"sha": "5da019381fac0c00"
+"sha": "f0b4691bd929deac"
 },
 "duo.seat.01.01": {
 "speaker": "bin",
@@ -1415,9 +1415,9 @@
 "opus": "assets/dialogue/en/bin/duo_seat_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_seat_01_01_en.m4a"
 },
-"durationMs": 2225,
+"durationMs": 1780,
 "cls": "relief",
-"sha": "f2225a9d99b1c5b5"
+"sha": "454561807d1cec73"
 },
 "duo.seat.01.02": {
 "speaker": "vy",
@@ -1425,9 +1425,9 @@
 "opus": "assets/dialogue/en/vy/duo_seat_01_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_seat_01_02_en.m4a"
 },
-"durationMs": 1545,
+"durationMs": 1590,
 "cls": "tease",
-"sha": "883cd2c318f6e465"
+"sha": "8ef13ac7a8559884"
 },
 "duo.seat.01.03": {
 "speaker": "bin",
@@ -1435,9 +1435,9 @@
 "opus": "assets/dialogue/en/bin/duo_seat_01_03_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_seat_01_03_en.m4a"
 },
-"durationMs": 1255,
+"durationMs": 1680,
 "cls": "give",
-"sha": "0c00971dde44129b"
+"sha": "54432b5152dfff38"
 },
 "duo.seat.02.01": {
 "speaker": "vy",
@@ -1445,9 +1445,9 @@
 "opus": "assets/dialogue/en/vy/duo_seat_02_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_seat_02_01_en.m4a"
 },
-"durationMs": 1375,
+"durationMs": 1410,
 "cls": "quiet",
-"sha": "0ba817d4e670ed81"
+"sha": "b26e51cd53009407"
 },
 "duo.seat.02.02": {
 "speaker": "bin",
@@ -1455,9 +1455,9 @@
 "opus": "assets/dialogue/en/bin/duo_seat_02_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_seat_02_02_en.m4a"
 },
-"durationMs": 1145,
+"durationMs": 1270,
 "cls": "warm",
-"sha": "1ce3ec1b93ff445a"
+"sha": "c37f91dc4de4ee37"
 },
 "duo.photo_done.01.01": {
 "speaker": "vy",
@@ -1465,9 +1465,9 @@
 "opus": "assets/dialogue/en/vy/duo_photo_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_photo_done_01_01_en.m4a"
 },
-"durationMs": 1245,
+"durationMs": 1390,
 "cls": "bright",
-"sha": "882b2928d1415167"
+"sha": "33a47816cdb5c4df"
 },
 "duo.photo_done.01.02": {
 "speaker": "bin",
@@ -1475,9 +1475,9 @@
 "opus": "assets/dialogue/en/bin/duo_photo_done_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_photo_done_01_02_en.m4a"
 },
-"durationMs": 2025,
+"durationMs": 1550,
 "cls": "dry",
-"sha": "2e9cbe8c67c2b218"
+"sha": "1688dc542d8526c2"
 },
 "duo.photo_done.01.03": {
 "speaker": "vy",
@@ -1485,9 +1485,9 @@
 "opus": "assets/dialogue/en/vy/duo_photo_done_01_03_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_photo_done_01_03_en.m4a"
 },
-"durationMs": 1725,
+"durationMs": 1220,
 "cls": "tease",
-"sha": "d23c492e0b484b8a"
+"sha": "c28b502a7b584266"
 },
 "duo.photo_done.02.01": {
 "speaker": "bin",
@@ -1495,9 +1495,9 @@
 "opus": "assets/dialogue/en/bin/duo_photo_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_photo_done_02_01_en.m4a"
 },
-"durationMs": 1545,
+"durationMs": 1850,
 "cls": "plain",
-"sha": "6ef93ffe30496429"
+"sha": "5999f5a892c1e7d5"
 },
 "duo.photo_done.02.02": {
 "speaker": "vy",
@@ -1505,9 +1505,9 @@
 "opus": "assets/dialogue/en/vy/duo_photo_done_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_photo_done_02_02_en.m4a"
 },
-"durationMs": 1655,
+"durationMs": 1630,
 "cls": "bright",
-"sha": "805ddf338df25562"
+"sha": "c45a49ee9f9f140d"
 },
 "duo.ride_done.01.01": {
 "speaker": "vy",
@@ -1515,9 +1515,9 @@
 "opus": "assets/dialogue/en/vy/duo_ride_done_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_ride_done_01_01_en.m4a"
 },
-"durationMs": 1635,
+"durationMs": 1750,
 "cls": "curious",
-"sha": "9fcc4960af7efe9e"
+"sha": "421f916de730c74a"
 },
 "duo.ride_done.01.02": {
 "speaker": "bin",
@@ -1525,9 +1525,9 @@
 "opus": "assets/dialogue/en/bin/duo_ride_done_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_ride_done_01_02_en.m4a"
 },
-"durationMs": 1595,
+"durationMs": 1700,
 "cls": "plain",
-"sha": "eba81e649c0524cc"
+"sha": "00a316f179a4180a"
 },
 "duo.ride_done.01.03": {
 "speaker": "vy",
@@ -1535,9 +1535,9 @@
 "opus": "assets/dialogue/en/vy/duo_ride_done_01_03_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_ride_done_01_03_en.m4a"
 },
-"durationMs": 1115,
+"durationMs": 1000,
 "cls": "tease",
-"sha": "af2cd1f315ca5cd7"
+"sha": "d0fc5956c013fb1e"
 },
 "duo.ride_done.02.01": {
 "speaker": "bin",
@@ -1545,9 +1545,9 @@
 "opus": "assets/dialogue/en/bin/duo_ride_done_02_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_ride_done_02_01_en.m4a"
 },
-"durationMs": 1705,
+"durationMs": 1460,
 "cls": "bright",
-"sha": "1cedd932870eed71"
+"sha": "da768e00d81175e5"
 },
 "duo.ride_done.02.02": {
 "speaker": "vy",
@@ -1555,9 +1555,9 @@
 "opus": "assets/dialogue/en/vy/duo_ride_done_02_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_ride_done_02_02_en.m4a"
 },
-"durationMs": 2255,
+"durationMs": 2040,
 "cls": "warm",
-"sha": "ea9dd2614b6da097"
+"sha": "c71116057700b118"
 },
 "duo.finale_good.01.01": {
 "speaker": "vy",
@@ -1565,9 +1565,9 @@
 "opus": "assets/dialogue/en/vy/duo_finale_good_01_01_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_finale_good_01_01_en.m4a"
 },
-"durationMs": 1975,
+"durationMs": 2090,
 "cls": "delight",
-"sha": "0f14e5197e2076ea"
+"sha": "4a3d3897967298ce"
 },
 "duo.finale_good.01.02": {
 "speaker": "bin",
@@ -1575,9 +1575,9 @@
 "opus": "assets/dialogue/en/bin/duo_finale_good_01_02_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_finale_good_01_02_en.m4a"
 },
-"durationMs": 1965,
+"durationMs": 2240,
 "cls": "bright",
-"sha": "51cff38c1158d882"
+"sha": "2beee259702c7a3c"
 },
 "duo.finale_partial.01.01": {
 "speaker": "bin",
@@ -1585,9 +1585,9 @@
 "opus": "assets/dialogue/en/bin/duo_finale_partial_01_01_en.opus",
 "m4a": "assets/dialogue/en/bin/duo_finale_partial_01_01_en.m4a"
 },
-"durationMs": 2485,
+"durationMs": 3930,
 "cls": "warm",
-"sha": "1708a0289f23ca35"
+"sha": "d0ac8dd5db84e727"
 },
 "duo.finale_partial.01.02": {
 "speaker": "vy",
@@ -1595,9 +1595,9 @@
 "opus": "assets/dialogue/en/vy/duo_finale_partial_01_02_en.opus",
 "m4a": "assets/dialogue/en/vy/duo_finale_partial_01_02_en.m4a"
 },
-"durationMs": 1965,
+"durationMs": 1760,
 "cls": "warm",
-"sha": "25ceea766ca3edca"
+"sha": "732f21af51eaa33f"
 }
 }
 }

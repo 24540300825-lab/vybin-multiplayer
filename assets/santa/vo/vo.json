@@ -1,240 +1,240 @@
 {
- "status": "candidate — chờ duyệt giọng",
- "cast": "Kokoro-82M (Apache-2.0)",
- "lines": {
-  "A01_1": {
-   "who": "bin",
-   "en": "Alright. No cheating.",
-   "vi": "Rồi nha. Cấm ăn gian.",
-   "ms": 1230
-  },
-  "A01_2": {
-   "who": "vy",
-   "en": "Says you!",
-   "vi": "Ai nói ai đó!",
-   "ms": 647
-  },
-  "A01_3": {
-   "who": "bin",
-   "en": "Hey!",
-   "vi": "Ê!",
-   "ms": 576
-  },
-  "B01_1": {
-   "who": "bin",
-   "en": "No cheating.",
-   "vi": "Không được nhìn đâu.",
-   "ms": 894
-  },
-  "B01_2": {
-   "who": "vy",
-   "en": "Says you.",
-   "vi": "Nói mình đó.",
-   "ms": 682
-  },
-  "C01_1": {
-   "who": "bin",
-   "en": "Six minutes. Easy.",
-   "vi": "Sáu phút. Dễ ẹc.",
-   "ms": 1360
-  },
-  "C01_2": {
-   "who": "vy",
-   "en": "Famous last words.",
-   "vi": "Để coi.",
-   "ms": 1299
-  },
-  "D01_1": {
-   "who": "bin",
-   "en": "How hard can this be?",
-   "vi": "Khó cỡ nào được chứ?",
-   "ms": 1337
-  },
-  "D01_2": {
-   "who": "vy",
-   "en": "Ooh, so many choices.",
-   "vi": "Ôi, nhiều món quá.",
-   "ms": 1337
-  },
-  "D01_3": {
-   "who": "bin",
-   "en": "This is gonna be good.",
-   "vi": "Cái này vui à nha.",
-   "ms": 1265
-  },
-  "D01_4": {
-   "who": "vy",
-   "en": "That one's cute!",
-   "vi": "Cái đó dễ thương nè!",
-   "ms": 915
-  },
-  "D02_1": {
-   "who": "bin",
-   "en": "Uh… nope.",
-   "vi": "Ờ… không phải.",
-   "ms": 848
-  },
-  "D02_2": {
-   "who": "vy",
-   "en": "Oops. Redo.",
-   "vi": "Ối. Làm lại.",
-   "ms": 1100
-  },
-  "D03_1": {
-   "who": "vy",
-   "en": "Oh, that's cute.",
-   "vi": "Ôi, xinh ghê.",
-   "ms": 984
-  },
-  "D03_2": {
-   "who": "bin",
-   "en": "Look at that bow!",
-   "vi": "Coi cái nơ kìa!",
-   "ms": 995
-  },
-  "D05_1": {
-   "who": "bin",
-   "en": "Not bad!",
-   "vi": "Được đó chứ!",
-   "ms": 808
-  },
-  "D05_2": {
-   "who": "vy",
-   "en": "Okay, that's perfect.",
-   "vi": "Rồi, hoàn hảo.",
-   "ms": 1350
-  },
-  "E01_1": {
-   "who": "vy",
-   "en": "Hmm… what should I write?",
-   "vi": "Hmm… viết gì đây ta?",
-   "ms": 1370
-  },
-  "E01_2": {
-   "who": "bin",
-   "en": "Wait, that sounds weird.",
-   "vi": "Khoan, nghe kỳ kỳ.",
-   "ms": 1304
-  },
-  "E04_1": {
-   "who": "vy",
-   "en": "Done!",
-   "vi": "Xong!",
-   "ms": 497
-  },
-  "E04_2": {
-   "who": "bin",
-   "en": "Done!",
-   "vi": "Xong!",
-   "ms": 548
-  },
-  "F01_1": {
-   "who": "bin",
-   "en": "Signed, sealed.",
-   "vi": "Ký tên, đóng dấu.",
-   "ms": 840
-  },
-  "F01_2": {
-   "who": "vy",
-   "en": "No peeking!",
-   "vi": "Không được nhìn lén!",
-   "ms": 828
-  },
-  "H01_1": {
-   "who": "bin",
-   "en": "Ready?",
-   "vi": "Sẵn sàng chưa?",
-   "ms": 581
-  },
-  "H01_2": {
-   "who": "vy",
-   "en": "Wait, wait… okay!",
-   "vi": "Khoan khoan… rồi!",
-   "ms": 1366
-  },
-  "H07_1": {
-   "who": "bin",
-   "en": "Wait… you made this?",
-   "vi": "Khoan… tự tay làm hả?",
-   "ms": 1256
-  },
-  "H07_2": {
-   "who": "vy",
-   "en": "Oh my God, that's so cute!",
-   "vi": "Trời ơi, dễ thương quá!",
-   "ms": 1465
-  },
-  "H07_3": {
-   "who": "bin",
-   "en": "No way, that's actually genius!",
-   "vi": "Không thể tin được, quá đỉnh!",
-   "ms": 1829
-  },
-  "H07_4": {
-   "who": "vy",
-   "en": "You remembered?",
-   "vi": "Vẫn nhớ hả?",
-   "ms": 877
-  },
-  "H07_5": {
-   "who": "bin",
-   "en": "Okay, you got me.",
-   "vi": "Rồi, chịu thua.",
-   "ms": 1135
-  },
-  "H07_6": {
-   "who": "vy",
-   "en": "You're ridiculous.",
-   "vi": "Kỳ cục ghê á.",
-   "ms": 1040
-  },
-  "H07_7": {
-   "who": "bin",
-   "en": "Wait, what?!",
-   "vi": "Ủa, gì vậy?!",
-   "ms": 801
-  },
-  "H07_8": {
-   "who": "vy",
-   "en": "Wait, what?!",
-   "vi": "Ủa, gì vậy?!",
-   "ms": 754
-  },
-  "R_laugh_bin": {
-   "who": "bin",
-   "en": "Haha! Oh, that's so good.",
-   "vi": "Haha! Hay quá trời.",
-   "ms": 1407
-  },
-  "R_laugh_vy": {
-   "who": "vy",
-   "en": "Hahaha! Stop it!",
-   "vi": "Hahaha! Thôi nha!",
-   "ms": 1362
-  },
-  "R_shy_bin": {
-   "who": "bin",
-   "en": "Um… thank you.",
-   "vi": "Ừm… cảm ơn nha.",
-   "ms": 1075
-  },
-  "R_shy_vy": {
-   "who": "vy",
-   "en": "Oh… thank you.",
-   "vi": "Ôi… cảm ơn nha.",
-   "ms": 1250
-  },
-  "I01_1": {
-   "who": "bin",
-   "en": "Best Santa ever.",
-   "vi": "Santa xịn nhất luôn.",
-   "ms": 1071
-  },
-  "I01_2": {
-   "who": "vy",
-   "en": "Same time next year?",
-   "vi": "Sang năm chơi nữa nha?",
-   "ms": 1248
-  }
- }
+"status": "đã chốt nhận dạng giọng 24.12.2026",
+"cast": "Vy = V1, Bin = B2 (ZipVoice-distill, Apache-2.0, giọng tổng hợp)",
+"lines": {
+"A01_1": {
+"who": "bin",
+"en": "Alright. No cheating.",
+"vi": "Rồi nha. Cấm ăn gian.",
+"ms": 1770
+},
+"A01_2": {
+"who": "vy",
+"en": "Says you!",
+"vi": "Ai nói ai đó!",
+"ms": 750
+},
+"A01_3": {
+"who": "bin",
+"en": "Hey!",
+"vi": "Ê!",
+"ms": 590
+},
+"B01_1": {
+"who": "bin",
+"en": "No cheating.",
+"vi": "Không được nhìn đâu.",
+"ms": 1210
+},
+"B01_2": {
+"who": "vy",
+"en": "Says you.",
+"vi": "Nói mình đó.",
+"ms": 750
+},
+"C01_1": {
+"who": "bin",
+"en": "Six minutes. Easy.",
+"vi": "Sáu phút. Dễ ẹc.",
+"ms": 1650
+},
+"C01_2": {
+"who": "vy",
+"en": "Famous last words.",
+"vi": "Để coi.",
+"ms": 1510
+},
+"D01_1": {
+"who": "bin",
+"en": "How hard can this be?",
+"vi": "Khó cỡ nào được chứ?",
+"ms": 1490
+},
+"D01_2": {
+"who": "vy",
+"en": "Ooh, so many choices.",
+"vi": "Ôi, nhiều món quá.",
+"ms": 1300
+},
+"D01_3": {
+"who": "bin",
+"en": "This is gonna be good.",
+"vi": "Cái này vui à nha.",
+"ms": 1360
+},
+"D01_4": {
+"who": "vy",
+"en": "That one's cute!",
+"vi": "Cái đó dễ thương nè!",
+"ms": 710
+},
+"D02_1": {
+"who": "bin",
+"en": "Uh… nope.",
+"vi": "Ờ… không phải.",
+"ms": 960
+},
+"D02_2": {
+"who": "vy",
+"en": "Oops. Redo.",
+"vi": "Ối. Làm lại.",
+"ms": 860
+},
+"D03_1": {
+"who": "vy",
+"en": "Oh, that's cute.",
+"vi": "Ôi, xinh ghê.",
+"ms": 900
+},
+"D03_2": {
+"who": "bin",
+"en": "Look at that bow!",
+"vi": "Coi cái nơ kìa!",
+"ms": 1270
+},
+"D05_1": {
+"who": "bin",
+"en": "Not bad!",
+"vi": "Được đó chứ!",
+"ms": 1030
+},
+"D05_2": {
+"who": "vy",
+"en": "Okay, that's perfect.",
+"vi": "Rồi, hoàn hảo.",
+"ms": 1580
+},
+"E01_1": {
+"who": "vy",
+"en": "Hmm… what should I write?",
+"vi": "Hmm… viết gì đây ta?",
+"ms": 1380
+},
+"E01_2": {
+"who": "bin",
+"en": "Wait, that sounds weird.",
+"vi": "Khoan, nghe kỳ kỳ.",
+"ms": 1840
+},
+"E04_1": {
+"who": "vy",
+"en": "Done!",
+"vi": "Xong!",
+"ms": 510
+},
+"E04_2": {
+"who": "bin",
+"en": "Done!",
+"vi": "Xong!",
+"ms": 550
+},
+"F01_1": {
+"who": "bin",
+"en": "Signed, sealed.",
+"vi": "Ký tên, đóng dấu.",
+"ms": 1220
+},
+"F01_2": {
+"who": "vy",
+"en": "No peeking!",
+"vi": "Không được nhìn lén!",
+"ms": 710
+},
+"H01_1": {
+"who": "bin",
+"en": "Ready?",
+"vi": "Sẵn sàng chưa?",
+"ms": 710
+},
+"H01_2": {
+"who": "vy",
+"en": "Wait, wait… okay!",
+"vi": "Khoan khoan… rồi!",
+"ms": 1480
+},
+"H07_1": {
+"who": "bin",
+"en": "Wait… you made this?",
+"vi": "Khoan… tự tay làm hả?",
+"ms": 1640
+},
+"H07_2": {
+"who": "vy",
+"en": "Oh my God, that's so cute!",
+"vi": "Trời ơi, dễ thương quá!",
+"ms": 1930
+},
+"H07_3": {
+"who": "bin",
+"en": "No way, that's actually genius!",
+"vi": "Không thể tin được, quá đỉnh!",
+"ms": 2190
+},
+"H07_4": {
+"who": "vy",
+"en": "You remembered?",
+"vi": "Vẫn nhớ hả?",
+"ms": 970
+},
+"H07_5": {
+"who": "bin",
+"en": "Okay, you got me.",
+"vi": "Rồi, chịu thua.",
+"ms": 1780
+},
+"H07_6": {
+"who": "vy",
+"en": "You're ridiculous.",
+"vi": "Kỳ cục ghê á.",
+"ms": 1230
+},
+"H07_7": {
+"who": "bin",
+"en": "Wait, what?!",
+"vi": "Ủa, gì vậy?!",
+"ms": 880
+},
+"H07_8": {
+"who": "vy",
+"en": "Wait, what?!",
+"vi": "Ủa, gì vậy?!",
+"ms": 960
+},
+"R_laugh_bin": {
+"who": "bin",
+"en": "Haha! Oh, that's so good.",
+"vi": "Haha! Hay quá trời.",
+"ms": 2180
+},
+"R_laugh_vy": {
+"who": "vy",
+"en": "Hahaha! Stop it!",
+"vi": "Hahaha! Thôi nha!",
+"ms": 2090
+},
+"R_shy_bin": {
+"who": "bin",
+"en": "Um… thank you.",
+"vi": "Ừm… cảm ơn nha.",
+"ms": 1220
+},
+"R_shy_vy": {
+"who": "vy",
+"en": "Oh… thank you.",
+"vi": "Ôi… cảm ơn nha.",
+"ms": 1040
+},
+"I01_1": {
+"who": "bin",
+"en": "Best Santa ever.",
+"vi": "Santa xịn nhất luôn.",
+"ms": 1110
+},
+"I01_2": {
+"who": "vy",
+"en": "Same time next year?",
+"vi": "Sang năm chơi nữa nha?",
+"ms": 1360
+}
+}
 }

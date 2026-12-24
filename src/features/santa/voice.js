@@ -1,4 +1,4 @@
-// SECRET SANTA — THOẠI: phát câu tiếng Anh thu sẵn (bản ứng viên, CHỜ DUYỆT) + phụ đề. Thiếu file thì chỉ hiện phụ đề.
+// SECRET SANTA — THOẠI: phát câu tiếng Anh thu sẵn (Vy = V1, Bin = B2) + phụ đề. Thiếu file thì chỉ hiện phụ đề.
 import {vurl} from '../../manifest.js';
 import {unlock} from './snd.js';
 export function createVoice({me, show}) {

@@ -11,7 +11,8 @@ export default {
   id: 'ambient-dialogue',
   async init(ctx) {
     const V = window.VY, {api, sess, slot, other, mapId} = ctx; if (!V || !V.local || !slot) return;
-    const cfg = {on: true, voice: false, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} if (cfg.vo !== 2) { cfg.voice = false; cfg.vo = 2; }      // 23/12: giọng đợt 1 bị loại → mặc định chỉ phụ đề, chờ chốt casting mới const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+    const cfg = {on: true, voice: true, vol: .85, sub: 'en'}; try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} if (cfg.vo !== 3) { cfg.voice = true; cfg.vo = 3; }   /* 24.12: giọng đã chốt (Vy = V1, Bin = B2) → bật mặc định cho mọi máy, một lần */
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
     const bank = await fetch(vurl('src/dialogue/bank.en-vo.json')).then(r => r.json()), voice = await createVoice({cfg}), sub = mountAmbientSubtitle();
     const now = () => (performance.timeOrigin + performance.now()) / 1000, C = createContext({V, api, sess, slot, mapId, now});
     const lines = Object.fromEntries(bank.entries.flatMap(e => e.turns.map(t => [t.lineId, t]))), call = () => { const v = window.VYNET && window.VYNET.voice; return !!(v && (v.active || v.incoming || v.outgoing)); }; let dk = 1;

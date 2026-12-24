@@ -19,7 +19,7 @@ export async function createRideAudio({camera, G, rig, cast}) {
   let buf = null, off = 0, loading = null, out = null, loops = null, live = 0, on = false, clock = 0, cueQ = [], seg = '', duck = 0, mv = 0, deerP = [0, 0], airJ = 0, endT = 0, lastV = 0, disposed = false; const feet = new Map(), last = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), M = {};
   const log = () => window.__noelAudioLog, r3 = x => Math.round(x * 1000) / 1000;
   for (const k of ['roof', 'city']) { const e = M[k] = new Audio(); e.preload = 'none'; e.src = vurl('assets/noel-audio/ride-' + k + '.m4a'); e.volume = 0; if ('preservesPitch' in e) e.preservesPitch = true; }
-  // ---- R3-17 thoại: mặc định TẮT (chờ chủ dự án duyệt giọng). Bật bằng ?vo=1 hoặc nút "Giọng đọc" trong Cài đặt âm thanh
+  // ---- R3-17 thoại (Vy = V1, Bin = B2): bật / tắt theo nút "Giọng đọc" trong Cài đặt âm thanh
   let vb = null, vL = null, voT = null, voDone = new Set(), voDuck = 1; const talk = {A: 0, B: 0}, voOn = () => /[?&]vo=1/.test(location.search) || !!(window.__vlAmbient && window.__vlAmbient.cfg.voice);
   const voTimes = () => voT || (voT = (() => { const o = {}; for (const k in VO) { const v = VO[k], m = /^(\w+)\+([\d.]+)$/.exec(v.cond); o[k] = m && o[m[1]] != null ? o[m[1]] + VO[m[1]].at[1] + +m[2] : cueOf(v.shot).t0 + v.dt; } return o; })());
   function voice(R, dt) { talk.A = talk.B = 0; let act = 0; if (R.seg === 'city' && !R.wait) { const T = voTimes(), t = R.t; for (const k in T) { const v = VO[k], u = t - T[k]; if (u < 0) { voDone.delete(k); continue; } if (u > v.at[1]) continue; if (v.cond === 'gift' && !(R.S.out.gift && R.S.out.gift.n > 0)) continue; if (!voOn() || (v.who === 'B' ? !cast.B : !cast.A)) continue;
