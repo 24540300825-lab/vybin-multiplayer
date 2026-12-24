@@ -30,6 +30,8 @@ export class Actor {
     go(n, .3, [n, B['head_scale_fix.x']]); go(B['head_scale_fix.x'], .7, [B['head_scale_fix.x']]); }
   headPos(o = V()) { return this.b['head.x'].getWorldPosition(o); }
   handPos(s, o = V()) { return this.b['hand.' + s].getWorldPosition(o); }
+  /** tâm nắm tay THẬT (giữa lòng bàn tay và đốt ngón đã khép) → vật cầm đặt ở đây chứ không ước lượng từ cổ tay. Rig không có xương ngón → false */
+  palmPos(s, o) { const M1 = this.b['middle1_rot.' + s], M2 = this.b['c_middle2.' + s], H = this.b['hand.' + s]; if (!M1 || !M2 || !H) return false; H.getWorldPosition(A0); M1.getWorldPosition(A1); M2.getWorldPosition(A2); o.copy(A0).multiplyScalar(.18).addScaledVector(A1, .32).addScaledVector(A2, .50); return true; }
   /** tay hai đốt tới đích T (thế giới), pole = hướng khuỷu (toạ độ nhân vật), w = 0..1. Tay ngắn (≈ 21 cm) → đích ngoài tầm được kẹp mềm */
   arm(s, T, w = 1, pole = [s === 'l' ? .7 : -.7, -1, -.25]) {
     if (w < .003) return; const B = this.b, S = B['arm.' + s].getWorldPosition(A0), E = B['forearm.' + s].getWorldPosition(A1), W = B['hand.' + s].getWorldPosition(A2); const a = S.distanceTo(E), b = E.distanceTo(W);

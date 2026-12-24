@@ -233,5 +233,30 @@
  "bough": {
   "preview": "01a2a4a3-3f83-768f-be9a-a3e741188349",
   "refine": "01a2a4a4-b516-749b-8b2c-ac100038f136"
+ },
+ "garland": {
+  "preview": "01a2a75b-c77b-7039-9250-000b572acc4d",
+  "prompt": "One perfectly straight horizontal length of thick lush Christmas garland, like a long furry log. Dense layered evergreen fir sprigs pointing outward all around, dark green needles, soft dusting of snow on the upper side, small red berries, a few pinecones, tiny gold baubles spread evenly. Even thickness from end to end, both ends cut flat, no bow, no ribbon. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75d-fa66-7324-b6d7-dc2addb1c2f8"
+ },
+ "wreath": {
+  "preview": "01a2a75b-d32c-7404-bf66-488ea95779da",
+  "prompt": "One large round Christmas wreath seen from the front, perfect ring with an open hole in the middle. Dense layered evergreen fir sprigs, dark green needles, soft snow resting on the upper arcs, red berries, pinecones, small gold baubles, and one big red velvet bow with two short tails tied at the bottom center. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-06e8-7294-b5af-fa655ee6078b"
+ },
+ "bow": {
+  "preview": "01a2a75b-e17a-7305-b18f-f7113d8a91f5",
+  "prompt": "One big plush red velvet Christmas bow. Two full rounded loops, thick knot in the center, two long wavy ribbon tails hanging down with V-cut ends, thin gold edge trim, a small fir sprig with red berries tucked behind the knot, light touch of snow on top of the loops. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-1415-705d-a719-497e134e044a"
+ },
+ "drop": {
+  "preview": "01a2a75b-ec65-7179-9a84-ffbfa41011fa",
+  "prompt": "One hanging Christmas door spray, tall teardrop shape pointing down. Layered evergreen fir branches hanging downward, dark green needles with a light dusting of snow, pinecones, red berries, three shiny round baubles in red and gold hanging at different heights, small red bow at the top. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a75e-2016-718d-8b4c-2b361c309fce"
+ },
+ "garland_b": {
+  "preview": "01a2a75e-2c6a-70cf-8cb9-e65fe4f1d725",
+  "prompt": "One perfectly straight horizontal length of thick lush Christmas garland. Dense layered evergreen fir sprigs pointing outward all around, long soft needles, heavier pillowy snow clumps resting on the upper side, larger pinecones, clusters of red berries, wide red velvet ribbon wrapped around it in a loose even spiral. Even thickness from end to end, both ends cut flat. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
+  "refine": "01a2a762-34aa-75e9-929d-a1c1ed0760b8"
  }
 }

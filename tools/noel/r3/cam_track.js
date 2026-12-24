@@ -1,0 +1,8 @@
+// R3-15b: ghi ĐƯỜNG MÁY QUAY thật của cả đoạn thành phố (toạ độ phố) → assets/noel/cam-track.json. world.js dùng nó để chốt mức lưới cho TỪNG CẢNH trước khi quay.
+// Chạy lại mỗi khi sửa shots.js / route.js / timeline.js:  cd work && ROOT=<repo> MAP=xmasdeck W=640 H=360 node h.cjs <repo>/tools/noel/r3/cam_track.js
+module.exports=async(o)=>{const {f}=o;await require(process.env.DUO||'/home/claude/work/duo.js')(o);const HZ=8;   /* 8 mẫu/giây, lia nhanh thì thêm mẫu mỗi 3° */
+ const r=await f.evaluate(async HZ=>{const X=__xmasRide;H.time(22.5,'snow');X.stepClock(true);await X.prep();X.start();for(let i=0;i<80&&!(X.R&&X.R.live);i++)await new Promise(r=>setTimeout(r,50));await X.jump('S04A',0);const V3=VY.camera.position.constructor,p=new V3(),d=new V3(),ld=new V3(),G=[];let last=null,nx=-1;
+  const inv=q=>q;for(let i=0;i<30*400;i++){VY.tick(1/60,false);const R=X.R;if(!R||R.seg!=='city')break;if(R.wait)continue;const id=R.cue.id;if(!last||(id!==last.id)){const same=last&&!R.cut;if(same)last.ids.push(id);else G.push({ids:[id],t0:+R.t.toFixed(3),s:[]});last=G[G.length-1];last.id=id;nx=-1}
+   VY.camera.getWorldDirection(d);if(R.t>=nx||d.angleTo(ld)>.055){nx=R.t+1/HZ;ld.copy(d);X.W.toCity(VY.camera.position,p);last.s.push(+R.t.toFixed(2),+p.x.toFixed(1),+p.y.toFixed(1),+p.z.toFixed(1),+d.x.toFixed(3),+(-d.z).toFixed(3),+d.y.toFixed(3),+VY.camera.fov.toFixed(1))}}
+  return G.map(g=>({ids:g.ids,s:g.s}))},HZ);
+ require('fs').writeFileSync(require('path').join(__dirname,'../../../assets/noel/cam-track.json'),JSON.stringify(r));console.log('ERRK nhóm',r.length,'mẫu',r.reduce((a,g)=>a+g.s.length/8,0),r.map(g=>g.ids.join('+')).join(' '))};

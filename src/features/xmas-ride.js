@@ -64,7 +64,7 @@ export default {
     const sfx = (n, o) => { try { SFX.play(n, o); } catch (e) {} };
     const peerHere = () => !!(V.remote && V.remote.char && V.remote.char.visible);
     /** tải thành phố: bắt đầu ngay khi bấm ghim / nhận lời mời, chạy song song với phần sân thượng */
-    const prep = () => { stage.loadProbe(); A3 && A3.load(); return wLoad || (wLoad = import('./noel/world.js').then(m => m.loadNoelWorld({renderer, onP: k => { wK = k; }})).then(async w => { W = w; const q = V.TP.quality; w.q.k = q === 'low' ? .55 : q === 'medium' ? .8 : 1; for (const n in DRESS) w.addProps(n, DRESS[n]); stage.setWorld(w); w.setOrigin(V3(...path.pos(0, [0, 0, 0]))); w.update(camera, .01, true); await stage.warm(); return w; }).catch(e => { wLoad = null; console.error('[noel] tải thành phố lỗi', e); throw e; })); };
+    const prep = () => { stage.loadProbe(); A3 && A3.load(); return wLoad || (wLoad = import('./noel/world.js').then(m => m.loadNoelWorld({renderer, onP: k => { wK = k; }})).then(async w => { W = w; const q = V.TP.quality; w.q.k = q === 'low' ? .55 : q === 'medium' ? .8 : 1; for (const n in DRESS) w.addProps(n, DRESS[n]); stage.setWorld(w); w.setOrigin(V3(...path.pos(0, [0, 0, 0]))); w.update(camera, .01, true); if (w.track) await w.plan(w.track, camera.aspect, () => new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); })); await stage.warm(); return w; }).catch(e => { wLoad = null; console.error('[noel] tải thành phố lỗi', e); throw e; })); };
 
     // ================================================================ NHÂN VẬT
     const cast = {};      // A/B → {c, act, sp, id, fix}
@@ -143,8 +143,9 @@ export default {
       const w = x.w = sp.to('w', free || !h ? 0 : 1, dt, 9);
       if (h) for (const s of ['l', 'r']) for (let i = 0; i < 3; i++) sp.to(s + i, h[s][i] + (i === 0 ? hipX : 0), w < .05 ? 1 : dt, 13);
       if (w > .01 && sp.v.l0) { if (h && h.wave) wv = 1; const wk = sp.to('wv', wv, dt, 8); for (const [s, hv] of [['l', hL], ['r', hR]]) { _v.set(sp.v[s + 0].x, sp.v[s + 1].x, sp.v[s + 2].x); if (s === 'r' && wk > .02) { _v.x += Math.sin(t * 9.5) * .035 * wk; _v.y += Math.cos(t * 9.5) * .012 * wk; }
+          if (r === 'A') { const C = x.cor || (x.cor = {l: V3(), r: V3()}), c = C[s], hR = st.h === 'reinGrab' ? 0 : st.h === 'reinReach' ? .034 : null, pw = s === 'l' ? x.pl : x.pr; if (hR != null && pw && x.palmOk && w > .3) { VP.copy(pw); rig.worldToLocal(VP); const T0r = P.reinRest(s); c.x += cl(T0r.x - VP.x, -.05, .05) * Math.min(1, dt * 9); c.y += cl(T0r.y + hR - VP.y, -.05, .05) * Math.min(1, dt * 9); c.z += cl(T0r.z - (hR ? .012 : 0) - VP.z, -.05, .05) * Math.min(1, dt * 9); c.clampLength(0, .10); } else c.multiplyScalar(Math.exp(-dt * 5)); _v.add(c); }
           _v.y += bob * .8 + .003 * br; rig.localToWorld(_v); a.arm(s, _v, cl(w, 0, 1)); hv.copy(_v); const gk = sp.to('g' + s, h ? h.grip || 0 : 0, dt, 12); a.grip(s, gk * w); } }
-      if (r === 'A') { a.handPos('l', x.hl || (x.hl = V3())); a.handPos('r', x.hr || (x.hr = V3())); x.hw = w; } else a.handPos('l', x.hl || (x.hl = V3()));
+      if (r === 'A') { a.handPos('l', x.hl || (x.hl = V3())); a.handPos('r', x.hr || (x.hr = V3())); x.palmOk = a.palmPos('l', x.pl || (x.pl = V3())) && a.palmPos('r', x.pr || (x.pr = V3())); x.hw = w; } else a.handPos('l', x.hl || (x.hl = V3()));
       if (r === 'B' && !x.hr) x.hr = V3(); if (r === 'B') a.handPos('r', x.hr);
       // R3-07: cười tít / nhẹ nhõm là ĐỈNH cảm xúc ngắn (≤ 0,55 s) rồi mở mắt ra, không nhắm kéo dài. Đang nói: miệng theo độ to của giọng, mắt mở nhìn người nghe
       if (x.exWant !== ex) { x.exWant = ex; x.exT = 0; } else x.exT = (x.exT || 0) + dt; const shut = ex === 'laugh' || ex === 'relief', exO = shut && (x.exT > .55 || (A3 && A3.talk[r])) ? (ex === 'laugh' && r === 'B' ? 'squeal' : 'smile') : ex;
@@ -164,7 +165,7 @@ export default {
       if (Math.abs(camera.fov - fov) > .004 || Math.abs(camera.near - near) > near * .12 || camera.far !== far) { camera.fov = fov; camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
       camera.up.set(0, 1, 0); camera.position.copy(cp); camera.lookAt(lp); if (D.roll) camera.rotateZ(D.roll); controls.target.copy(lp); camera.updateMatrixWorld(true);
       G.auraAt(camera.position.distanceTo(rig.position), R.seg === 'city' ? 1 : .45); const hi = V.TP.quality !== 'low'; K.ap = hi ? D.ap : 0; K.foc = D.focus; R.shot = c.id;
-      if (R.seg === 'city') { W.toCity(camera.position, ap); W.update(camera, dt, R.cut); lampsNear(dt); stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); }
+      if (R.seg === 'city') { W.toCity(camera.position, ap); W.update(camera, dt, R.cut, R.cue.id, R.t); lampsNear(dt); stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); }
       else stage.fx(dt, ap, shift, R.cut, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)));
       FX.step(dt, R.seg === 'city' && /^S(05E|06D|07[ABD]|08[AC])/.test(c.id) ? .20 * sm((R.v - 24) / 10) : 0, R.seg === 'city' ? shift : null);
     }
@@ -261,8 +262,8 @@ export default {
     let idleT = 0; function step(dt) {
       if (!R || !R.live) { idleT += dt; G.stepDeer(dt, 0, 0, 0, idleT, {gnd: true}); G.update(dt, {t: idleT}); return; }
       if (R.ending) { G.update(dt, {}); return; }
-      const A = cast.A, B = cast.B; fxStep(dt); const hasRein = x => x && x.on, hw = A && A.hw > .5 && A.on && (A.on[0] === 'rein' || A.on[1] === 'rein'), palm = (x, s, o) => o.copy(x['h' + s]).add(VP.set(0, -.026, .034).applyQuaternion(rig.quaternion)); void hasRein;
-      let hd = null; if (hw) { palm(A, 'l', PL); palm(A, 'r', PR); if (A.on[0] !== 'rein') PL.copy(PR); if (A.on[1] !== 'rein') PR.copy(PL).add(VP.set(-.02, -.004, 0).applyQuaternion(rig.quaternion)); hd = {l: PL, r: PR}; }
+      const A = cast.A, B = cast.B; fxStep(dt); const hasRein = x => x && x.on, hw = A && A.hw > .5 && A.on && (A.on[0] === 'rein' || A.on[1] === 'rein'), palm = (x, s, o) => x.palmOk ? o.copy(x['p' + s]) : o.copy(x['h' + s]).add(VP.set(0, -.026, .034).applyQuaternion(rig.quaternion)); void hasRein;
+      let hd = null; if (hw) { palm(A, 'l', PL); palm(A, 'r', PR); const L0 = A.on[0] === 'rein', R0 = A.on[1] === 'rein'; if (!L0) PL.copy(PR); if (!R0) PR.copy(PL).add(VP.set(-.02, -.004, 0).applyQuaternion(rig.quaternion)); hd = {l: PL, r: PR, ls: L0 ? 'l' : 'r', rs: R0 ? 'r' : 'l'}; }
       const bh = B && B.on && B.on[1] === 'bell' && B.hw > .8 ? palm(B, 'r', PB) : null; G.st.tension = A ? A.ten || 0 : 0;
       G.update(dt, {speed: R.v, hands: hd, gripB: R.fx.grip && B && B.hr ? B.hr : null, bellHand: bh, t: R.t, wind: gust, acc: R.acc || 0, lat: R.lat || 0}); paint(dt); if (A3) A3.step(dt, R, {v: R.v, gust, warm: K.warm, shot: SHOTS[R.cue.id], out: R.S.out});
     }
