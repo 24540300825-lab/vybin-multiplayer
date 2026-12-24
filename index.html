@@ -16,11 +16,10 @@ get length(){for(var j=0,n=0;j<L.length;j++)if(own(L.key(j)))n++;return n}};
 Object.defineProperty(window,"localStorage",{configurable:true,get:function(){return S}});window.__VL_RV=1;document.documentElement.classList.add("rv")}catch(e){}})();</script>
 <script src="src/bg-run.js?v=1"></script>
 <script src="src/review/nogl.js?v=1"></script>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/ui/apple-touch-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBE LAB"><meta name="theme-color" content="#0b0d12">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffc46b'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' font-family='sans-serif' font-weight='800' fill='%233b2a1a'%3EVB%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/ui/icon-noel-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBE LAB"><meta name="theme-color" content="#0b0d12">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/ui/icon-noel-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/ui/icon-noel-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=Inter:wght@400;500;600&display=swap">
-<link rel="preload" as="image" href="assets/ui/loading.v1.webp" type="image/webp" fetchpriority="high">
 <script>try{var dp=new URLSearchParams(location.search).get("disp");if(dp==="oswald"||dp==="fraunces"){document.documentElement.dataset.disp=dp;var lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family="+(dp==="oswald"?"Oswald:wght@500;600":"Fraunces:opsz,wght@9..144,600")+"&display=swap";document.head.appendChild(lk)}}catch(e){}</script>
 <script>try{var s=+localStorage.getItem("vlScale"),b=+localStorage.getItem("vlSub");if([.9,1.1,1.25].indexOf(s)>=0)document.documentElement.style.setProperty("--ui-scale",s);if(b)document.documentElement.style.setProperty("--sub",b)}catch(e){}</script>
 <script>try{var f=localStorage.getItem("vyFx"),w=(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2||matchMedia("(prefers-reduced-motion: reduce)").matches;document.documentElement.dataset.fx=f==="lite"||f==="high"?f:(w?"lite":"high")}catch(e){}</script>
@@ -28,14 +27,16 @@ Object.defineProperty(window,"localStorage",{configurable:true,get:function(){re
 <link rel="stylesheet" href="ui.css?v=1">
 <link rel="stylesheet" href="lumina.css?v=1">
 </head><body>
+<script src="src/ui/intro/boot.js?v=1"></script>
 <div id="load" role="status" aria-live="polite">
- <img id="lbg" src="assets/ui/loading.v1.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" draggable="false">
+ <img id="lbg" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" draggable="false">
  <div id="lui">
   <b id="lttl" aria-label="VIBE LAB"><span class="w"><span>V</span><span>I</span><span>B</span><span>E</span></span><span class="w"><span>L</span><span>A</span><span>B</span></span></b>
   <div class="lrow"><svg class="larc" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg><span id="lmsg">Đang khởi động...</span><span id="lpct">0%</span></div>
  </div>
  <div id="lbar" aria-hidden="true"><i id="lb"></i></div>
 </div>
+<script src="src/ui/loading/boot.js?v=1"></script>
 <script>/* màn loading: ảnh hiện dần khi tải xong; nếu vừa chuyển map (đang đen) thì từ đen hiện dần ra ảnh */
 (function(){var l=document.getElementById('load'),i=document.getElementById('lbg');
 function ok(){i.classList.add('ok')}if(i.complete&&i.naturalWidth)ok();else{i.onload=ok;i.onerror=ok}
@@ -113,6 +114,7 @@ try{if(sessionStorage.getItem('vyFade')){sessionStorage.removeItem('vyFade');l.c
   <section class="vs-page" data-name="Âm thanh">
    <div class="vs-group"><h4>Nhạc</h4><label>Nhạc nền game <input type="checkbox" id="sBgmOn" checked></label><label>Âm lượng nhạc nền <input type="range" id="sBgm" min="0" max="1" step="0.05" value="0.45"></label><label>Nhạc của bạn (YouTube / playlist) <input type="range" id="sVolS" min="0" max="1" step="0.05"></label></div>
    <div class="vs-group"><h4>Hiệu ứng &amp; môi trường</h4><label>Âm hiệu ứng (bước chân, cuộc gọi…) <input type="checkbox" id="sSfxOn" checked></label><label>Âm lượng hiệu ứng <input type="range" id="sSfx" min="0" max="1" step="0.05" value="0.8"></label><label>Âm môi trường (gió, chim, dế) <input type="checkbox" id="sAmb" checked></label></div>
+   <p class="help">Ghi công: một phần tiếng động của đoạn mở đầu lấy từ "Oculus Audio Pack 01" © Oculus VR, LLC, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, đã chỉnh sửa.</p>
   </section>
   <section class="vs-page" data-name="Điều khiển">
    <div class="vs-group"><h4>Di chuyển</h4><div id="sCtl"></div></div>

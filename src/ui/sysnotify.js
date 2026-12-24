@@ -25,7 +25,7 @@ export const sysNotifyState = () => !supported() ? (isIOS() && !standalone() ? '
   : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' ? (wantOn() ? 'on' : 'off') : 'ask';
 
 // hiện thông báo (chỉ khi người chơi KHÔNG đang nhìn game)
-async function show(title, {body = '', tag = 'vy', icon = 'assets/ui/icon-192.png', action = '', sticky = false, force = false, actions = null} = {}) {
+async function show(title, {body = '', tag = 'vy', icon = 'assets/ui/icon-noel-192.png', action = '', sticky = false, force = false, actions = null} = {}) {
   if (!supported() || Notification.permission !== 'granted' || !wantOn()) return;
   if (!force && document.visibilityState === 'visible' && document.hasFocus()) return;
   const opts = {body, tag, icon, badge: 'assets/ui/badge-96.png', renotify: true, requireInteraction: sticky, silent: false, data: {action, url: location.href}};

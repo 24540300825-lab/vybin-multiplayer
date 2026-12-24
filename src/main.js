@@ -261,5 +261,6 @@ setInterval(()=>{if(hid)return;const age=Date.now()-last;if(age>5000&&!hung){hun
   // tải nền sẵn map mà cửa/cổng của map này dẫn tới (HTTP cache) → lúc bấm chuyển map chỉ còn dựng cảnh, vào nhanh
   setTimeout(() => { const t = (MAP_CONFIGS[mapId] || {}).doorTo; if (t) prefetchMap(t); }, 1200);
 }
-if (!SH && window.parent === window && !CONFIG.noshell) import('./shell.js').then(m => m.bootShell()).catch(fail);
+const IN = window.__intro;   // logo + intro (src/ui/intro/boot.js): game khởi động khi người chơi bấm Play; trong lúc xem chỉ tải trước dữ liệu
+if (!SH && window.parent === window && !CONFIG.noshell) { if (IN) IN.idle.then(() => import('./shell.js')).then(m => m.prefetchFirst()).catch(() => {}); Promise.resolve(IN && IN.done).then(() => import('./shell.js')).then(m => m.bootShell()).catch(fail); }
 else boot().catch(e => { fail(e); try { SH && SH.fail(String(e && e.message || e)); } catch (x) {} });

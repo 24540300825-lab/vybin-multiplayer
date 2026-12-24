@@ -17,15 +17,19 @@ const $ = id => document.getElementById(id);
 const LB = (p, t) => { const b = $('lb'); if (b) b.style.width = Math.round(p) + '%'; const n = $('lpct'); if (n) n.textContent = Math.round(p) + '%'; if (t) $('lmsg').textContent = t; };
 const GESTURES = ['pointerdown', 'keydown', 'touchstart'];
 
+// tải sẵn BYTE (HTTP cache) của map + nhân vật đoán trước — iframe sẽ parse; vỏ không parse để khỏi tốn CPU 2 lần
+let pre = 0;
+export function prefetchFirst() {
+  if (pre) return; pre = 1;
+  let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!mapOpen(gm)) gm = 'living';
+  const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
+  const ids = [...mapAssets(gm), ...(gc ? ['char-' + gc] : [])];
+  ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`).then(r => r.arrayBuffer()).catch(() => {}); });
+}
+
 export async function bootShell() {
   document.documentElement.classList.add('shell');
-  // tải sẵn BYTE (HTTP cache) của map + nhân vật đoán trước — iframe sẽ parse; vỏ không parse để khỏi tốn CPU 2 lần
-  {
-    let gm = (location.hash.match(/map=(\w+)/) || [])[1] || localStorage.getItem('vyMap'); if (!mapOpen(gm)) gm = 'living';
-    const gc = (CONFIG.as === 'bin' || CONFIG.as === 'vy') ? CONFIG.as : (localStorage.getItem('vyChar') || '');
-    const ids = [...mapAssets(gm), ...(gc ? ['char-' + gc] : [])];
-    ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`).then(r => r.arrayBuffer()).catch(() => {}); });
-  }
+  prefetchFirst();
   const {mountGate, toast: ownToast} = await import('./ui/mp-ui.js');
   const gate = mountGate();
   const hide = () => { $('load').classList.add('out'); setTimeout(() => $('load').style.display = 'none', 750); };
@@ -112,7 +116,7 @@ export async function bootShell() {
 
   // ---------- dựng iframe game ----------
   // gỡ HUD tĩnh của index.html ở trang vỏ (chỉ trang game cần) — giữ màn loading, cổng trạng thái, toast
-  const KEEP = new Set(['load', 'mpGate', 'toast', 'ytDock']);
+  const KEEP = new Set(['vlIntro', 'load', 'mpGate', 'toast', 'ytDock']);
   [...document.body.children].forEach(el => { if (el.tagName !== 'SCRIPT' && !KEEP.has(el.id)) el.remove(); });
   // map nằm cả trong query (m=) chứ không chỉ trong #hash: chỉ đổi #hash thì trình duyệt KHÔNG tải lại trang → kẹt màn đen khi đổi map
   const url = id => location.pathname + (location.search ? location.search + '&' : '?') + 'g=1&m=' + id + '#map=' + id;

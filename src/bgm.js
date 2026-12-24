@@ -100,6 +100,7 @@ export function createBgm({userMusic = () => false} = {}) {
     kick();
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlock, {capture: true, passive: true}));
+  try { if (navigator.userActivation && navigator.userActivation.hasBeenActive) setTimeout(unlock, 1400); } catch (e) {}   // vừa bấm Play ở đoạn mở đầu: nhạc game tự nối sau khi nhạc intro tắt dần
   document.addEventListener('visibilitychange', kick);
 
   return {

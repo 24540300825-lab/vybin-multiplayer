@@ -12,7 +12,9 @@
 //   'live' — bản chính: chỉ mở khi tới ngày openAt VÀ trả đủ Điểm Kiến Tạo (game_config.house_levels.costs). Làm khi chốt.
 export const HOUSE_RULES = {mode: 'test', openAt: null, maxLevel: 4};
 
+import {activeSeason} from './season/calendar.js';
 const KEY = 'vyHouseLv';
+const base = () => (activeSeason() === 'christmas' ? 2 : 1);   // chưa lưu cấp nào: mùa Noel cả nhà lên L2 (tầng Nhà Giáng sinh + xe tuần lộc nằm ở L2)
 const top_ = () => { try { return window.top.location; } catch (e) { return location; } };
 
 export function houseLevel() {
@@ -20,8 +22,8 @@ export function houseLevel() {
     const m = (top_().search.match(/[?&]house=(\d)/) || location.search.match(/[?&]house=(\d)/));
     if (m) return Math.max(1, Math.min(HOUSE_RULES.maxLevel, +m[1]));
   } catch (e) {}
-  let v = 1;
-  try { v = +(localStorage.getItem(KEY) || 1) || 1; } catch (e) {}
+  let v = base();
+  try { v = +localStorage.getItem(KEY) || v; } catch (e) {}
   return Math.max(1, Math.min(HOUSE_RULES.maxLevel, v));
 }
 

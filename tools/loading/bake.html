@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>bake</title><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import * as Assets from './src/assets.js';
+const R = new THREE.WebGLRenderer({canvas: document.getElementById('c'), alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false});
+R.setPixelRatio(1); R.setClearColor(0, 0); R.outputColorSpace = THREE.SRGBColorSpace;
+const U = {uMode: {value: 0}, uD: {value: new THREE.Vector2(0, 1)}}, G = {};
+// vật liệu đọc dữ liệu: 0 = màu gốc (map × màu × vertex) + phát sáng · 1 = pháp tuyến · 2 = độ sâu 16 bit
+const conv = new Map();
+const mk = m => { if (conv.has(m)) return conv.get(m);
+  const x = new THREE.MeshLambertMaterial({color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, vertexColors: !!m.vertexColors, alphaTest: m.map && (m.alphaTest || m.transparent) ? Math.max(.4, m.alphaTest) : 0, alphaMap: m.alphaMap || null, side: THREE.DoubleSide, emissive: m.emissive ? m.emissive.clone() : 0, emissiveMap: m.emissiveMap || null, emissiveIntensity: Math.min(1, m.emissiveIntensity ?? 1)});
+  if (!m.map && m.transparent && m.opacity < .75) x.visible = false;
+  x.name = m.name;
+  x.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vDz;\nvoid main() {').replace('#include <fog_vertex>', 'vDz=-mvPosition.z;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vDz;uniform float uMode;uniform vec2 uD;\nvoid main() {')
+      .replace('#include <dithering_fragment>', `if(uMode<.5)gl_FragColor=linearToOutputTexel(vec4(min(diffuseColor.rgb+totalEmissiveRadiance,1.),1.));
+       else if(uMode<1.5){vec3 n=normalize(vNormal);if(n.z<0.)n=-n;gl_FragColor=vec4(n*.5+.5,1.);}
+       else{float d=clamp((vDz-uD.x)/(uD.y-uD.x),0.,1.)*255.;float e=min(1.,max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b)));gl_FragColor=vec4(floor(d)/255.,fract(d),e,1.);}`); };
+  conv.set(m, x); return x; };
+const cache = {};
+async function asset(id) { if (cache[id]) return cache[id]; let g;
+  if (id.startsWith('assets/')) { const k = new KTX2Loader().setTranscoderPath('/nm/three/examples/jsm/libs/basis/').detectSupport(R); g = await new GLTFLoader().setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).loadAsync(id); }
+  else g = await Assets.load(id);
+  g.scene.updateMatrixWorld(true); return cache[id] = g; }
+window.info = async id => { const g = await asset(id), o = [], b = new THREE.Box3(), s = new THREE.Vector3(), c = new THREE.Vector3();
+  g.scene.traverse(n => { if (!n.name || n.children.length === 0 && !n.isMesh) return; b.setFromObject(n); if (b.isEmpty()) return; b.getSize(s); b.getCenter(c); let d = 0; for (let p = n; p.parent; p = p.parent) d++; if (d < 5) o.push([n.name, d, ...s.toArray().map(v => +v.toFixed(2)), ...c.toArray().map(v => +v.toFixed(2))]); }); return o; };
+// parts: [{asset, nodes:[tên hoặc /regex/], not:regex, at:[x,y,z], ry, s}] → 3 pass PNG + gốc toạ độ
+window.shot = async ({parts, yaw = 0, pitch = 0, ppm = 200, clip = null, zr = null, max = 4096}) => {
+  const S = new THREE.Scene(), W = new THREE.Group(); S.add(W);
+  for (const p of parts) { const g = await asset(p.asset), grp = new THREE.Group(); 
+    const re = p.nodes.map(n => (n[0] === '/' ? new RegExp(n.slice(1, -1)) : n)), not = p.not ? new RegExp(p.not) : null;
+    const pick = n => re.some(r => (r instanceof RegExp ? r.test(n.name) : r === n.name));
+    const walk = (n, on) => { if (not && n.name && not.test(n.name)) return; on = on || pick(n);
+      if (on && n.isMesh) { let q; const mm = Array.isArray(n.material) ? n.material.map(mk) : mk(n.material); if (n.isInstancedMesh) { q = new THREE.InstancedMesh(n.geometry, mm, n.count); q.instanceMatrix = n.instanceMatrix; } else q = new THREE.Mesh(n.geometry, mm);
+        q.matrixAutoUpdate = false; q.matrix.copy(n.matrixWorld); q.frustumCulled = false; if (!n.geometry.attributes.normal) n.geometry.computeVertexNormals(); grp.add(q); }
+      n.children.forEach(k => walk(k, on)); };
+    walk(g.scene, false);
+    const holder = new THREE.Group(); holder.add(grp);
+    if (p.local) { grp.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(grp), c = b.getCenter(new THREE.Vector3()); grp.position.set(-c.x, -b.min.y, -c.z); }
+    if (p.at) holder.position.set(...p.at); holder.rotation.y = p.ry || 0; if (p.s) holder.scale.setScalar(p.s); W.add(holder); }
+  W.updateMatrixWorld(true);
+  const cam = new THREE.OrthographicCamera(); cam.rotation.set(-pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(); const inv = cam.matrixWorld.clone().invert();
+  const b = new THREE.Box3(), v = new THREE.Vector3(), im = new THREE.Matrix4();
+  if (clip) b.set(new THREE.Vector3(clip[0], clip[2], -200), new THREE.Vector3(clip[1], clip[3], 200));
+  else W.traverse(o => { if (!o.isMesh || o.material.visible === false) return; const a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 20000)), n = o.isInstancedMesh ? o.count : 1;
+    for (let k = 0; k < n; k++) { if (o.isInstancedMesh) o.getMatrixAt(k, im); for (let i = 0; i < a.count; i += st * n) { v.fromBufferAttribute(a, i); if (o.isInstancedMesh) v.applyMatrix4(im); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.expandByPoint(v); } } });
+  if (b.isEmpty()) return null;
+  const pad = clip ? 0 : .03; let w = b.max.x - b.min.x + 2 * pad, h = b.max.y - b.min.y + 2 * pad, k = Math.min(1, max / (w * ppm), max / (h * ppm)); const P = ppm * k;
+  R.setSize(Math.ceil(w * P), Math.ceil(h * P), false);
+  cam.left = b.min.x - pad; cam.right = cam.left + Math.ceil(w * P) / P; cam.top = b.max.y + pad; cam.bottom = cam.top - Math.ceil(h * P) / P; cam.near = zr ? -zr[1] : -200; cam.far = zr ? -zr[0] : 200; cam.updateProjectionMatrix();
+  U.uD.value.set(-b.max.z - .01, -b.min.z + .01); if (clip) U.uD.value.set(-20, 30);
+  const out = []; for (const m of [0, 1, 2]) { U.uMode.value = m; R.render(S, cam); out.push(R.domElement.toDataURL('image/png')); }
+  return {out, ppm: P, x: cam.left, y: cam.bottom, w: R.domElement.width, h: R.domElement.height, d: [U.uD.value.x, U.uD.value.y], tris: R.info.render.triangles};
+};
+window.charInit = async who => { const {loadChar} = await import('./tools/loading/char.js'); const c = G['c' + who] = await loadChar(who, R); (window.__c ||= {})[who] = c; return {dur: c.clip.duration, tracks: c.clip.tracks.length, names: c.names, belt: !!c.belt}; };
+window.charBones = async (who, N, re) => { const c = G['c' + who], o = [], v = new THREE.Vector3(), B = []; c.root.traverse(b => { if (b.isBone && new RegExp(re).test(b.name)) B.push(b); });
+  for (let i = 0; i <= N; i++) { c.seek(c.clip.duration * i / N * .99999); o.push(B.map(b => b.getWorldPosition(v).toArray().map(x => +x.toFixed(4)))); } return {names: B.map(b => b.name), o}; };
+// khung i/N: nhân vật nhìn về +x (chạy sang phải); trả ảnh màu thật của game + alpha
+window.charShot = async (who, t, {ppm = 400, box = [-1, 1, -.1, 2], yaw = -Math.PI / 2, pitch = 0} = {}) => { const c = G['c' + who]; c.seek(t);
+  R.setSize(Math.round((box[1] - box[0]) * ppm), Math.round((box[3] - box[2]) * ppm), false);
+  const cam = new THREE.OrthographicCamera(box[0], box[1], box[3], box[2], -50, 50); cam.rotation.set(-pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(); R.render(c.S, cam); return R.domElement.toDataURL('image/png'); };
+window.THREE = THREE; window.R = R; window.ready = 1;
+</script>
