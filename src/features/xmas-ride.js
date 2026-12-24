@@ -354,7 +354,7 @@ export default {
     const prev = window.__vySpot; window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 450); return true; } return prev ? prev(id, d) : false; };
     addEventListener('pagehide', () => { if (R && R.duo) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
     if (/[?&]ride=1/.test(location.search)) setTimeout(solo, 1500);
-    if (/[?&]bench=/.test(location.search)) { api.benchFree = /[?&]bench=1/.test(location.search); setTimeout(() => import('./noel/bench.js').then(m => m.mountBench(window.__xmasRide, {renderer, api, TP: V.TP})), 0); }
+    if (/[?&]bench=/.test(location.search)) { api.benchFree = /[?&]bench=[13]/.test(location.search); setTimeout(() => import('./noel/bench.js').then(m => m.mountBench(window.__xmasRide, {renderer, api, TP: V.TP})), 0); }
 
     // ================================================================ REVIEW (F8) + KIỂM THỬ
     /** nhảy tới đúng cảnh (id S00…S53) hoặc giây trong đoạn. Lùi trước một sự kiện → xoá kết quả sự kiện đó */
