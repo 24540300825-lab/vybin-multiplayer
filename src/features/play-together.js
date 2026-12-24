@@ -5,8 +5,8 @@ import {ic} from '../ui/icons.js';
 import {mapOpen} from '../maps.js';
 const NAME = {bin: 'Bin', vy: 'Vy'}, KEY = 'vlJoin', TTL = 25000, WAIT = 75000;
 export const GAMES = {
-  ride: {map: 'xmasdeck', name: 'Cưỡi tuần lộc', verb: 'cưỡi tuần lộc', sub: 'Bay quanh thành phố Noel, khoảng 3 phút', place: 'Sân thượng Giáng sinh', icon: 'gift', on: () => window.__xmasRide, busy: () => window.__xmasRide && window.__xmasRide.R},
-  santa: {map: 'xmasin', name: 'Secret Santa', verb: 'chơi Secret Santa', sub: 'Gói quà, viết thiệp rồi cùng mở, khoảng 10 phút', place: 'Nhà Giáng sinh', icon: 'mail', on: () => window.__santa, busy: () => window.__santa && window.__santa.live},
+  ride: {map: 'xmasdeck', name: 'Cưỡi tuần lộc', verb: 'cưỡi tuần lộc', sub: 'Bay quanh thành phố Noel, khoảng 3 phút', place: 'Sân thượng Giáng sinh', icon: 'star', on: () => window.__xmasRide, busy: () => window.__xmasRide && window.__xmasRide.R},
+  santa: {map: 'xmasin', name: 'Secret Santa', verb: 'chơi Secret Santa', sub: 'Gói quà, viết thiệp rồi cùng mở, khoảng 10 phút', place: 'Nhà Giáng sinh', icon: 'gift', on: () => window.__santa, busy: () => window.__santa && window.__santa.live},
 };
 export default {
   id: 'cungchoi',

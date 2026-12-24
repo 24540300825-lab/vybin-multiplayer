@@ -8,10 +8,12 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {fetchBuf} from '../../assets.js';
 import {vurl} from '../../manifest.js';
 import {DRESS} from './dress.js';
+import {AUR, AURFN, makeAurora} from './aurora.js';
 
 export const MOON = new THREE.Vector3(-0.679, -0.462, 0.571).normalize();      // hướng TỚI trăng (Blender) — "Winter moon" trong file
 const LM = [-480, -200, 960, 4400];                                             // light.webp phủ X0, Y0, rộng, dài (m)
 export const U = {
+  ...AUR,
   uCam: {value: new THREE.Vector3()}, uTime: {value: 0}, uMoonC: {value: new THREE.Vector3(0.205, 0.285, 0.50)}, uSkyC: {value: new THREE.Vector3(0.060, 0.088, 0.180)}, uGndC: {value: new THREE.Vector3(0.026, 0.031, 0.058)},
   uWarmC: {value: new THREE.Vector3(1.0, 0.50, 0.20)}, uWarmK: {value: 0.30}, uEmK: {value: 0.62}, uFogC: {value: new THREE.Vector3(0.036, 0.050, 0.104)}, uFogD: {value: 0.00040}, uMoonD: {value: MOON}, uLM: {value: null},
   uMat: {value: []}, uEm: {value: []}, uAtlas: {value: null}, uAtlasE: {value: null},
@@ -23,6 +25,7 @@ export const U = {
   uLm: {value: Array.from({length: 6}, () => new THREE.Vector4(0, 0, -999, 0))}, uLmC: {value: new THREE.Vector3(1, .62, .30)},   // tối đa 6 vũng đèn gần máy (đi cùng cột đèn thật trong dress.js)
 };
 const COMMON = `
+${AURFN}
 uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD,uTreeL,uCk,uWv,uMoonI;uniform vec4 uLm[6];uniform vec3 uLmC;uniform sampler2D uLM;uniform vec4 uPulse,uDis,uDisB;
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
@@ -33,7 +36,7 @@ vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên
 float litK(vec2 p,float lag){if(uDis.x<.001)return 1.;float q=smoothstep(uDisB.x-40.,uDisB.x+40.,p.y)*(1.-smoothstep(uDisB.y-40.,uDisB.y+40.,p.y))*uDis.x;if(q<.001)return 1.;float d=length(p-uDisB.zw)+vn(p*.055)*34.+lag,o=1.-smoothstep(uDis.y-13.,uDis.y,d);return mix(1.,o*(1.+uDis.z*exp(-pow((uDis.y-d)/20.,2.))),q);}
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
-  float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);float ck=smoothstep(.30,.70,vn(p.xy*.0085+vec2(uTime*.004,3.7))*.66+vn(p.xy*.024+9.)*.34);vec3 L=uMoonC*uMoonI*nl*sh*mix(1.,mix(.22,1.70,ck),uCk)+mix(uGndC,uSkyC,n.z*.5+.5)*(.45+.55*ao)*1.22;
+  float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);float ck=smoothstep(.30,.70,vn(p.xy*.0085+vec2(uTime*.004,3.7))*.66+vn(p.xy*.024+9.)*.34);vec3 L=uMoonC*uMoonI*nl*sh*mix(1.,mix(.22,1.70,ck),uCk)+mix(uGndC,uSkyC+uAurA,n.z*.5+.5)*(.45+.55*ao)*1.22;
   float w=m.r*m.r*9.*m.a;w=w/(1.+w*.16)*litK(p.xy,16.);L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
   float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.5*smoothstep(.15,.75,n.z)*exp(-max(p.z,0.)/9.);if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.05/(1.3+t2/900.);}
 #ifndef LITE
@@ -43,7 +46,7 @@ vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoot
 float winK(vec2 p){float b=smoothstep(.28,.74,vn(p*.0135+31.)*.7+vn(p*.041+5.)*.3);return mix(1.,mix(.20,1.50,b),uWv)*litK(p,0.);}
 `;
 // R3-02: model Meshy dùng CHUNG trăng, vũng đèn, sương, sóng sáng với cả thành phố; màu tuyết ép về đúng Snow.Drift nên không lệch tông. kit: x có bản đồ pháp tuyến · y cửa sổ theo khu · z có đèn · w tuyết phủ mặt trên
-const KITFN = `vec3 kitShade(vec3 t,vec3 n,vec3 V,float D,vec3 P,vec3 lp,float r,vec4 kit){float gr=t.g/max(t.r,.01),emk=kit.z*smoothstep(.30,.46,t.r-t.b)*smoothstep(.60,.72,t.r)*smoothstep(.50,.58,gr)*(1.-smoothstep(.80,.88,gr));
+const KITFN = `vec3 kitShade(vec3 t,vec3 n,vec3 V,float D,vec3 P,vec3 lp,float r,vec4 kit){if(kit.y<-.5){float pk=smoothstep(.10,.24,t.r-max(t.g,t.b)),q=fract(r*7.31);vec3 pc=q<.30?vec3(1.,.17,.15):q<.48?vec3(.20,.50,.34):q<.64?vec3(.26,.40,.66):q<.78?vec3(.98,.86,.64):q<.90?vec3(.30,.58,.60):vec3(.90,.58,.22);t=mix(t,pc*(t.r*1.05),pk);}float gr=t.g/max(t.r,.01),emk=kit.z*smoothstep(.30,.46,t.r-t.b)*smoothstep(.60,.72,t.r)*smoothstep(.50,.58,gr)*(1.-smoothstep(.80,.88,gr));
   float mn=min(t.r,min(t.g,t.b)),mx=max(t.r,max(t.g,t.b)),wh=smoothstep(.50,.72,mn)*(1.-smoothstep(.16,.30,mx-mn));vec3 alb=max(pow(t,vec3(1.30))*1.12,vec3(.070,.074,.092));float sn=max(wh,kit.w*smoothstep(.36,.66,n.z)*(1.-emk));
   float fd=1.-smoothstep(50.,150.,D);if(fd>.01&&sn>.1){vec2 q=P.xy*1.7+P.z;float a0=vn(q);n=normalize(n+vec3(a0-vn(q+vec2(.3,0.)),a0-vn(q+vec2(0.,.3)),0.)*.55*fd*sn);}
   alb=mix(alb,vec3(.75,.84,1.)*mix(.55,1.,smoothstep(.45,.92,mx)),sn);alb*=mix(.92,1.06,r);float lo=1.-lmAt(P.xy).a,wf=exp(-max(P.z-1.,0.)/11.);vec3 c=alb*(cityLight(P,n,.16)+uWarmC*uWarmK*(.10+lo*.42)*wf*(.7+.6*r)*litK(P.xy,16.));c+=alb*uMoonC*uMoonI*.10*pow(1.-max(dot(n,V),0.),3.);if(kit.y>1.5){vec3 q=lp-vec3(0.,-.12,.50);c+=alb*vec3(1.,.55,.21)*1.5*uEmK*litK(P.xy,0.)*(1.-smoothstep(.50,.64,lp.z))/(.35+dot(q,q)*26.);}
@@ -165,7 +168,7 @@ void main(){
     c+=alb*uMoonC*.05*pow(1.-max(dot(n,V),0.),2.);if(D<60.){vec2 g=floor(vP.xy*26.+vP.z*9.);float s=step(.9965,h12(g))*pow(max(0.,sin(uTime*1.7+h12(g+7.)*40.+dot(V,vec3(31.,17.,23.)))),6.);c+=vec3(.9,.95,1.1)*s*.5*(1.-D/60.);}
   }else if(vMt>1.5&&vMt<2.5||vMt>2.5&&vMt<3.5){       // nước / băng: phản chiếu trời + vệt đèn hai bên bờ
     float ice=step(2.5,vMt),fa=1./(1.+D*.012);vec2 w=vP.xy*vec2(.55,.16);float r1=vn(w+vec2(uTime*.10,uTime*.16))-.5,r2=vn(w*3.1+vec2(-uTime*.21,uTime*.27))-.5,r3=vn(w*9.-vec2(uTime*.5,uTime*.2))-.5;vec2 rp=vec2(r1*.06+r2*.05+r3*.035,r2*.05-r1*.05+r3*.03)*(1.-ice*.9)*fa;vec3 nn=normalize(vec3(rp,1.));vec3 R=reflect(-V,nn);
-    float fr=mix(.04,1.,pow(1.-max(dot(V,nn),0.),4.5));vec3 sk=skyCol(normalize(vec3(R.xy,abs(R.z)+.02)));float rip=smoothstep(.30,.80,vn(vec2(vP.x*1.1,vP.y*3.4)+vec2(uTime*.35,uTime*.8))*.6+vn(vec2(vP.x*2.7,vP.y*8.1)-vec2(uTime*.6,uTime*1.1))*.4);vec2 rd=normalize(R.xy+1e-4);float ws=0.,sl=max(R.z,.04)/max(length(R.xy),.05);for(int i=1;i<8;i++){float t=float(i)*4.2;vec4 m=lmAt(vP.xy+rd*t);float hh=t*sl;ws+=m.r*m.r*m.a*exp(-hh*.16)*.9;}
+    float fr=mix(.04,1.,pow(1.-max(dot(V,nn),0.),4.5));vec3 sk=skyCol(normalize(vec3(R.xy,abs(R.z)+.02)))+aurAt(normalize(vec3(R.xy,abs(R.z)+.02)))*.85;float rip=smoothstep(.30,.80,vn(vec2(vP.x*1.1,vP.y*3.4)+vec2(uTime*.35,uTime*.8))*.6+vn(vec2(vP.x*2.7,vP.y*8.1)-vec2(uTime*.6,uTime*1.1))*.4);vec2 rd=normalize(R.xy+1e-4);float ws=0.,sl=max(R.z,.04)/max(length(R.xy),.05);for(int i=1;i<8;i++){float t=float(i)*4.2;vec4 m=lmAt(vP.xy+rd*t);float hh=t*sl;ws+=m.r*m.r*m.a*exp(-hh*.16)*.9;}
     c=alb*L*mix(.5,.85,ice)+sk*(.10+fr)*1.1+uWarmC*ws*(.12+.80*fr)*mix(.62,.18+1.15*rip,fa)*(1.-ice*.5);c+=uMoonC*pow(max(dot(R,uMoonD),0.),160.)*3.*(1.-ice*.4);
   }else if(vMt>.5&&vMt<1.5){vec3 R=reflect(-V,n);c=alb*(L*.55+skyCol(vec3(R.xy,abs(R.z)))*1.6+L*pow(max(dot(R,uMoonD),0.),24.)*1.5);}   // kim loại
   else{vec3 H=normalize(V+uMoonD);c+=uMoonC*pow(max(dot(n,H),0.),mix(60.,8.,ro))*(1.-ro)*.10;}
@@ -288,7 +291,7 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, opacity: 0})); m.position.set(-35.6, 3815, 25); m.scale.set(64, 78, 1); m.renderOrder = 4; m.name = 'ROYAL_HALO'; root.add(m); hero.halo = m; }
   // ---- bầu trời: gradient của World "December • blue hour" + sao
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true, toneMapped: false, vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `precision highp float;\n#include <common>\n${COMMON}\nvarying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);vec2 q=vec2(atan(d.y,d.x)*160.,asin(clamp(d.z,-1.,1.))*160.);vec2 i=floor(q);float s=0.;for(int a=0;a<2;a++){vec2 j=i+float(a)*vec2(37.,11.);float h=h12(j);if(h>.955){vec2 o=vec2(h12(j+3.),h12(j+9.))*.7+.15;float r=length((fract(q)-o)*vec2(cos(asin(clamp(d.z,-1.,1.))),1.));float m=(h-.955)/.045;s+=smoothstep(.16+.10*m,.0,r)*(.25+1.3*m*m)*(.75+.25*sin(uTime*(1.+m*2.)+h*90.));}}c+=vec3(.75,.85,1.)*s*smoothstep(.03,.25,d.z);
+    fragmentShader: `precision highp float;\n#include <common>\n${COMMON}\nvarying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);vec2 q=vec2(atan(d.y,d.x)*160.,asin(clamp(d.z,-1.,1.))*160.);vec2 i=floor(q);float s=0.;for(int a=0;a<2;a++){vec2 j=i+float(a)*vec2(37.,11.);float h=h12(j);if(h>.955){vec2 o=vec2(h12(j+3.),h12(j+9.))*.7+.15;float r=length((fract(q)-o)*vec2(cos(asin(clamp(d.z,-1.,1.))),1.));float m=(h-.955)/.045;s+=smoothstep(.16+.10*m,.0,r)*(.25+1.3*m*m)*(.75+.25*sin(uTime*(1.+m*2.)+h*90.));}}vec3 au=aurAt(d);c+=vec3(.75,.85,1.)*s*smoothstep(.03,.25,d.z)*(1.-.45*min(max(au.g,au.r),1.));c+=au;
       float mo=dot(d,uMoonD);c+=vec3(1.5,1.6,1.75)*smoothstep(.99955,.99972,mo);gl_FragColor=vec4(c,1.);}`}));
   sky.frustumCulled = false; sky.renderOrder = 3; sky.name = 'NOEL_SKY'; root.add(sky);
 
@@ -300,9 +303,10 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
     const A = new Float32Array(list.length * 12); list.forEach((q, i) => { const [x, y, z, yw = 0, sx = 1, sy = sx, sz = sx, tilt = 0] = q, c = Math.cos(yw), s = Math.sin(yw), ct = Math.cos(tilt), st = Math.sin(tilt); A.set([c * sx, -s * sy * ct, s * sz * st, x, s * sx, c * sy * ct, -c * sz * st, y, 0, sy * st, sz * ct, z], i * 12); }); const B0 = new THREE.InstancedInterleavedBuffer(A, 12); ['i0', 'i1', 'i2'].forEach((q, j) => g.setAttribute(q, new THREE.InterleavedBufferAttribute(B0, 4, j * 4))); g.instanceCount = list.length;
     const o = add(g, mk(bases.near0, {c: L0.o.material.uniforms.uC0.value.toArray(), s: L0.o.material.uniforms.uS0.value})); o.name = 'DRESS ' + name; let y0 = 1e9, y1 = -1e9; list.forEach(q => { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); dressed.push({o, y0, y1}); return o; }
 
+  const aur = makeAurora(renderer); aur.fill();
   const O = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sp = new THREE.Sphere(), camB = new THREE.Vector3(), inv = new THREE.Matrix4(); let acc = 9, stats = {tris: 0, calls: 0, inst: 0}; const q = {k: 1, far: 9000};
   const fill = (S, cnt, same) => S.lods.forEach((L, l) => { if (!L) return; L.o.visible = cnt[l] > 0; if (cnt[l]) { stats.calls++; stats.inst += cnt[l]; stats.tris += L.t * cnt[l]; } if (same) return; let w = 0; for (const c of S.cs) if (c.nl === l) { L.A.set(S.X.subarray(c.s * 12, (c.s + c.n) * 12), w * 12); w += c.n; } L.g.instanceCount = w; if (w) { L.B0.clearUpdateRanges(); L.B0.addUpdateRange(0, w * 12); L.B0.needsUpdate = true; } });
-  const W = {root, hero, sets, U, addProps, dressed, street, names: Object.keys(byName), stats, q, origin: O, sky, plans: null, pl: null, sl: -1, track: null,
+  const W = {root, hero, sets, U, addProps, dressed, street, aur, names: Object.keys(byName), stats, q, origin: O, sky, plans: null, pl: null, sl: -1, track: null,
     /** đặt điểm Blender (x,y,z) làm gốc cảnh three + bù `at` (toạ độ cảnh) */
     setOrigin(v, at, keep) { O.copy(v); root.position.set(-v.x + (at ? at.x : 0), -v.z + (at ? at.y : 0), v.y + (at ? at.z : 0)); root.updateMatrixWorld(true); if (!keep) acc = 9; },
     toScene(v, o = new THREE.Vector3()) { return o.set(v.x + root.position.x, v.z + root.position.y, -v.y + root.position.z); },
@@ -324,7 +328,7 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
       W.plans = plans; W.planRep = rep; W.planMs = Math.round(performance.now() - T0); acc = 9; return rep;
     },
     update(cam, dt, cut, shot, t) {
-      U.uTime.value += dt; W.toCity(cam.position, camB); U.uCam.value.copy(camB); hero.px.value = (renderer ? renderer.domElement.height : 900) / (2 * Math.tan(cam.fov * Math.PI / 360));
+      U.uTime.value += dt; aur.step(dt); W.toCity(cam.position, camB); U.uCam.value.copy(camB); hero.px.value = (renderer ? renderer.domElement.height : 900) / (2 * Math.tan(cam.fov * Math.PI / 360));
       const pl = W.plans && W.plans[shot]; if (pl) { const sl = Math.floor(t / .5); if (pl === W.pl && sl === W.sl && acc < 9) return; if (pl !== W.pl || acc >= 9) W.force = 1; W.pl = pl; W.sl = sl; acc = 0; for (const d of dressed) d.o.visible = camB.y > d.y0 - 620 && camB.y < d.y1 + 620;
         const A = sl * .5 - .35, B = sl * .5 + 1.15; stats.tris = stats.calls = stats.inst = 0; street.forEach((S, j) => { S.o.visible = pl.s0[j] <= B && pl.s1[j] >= A; if (S.o.visible) { stats.calls++; stats.tris += S.t; } });
         for (const S of sets) { const cnt = [0, 0, 0]; let h = 0; for (let j = 0, id = S.ci; j < S.cs.length; j++, id++) { const c = S.cs[j], l = pl.lv[id] >= 0 && pl.a0[id] <= B && pl.a1[id] >= A ? pl.lv[id] : -1; if (c.nl !== l) h = 1; c.nl = l; if (l >= 0) cnt[l] += c.n; } fill(S, cnt, !h && S.key === 'p'); S.key = 'p'; } return; }
@@ -337,6 +341,6 @@ export async function loadNoelWorld({renderer, onP = () => {}} = {}) {
           if (dz < hide && (d < 30 || fr.intersectsSphere(sp))) { l = S.lods.length === 1 ? 0 : S.th ? (dz < S.th[0] ? 0 : dz < S.th[1] ? 1 : 2) : dz < 62 + S.size * 4 ? 0 : dz < 250 + S.size * 10 ? 1 : 2; if (l >= S.lods.length) l = S.lods.length - 1; cnt[l] += c.n; } sg.push(l); c.nl = l; }
         const key = sg.join(''); fill(S, cnt, key === S.key); S.key = key; }
     },
-    dispose() { root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [lm, ab, ae, ...kitTex].forEach(t => t.dispose()); }};
+    dispose() { aur.dispose(); root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [lm, ab, ae, ...kitTex].forEach(t => t.dispose()); }};
   W.track = await trk; onP(1); return W;
 }

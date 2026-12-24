@@ -66,11 +66,28 @@ def paint(X,Nn,col,em,nn):
         u=(X[a]@uv_-uc)/w2; v_=(X[a][:,2]-z_)/h2; pane=(np.abs(u)<.80)&(np.abs(v_)<.86); mul=pane&((np.abs(u)<.085)|(np.abs(v_-.22)<.06)); fr=(~pane)&(np.abs(u)<1.0)&(np.abs(v_)<1.02); sill=(np.abs(u)<1.28)&(v_<-1.02)&(v_>-1.24); snow=(np.abs(u)<1.24)&(v_<-.84+.08*np.cos(u*2.2))&(v_>-1.05); lin=(np.abs(u)<1.22)&(v_>1.02)&(v_<1.24); shd=(np.abs(u)<1.3)&(v_<-1.24)&(v_>-1.40)
         c=col[a].copy(); e=em[a].copy(); n_=nn[a].copy(); up=np.array([0,0,1.]); c[shd]*=.62; c[lin]=(206,196,178); c[fr]=(74,50,40); c[pane]=np.array([255,176,66])*(.86+.14*rr); e[pane]=1; c[pane&(v_>.62)]=np.array([190,112,44]); e[pane&(v_>.62)]=.55; c[mul]=(66,44,36); e[mul]=0; c[sill]=(196,186,170); c[snow]=(240,245,252); e[snow|sill|lin|fr|shd]=0
         n_[fr&(u<-.8)]=dv*.8-uv_*.6; n_[fr&(u>.8)]=dv*.8+uv_*.6; n_[snow]=dv*.55+up*.83; n_[lin&(v_>1.12)]=dv*.6+up*.8; n_[sill&(v_<-1.14)]=dv*.7-up*.7; n_/=np.linalg.norm(n_,axis=1,keepdims=True)+1e-9; col[a]=c; em[a]=e; nn[a]=n_
+# ---- đèn của đồ đường phố (Meshy gỡ ánh sáng khỏi texture nên phải thắp lại theo vị trí)
+DOTS=None
+def glow(X,Nn,col,em):
+    global DOTS
+    x,y,z=X.T; r=np.hypot(x,y); mn,mx=col.min(1),col.max(1); on=np.zeros(len(X),bool)
+    if NAME=='tram': on=((np.abs(y)<.02)&(z>.41)&(z<.735)&(np.abs(x)<.69))|((np.abs(x)>.74)&((y/.062)**2+((z-.262)/.062)**2<1)&(mn>110))
+    elif NAME=='kiosk': on=(r<.225)&(z>.22)&(z<.60)
+    elif NAME=='shelter': on=(np.abs(x)<.06)&(z>.58)&(z<.715)&(mn>105)
+    elif NAME=='cafe': on=(z>.55)&(z<.695)&(r>.30)&(mn>115)&(np.cos(28*np.arctan2(y,x))>.1)
+    elif NAME=='clock': on=(z>.70)&(z<.91)&(np.abs(Nn[:,2])<.45)&(mn>125)
+    elif NAME=='crates': on=(z>.87)&(z<.96)&(mn>75)&(col[:,0]>120)
+    elif NAME=='tubtree':
+        if DOTS is None: g=np.random.default_rng(7); c=HP[(HP[:,2]>.26)&(HP[:,2]<.90)&((HN[:,:2]*HP[:,:2]).sum(1)>.4*np.hypot(HP[:,0],HP[:,1]))]; q=c[g.choice(len(c),4000,False)]; k=[]; [k.append(v) for v in q if len(k)<95 and all(np.linalg.norm(v-w)>.062 for w in k)]; DOTS=cKDTree(np.array(k))
+        on=(DOTS.query(X)[0]<.0125)|((z>.925)&(col[:,0]>110)&(col[:,0]-col[:,2]>45))
+    if on.any(): em[on]=1; col[on]=np.array([255,176,66])
 info={'name':NAME,'ext':[round(float(v),4) for v in (hi-lo)*s],'lods':[]}
 for li,(tc,tx) in enumerate(zip(TRI,TEX)):
     V,G=MV,MF
     for ag in(3,5,7,8,9):
         if len(G)>tc*1.03: V,G=fs.simplify(V,G.astype('i4'),target_count=tc,agg=ag)
+    if NAME=='tram':      # khoang tàu sáng đèn: tấm sáng mỏng giữa khoang (thêm sau khi giảm lưới), nhìn qua cửa sổ thấy ánh ấm + bóng ghế
+        for sd in(-1,1): Q_=np.array([[-.66,sd*.012,.42],[.66,sd*.012,.42],[.66,sd*.012,.725],[-.66,sd*.012,.725]],V.dtype); fo=np.array([[0,1,2],[0,2,3]] if sd<0 else [[0,2,1],[0,3,2]],G.dtype); G=np.r_[G,fo+len(V)]; V=np.r_[V,Q_]
     tm=trimesh.Trimesh(V,G,process=False); vm,G2,uv=xatlas.parametrize(V.astype('f4'),G.astype('u4'),np.asarray(tm.vertex_normals,'f4')) if 0 else (None,)*3
     at=xatlas.Atlas(); at.add_mesh(V.astype('f4'),G.astype('u4')); co=xatlas.ChartOptions(); co.max_iterations=2; co.normal_deviation_weight=1.2; co.max_cost=3.; po=xatlas.PackOptions(); po.resolution=tx; po.padding=3 if tx>=1024 else 2; po.bilinear=True; po.bruteForce=False
     at.generate(co,po); vm,G2,uv=at[0]; V2=V[vm].astype('f4'); e=np.cross(V[G[:,1]]-V[G[:,0]],V[G[:,2]]-V[G[:,0]]); vn=np.zeros_like(V); [np.add.at(vn,G[:,k],e) for k in range(3)]; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12
@@ -86,6 +103,7 @@ for li,(tc,tx) in enumerate(zip(TRI,TEX)):
     st=2 if tx>=1024 else 1; sel=((k//tx)%st==0)&((k%tx)%st==0); ka=k[sel]; ima=np.ones(tx*tx,'f4')*-1; ima[ka]=ao(HP[bi[sel]].astype('f8'),HN[bi[sel]].astype('f8')); ima=ima.reshape(tx,tx)[::st,::st]; ok=(ima>=0).astype('f4'); w=cv2.GaussianBlur(ok,(0,0),1.2); ima=np.where(w>1e-3,cv2.GaussianBlur(np.maximum(ima,0),(0,0),1.2)/np.maximum(w,1e-3),1); ima=cv2.resize(ima.astype('f4'),(tx,tx),interpolation=cv2.INTER_LINEAR).ravel()[k]
     hsv=cv2.cvtColor(col.clip(0,255).astype('u1')[None],cv2.COLOR_RGB2HSV)[0].astype('f4'); em=np.clip((hsv[:,1]-95)/50,0,1)*np.clip((hsv[:,2]-165)/45,0,1)*np.clip((hsv[:,0]-13)/3,0,1)*np.clip((33-hsv[:,0])/3,0,1)*np.clip((132-rough)/18,0,1)*EM; ex_=np.clip((col[:,0]-col[:,2])-66,0,None)*(1-em); gy=col.mean(1); kx=np.clip(1-ex_/np.maximum(col[:,0]-col[:,2],1),0,1) if EM else np.ones(len(col)); col=gy[:,None]+(col-gy[:,None])*kx[:,None]
     paint(X,Nn,col,em,nn)
+    glow(X,Nn,col,em)
     A4=np.zeros((tx*tx,4),'u1'); NM=np.full((tx*tx,3),128,'u1'); A4[k,:3]=(col*(.42+.58*ima[:,None]**1.1)*(1-em[:,None])+col*em[:,None]).clip(0,255); A4[k,3]=em*255; NM[k]=((nn*.5+.5)*255).round(); A4=A4.reshape(tx,tx,4); NM=NM.reshape(tx,tx,3); mk=M.reshape(tx,tx).copy()
     for _ in range(5):      # loang mép
         kn=np.ones((3,3),'f4'); w=cv2.filter2D(mk.astype('f4'),-1,kn,borderType=cv2.BORDER_CONSTANT); new=(mk==0)&(w>0)

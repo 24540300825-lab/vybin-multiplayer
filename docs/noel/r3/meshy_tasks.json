@@ -258,5 +258,55 @@
   "preview": "01a2a75e-2c6a-70cf-8cb9-e65fe4f1d725",
   "prompt": "One perfectly straight horizontal length of thick lush Christmas garland. Dense layered evergreen fir sprigs pointing outward all around, long soft needles, heavier pillowy snow clumps resting on the upper side, larger pinecones, clusters of red berries, wide red velvet ribbon wrapped around it in a loose even spiral. Even thickness from end to end, both ends cut flat. Stylized animated-feature-film prop, clean readable silhouette, isolated object, plain background.",
   "refine": "01a2a762-34aa-75e9-929d-a1c1ed0760b8"
+ },
+ "car": {
+  "preview": "01a2a926-e004-74c4-be2a-9404b39c01df",
+  "prompt": "One parked vintage 1940s family car, rounded fenders and round headlights, deep cherry red paint with cream roof band, thick soft snow blanket on the roof and bonnet, a small bundled Christmas tree tied on the roof rack, chrome bumpers, closed dark windows. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-4427-71af-b9ed-7d46d8d0d99f"
+ },
+ "van": {
+  "preview": "01a2a926-ec43-779a-8c93-a7d017c67113",
+  "prompt": "One parked vintage 1940s bakery delivery van, tall rounded box body, dark forest green paint with cream panels and gold trim, round headlights, thick snow on the roof, wooden crates and wrapped gift boxes stacked at the open rear door, evergreen wreath on the front grille. No lettering. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-475e-7350-9d60-b0e182ae1d77"
+ },
+ "tram": {
+  "preview": "01a2a926-f6cd-7335-88c8-2ad86723ddbf",
+  "prompt": "One old European city tram car, short single carriage, cream upper body and burgundy red lower body with gold trim, row of tall windows glowing warm yellow, curved roof covered in thick snow, round front headlight, evergreen garland under the windows. No lettering, no rails. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-4a5f-71ea-b60b-71b8215e718c"
+ },
+ "kiosk": {
+  "preview": "01a2a927-064f-754b-86cd-245576adb85b",
+  "prompt": "One round Parisian newspaper kiosk, dark green carved wood and iron, small domed copper roof with finial covered in thick snow, open counter glowing warm yellow, colourful magazines on shelves, small striped awning, evergreen garland around the rim. No lettering. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-4d55-721e-b5a9-541fa602f1cd"
+ },
+ "shelter": {
+  "preview": "01a2a927-1243-708b-83a1-8447dba788bf",
+  "prompt": "One old-fashioned tram stop shelter, ornate dark green cast iron frame, glass back wall and side panels, curved roof covered by thick soft snow, wooden bench inside, one warm glowing lantern hanging from the ceiling, evergreen garland along the front edge. No lettering. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-5038-747b-b0fa-1753f1aa62f1"
+ },
+ "cafe": {
+  "preview": "01a2a927-1c6f-7620-b498-d697d43cad39",
+  "prompt": "One outdoor winter cafe set: a round table with two wooden chairs under a large ruby red and cream striped parasol, thick snow on top of the parasol, warm fairy lights along the parasol rim, two steaming mugs and a small lantern on the table, sheepskin throws on the chairs. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-532d-709d-a3c3-b198b4d6cf78"
+ },
+ "tubtree": {
+  "preview": "01a2a927-27f3-7773-b4b7-9b8b4d0e5283",
+  "prompt": "One small decorated Christmas tree in a round wooden half-barrel tub, bushy dark green fir with light snow on the boughs, warm yellow glowing string lights, red and gold baubles, a red ribbon bow on the tub, golden star on top. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-5646-75fa-a96b-57ecff71aabc"
+ },
+ "nutcracker": {
+  "preview": "01a2a927-3360-7699-92f4-c0e109da7b9c",
+  "prompt": "One tall wooden nutcracker soldier statue standing at attention on a square wooden plinth, tall black hat with gold trim, red uniform coat with gold buttons, white beard, big friendly painted face, black boots, light snow on the hat and shoulders. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-5951-7444-8aee-837c97e0c5b0"
+ },
+ "clock": {
+  "preview": "01a2a927-40b9-71a2-88c9-5bea6812af6f",
+  "prompt": "One ornate Victorian street clock on a tall fluted dark green cast iron post, large double-sided round clock face glowing warm yellow with black hands, small snow cap on top, evergreen garland with a red bow wrapped around the post, wide round base. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-5bf5-7188-a2e6-951238cef9ce"
+ },
+ "crates": {
+  "preview": "01a2a927-4bf2-7306-ae59-04be15bbb955",
+  "prompt": "One market goods stack: wooden crates and two barrels full of red apples, oranges and pine cones, a burlap sack, a stack of wrapped presents and a small lantern glowing warm yellow on top, light snow on the edges. Stylized animated-feature-film prop, smooth rounded sculpted forms, clean readable silhouette, isolated object, no ground base.",
+  "refine": "01a2a928-5edf-76e6-b290-339c99423b33"
  }
 }
