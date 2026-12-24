@@ -353,6 +353,7 @@ export default {
     ctx.onPeer(p => { if (!R || !R.duo) return; const r = R; if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } return; } if (r.lost) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { if (R === r) peerLeft(' mất kết nối, trợ lý đi cùng bạn'); }, 4000); });
     const prev = window.__vySpot; window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 450); return true; } return prev ? prev(id, d) : false; };
     addEventListener('pagehide', () => { if (R && R.duo) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
+    api.rideLock = () => !!R;   /* trong chuyến xe: bộ tự co chỉ được hạ độ phân giải, KHÔNG tắt hậu kỳ giữa phim (tắt = dựng lại 29 shader trong một khung, máy đo đứng 9 giây) */
     if (/[?&]ride=1/.test(location.search)) setTimeout(solo, 1500);
     if (/[?&]bench=/.test(location.search)) { api.benchFree = /[?&]bench=[13]/.test(location.search); setTimeout(() => import('./noel/bench.js').then(m => m.mountBench(window.__xmasRide, {renderer, api, TP: V.TP})), 0); }
 
