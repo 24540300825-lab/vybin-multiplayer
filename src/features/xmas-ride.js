@@ -182,8 +182,13 @@ export default {
       const yaw3 = Math.PI - p.yaw; _e.set(-st.pitch, yaw3, st.roll); rig.quaternion.setFromEuler(_e);              // roll + = nghiêng phải (B)
       if (R.seg === 'city') { oPrev.copy(W.origin); W.setOrigin(_b.set(p.p[0], p.p[1], p.p[2]), null, !R.cut); shift.set(-(W.origin.x - oPrev.x), -(W.origin.z - oPrev.z), (W.origin.y - oPrev.y)); if (R.cut && shift.length() > 30) shift.set(0, 0, 0); rig.position.set(0, dy, 0); if (dx) { _v.set(dx, 0, 0).applyAxisAngle(_w.set(0, 1, 0), yaw3); rig.position.add(_v); } R.bp = p.p; } else rig.position.set(p.p[0], p.p[2], -p.p[1]);
       rig.updateMatrixWorld(true);
-      const rate = R.seg === 'land' ? (t < TSTOP - .15 ? cl(.30 + p.v / 16, .22, 1.2) : 0) : R.seg === 'roof' ? (t < T0('S03C') - .05 ? .22 * rdy0(t) : cl(.45 + p.v / 11, .45, 1.35)) : p.v < .6 ? .34 : cl(.62 + p.v / 46, .62, 1.38); const lead = R.seg === 'city' ? wrap(path.yaw(t + .55, 5) - p.yaw) : 0; R.lat = R.seg === 'city' ? wrap(path.yaw(t + .1) - path.yaw(t - .1)) / .2 * p.v / 9.81 : 0; const rdy = R.seg === 'roof' ? sm((t - T0('S03A') - .4) / .5) * (1 - sm((t - T0('S03C') - 1) / 1)) : 0; G.stepDeer(dt, rate, -lead * 2.1, R.seg === 'city' ? 1 : .3, t, {roll: roll - st.roll, pitch: pitch - st.pitch, ear: Math.max(rdy, gust * .8), look: gust * .10 * Math.sin(t * 1.7)}); gateStep(dt);
+      // R3-04: chạm đất thì vó bám sàn — vận tốc vó lúc trụ của clip = 2,5 m/s ở nhịp 1 (đo từ clip gốc) → nhịp = v / 2,5. Trên không: phi cách điệu theo tốc độ
+      const gnd = R.seg !== 'city' && rig.position.y < PARK.y + .10, ah = R.seg === 'city' ? path.pitch(t + .30) : poseOf(R.seg, Math.max(0, t + .30)).pitch;
+      const rate = gnd ? Math.max(cl(p.v / 2.5, 0, 2.05), R.seg === 'roof' && t < T0('S03C') ? .20 * rdy0(t) : 0) : R.seg === 'land' ? cl(.30 + p.v / 16, .3, 1.6) : R.seg === 'roof' ? cl(.45 + p.v / 11, .45, 1.35) : p.v < .6 ? .34 : cl(.62 + p.v / 46, .62, 1.38); const lead = R.seg === 'city' ? wrap(path.yaw(t + .55, 5) - p.yaw) : 0; R.lat = R.seg === 'city' ? wrap(path.yaw(t + .1) - path.yaw(t - .1)) / .2 * p.v / 9.81 : 0; const rdy = R.seg === 'roof' ? sm((t - T0('S03A') - .4) / .5) * (1 - sm((t - T0('S03C') - 1) / 1)) : 0; const start = R.seg === 'roof' && t >= T0('S03B') - .05 ? startT(t) : null; G.stepDeer(dt, rate, -lead * 2.1, R.seg === 'city' ? 1 : gnd ? 0 : .3, t, {gnd, start, wind: gust, roll: roll - st.roll, pitch: -(ah - st.pitch), ear: Math.max(rdy, gust * .8), look: gust * .10 * Math.sin(t * 1.7)}); gateStep(dt);
     }
+    // R3-04/06: đồng hồ của clip Rest_To_Run chạy theo QUÃNG ĐƯỜNG xe đã lăn (bảng đo từ vận tốc vó lúc trụ của chính clip) → vó không trượt; khung 1–31 (thở, dồn trọng tâm, nhấc vó đầu) nằm trong cảnh S03B, trước khi xe nhúc nhích
+    const SF = [31, 37, 40, 43, 46, 49, 52, 55, 61, 67, 70, 73, 76, 79, 82, 87], SD = [0, .045, .089, .152, .228, .323, .426, .539, .764, .998, 1.12, 1.25, 1.434, 1.695, 1.995, 2.52];
+    const startT = t => { const c = T0('S03C'); if (t < c) return Math.max(0, (1 + 30 * cl((t - T0('S03B')) / (c - T0('S03B')), 0, 1) - 1) / 24); const s = RS(t - c); if (s >= 2.52) return s < 3.4 ? 3.6 : null; let i = 0; while (s > SD[i + 1]) i++; return (lerp(SF[i], SF[i + 1], (s - SD[i]) / (SD[i + 1] - SD[i])) - 1) / 24; };
     const rdy0 = t => sm((t - T0('S03A') - .5) / .5);
     const S1n = k => (R.S.out[k] ? (R.S.out[k].of > 2 ? (R.S.out[k].n >= R.S.out[k].of ? 2 : R.S.out[k].n ? 1 : 0) : R.S.out[k].n) : 1);
     // ---- cổng sân thượng (2 cánh, clip có sẵn trong map)
@@ -238,8 +243,8 @@ export default {
     }
 
     // ================================================================ BƯỚC MỖI KHUNG
-    function step(dt) {
-      if (!R || !R.live) { G.stepDeer(dt, 0, 0, 0, 0); G.update(dt, {}); return; }
+    let idleT = 0; function step(dt) {
+      if (!R || !R.live) { idleT += dt; G.stepDeer(dt, 0, 0, 0, idleT, {gnd: true}); G.update(dt, {t: idleT}); return; }
       if (R.ending) { G.update(dt, {}); return; }
       const A = cast.A, B = cast.B; fxStep(dt); const hasRein = x => x && x.on, hw = A && A.hw > .5 && A.on && (A.on[0] === 'rein' || A.on[1] === 'rein'), palm = (x, s, o) => o.copy(x['h' + s]).add(VP.set(0, -.026, .034).applyQuaternion(rig.quaternion)); void hasRein;
       let hd = null; if (hw) { palm(A, 'l', PL); palm(A, 'r', PR); if (A.on[0] !== 'rein') PL.copy(PR); if (A.on[1] !== 'rein') PR.copy(PL).add(VP.set(-.02, -.004, 0).applyQuaternion(rig.quaternion)); hd = {l: PL, r: PR}; }

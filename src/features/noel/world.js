@@ -30,7 +30,7 @@ vec3 fogIt(vec3 c,vec3 p){if(!(c.r+c.g+c.b>=0.))c=vec3(.02);vec3 d=p-uCam;float 
 vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.);vec2 e=smoothstep(vec2(0.),vec2(.03,.008),uv)*smoothstep(vec2(0.),vec2(.03,.008),1.-uv);vec4 t=texture2D(uLM,uv);return vec4(t.rgb,e.x*e.y);}
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên
 vec3 cityLight(vec3 p,vec3 n,float wrap){vec4 m=lmAt(p.xy);float sh=mix(1.,smoothstep(-.35,1.1,p.z+.55-m.g*50.),m.a),ao=mix(1.,exp(-max(0.,m.b*50.-p.z)*.085),m.a);
-  float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);float ck=smoothstep(.30,.70,vn(p.xy*.0085+vec2(uTime*.004,3.7))*.66+vn(p.xy*.024+9.)*.34);vec3 L=uMoonC*uMoonI*nl*sh*mix(1.,mix(.22,1.70,ck),uCk)+mix(uGndC,uSkyC,n.z*.5+.5)*(.35+.65*ao);
+  float nl=max((dot(n,uMoonD)+wrap)/(1.+wrap),0.);float ck=smoothstep(.30,.70,vn(p.xy*.0085+vec2(uTime*.004,3.7))*.66+vn(p.xy*.024+9.)*.34);vec3 L=uMoonC*uMoonI*nl*sh*mix(1.,mix(.22,1.70,ck),uCk)+mix(uGndC,uSkyC,n.z*.5+.5)*(.45+.55*ao)*1.22;
   float w=m.r*m.r*9.*m.a;w=w/(1.+w*.16);L+=uWarmC*w*uWarmK*exp(-max(p.z-1.,0.)/9.)*(.42+.58*max(-n.z*.6+.4,n.z*.55+.25));
   float pd=length(p.xy-uPulse.xy),pw=uPulse.w*exp(-pow((pd-uPulse.z)/16.,2.));L+=uPulseC*pw*1.6;if(uTreeL>.001){vec3 td=vec3(-35.6,3815.,clamp(p.z+4.,9.,26.))-p;float t2=dot(td,td);L+=vec3(1.,.60,.27)*uTreeL*(.35+.65*max(dot(n,td)*inversesqrt(t2),0.))*1.05/(1.3+t2/900.);}
 #ifndef LITE
@@ -41,7 +41,7 @@ float winK(vec2 p){float b=smoothstep(.28,.74,vn(p*.0135+31.)*.7+vn(p*.041+5.)*.
 `;
 // R3-02: model Meshy dùng CHUNG trăng, vũng đèn, sương, sóng sáng với cả thành phố; màu tuyết ép về đúng Snow.Drift nên không lệch tông. kit: x có bản đồ pháp tuyến · y cửa sổ theo khu · z có đèn · w tuyết phủ mặt trên
 const KITFN = `vec3 kitShade(vec3 t,vec3 n,vec3 V,float D,vec3 P,vec3 lp,float r,vec4 kit){float gr=t.g/max(t.r,.01),emk=kit.z*smoothstep(.30,.46,t.r-t.b)*smoothstep(.60,.72,t.r)*smoothstep(.50,.58,gr)*(1.-smoothstep(.80,.88,gr));
-  float mn=min(t.r,min(t.g,t.b)),mx=max(t.r,max(t.g,t.b)),wh=smoothstep(.50,.72,mn)*(1.-smoothstep(.16,.30,mx-mn));vec3 alb=max(pow(t,vec3(1.45))*1.12,vec3(.050,.058,.078));float sn=max(wh,kit.w*smoothstep(.36,.66,n.z)*(1.-emk));
+  float mn=min(t.r,min(t.g,t.b)),mx=max(t.r,max(t.g,t.b)),wh=smoothstep(.50,.72,mn)*(1.-smoothstep(.16,.30,mx-mn));vec3 alb=max(pow(t,vec3(1.30))*1.12,vec3(.070,.074,.092));float sn=max(wh,kit.w*smoothstep(.36,.66,n.z)*(1.-emk));
   float fd=1.-smoothstep(50.,150.,D);if(fd>.01&&sn>.1){vec2 q=P.xy*1.7+P.z;float a0=vn(q);n=normalize(n+vec3(a0-vn(q+vec2(.3,0.)),a0-vn(q+vec2(0.,.3)),0.)*.55*fd*sn);}
   alb=mix(alb,vec3(.75,.84,1.)*mix(.55,1.,smoothstep(.45,.92,mx)),sn);alb*=mix(.92,1.06,r);float lo=1.-lmAt(P.xy).a,wf=exp(-max(P.z-1.,0.)/11.);vec3 c=alb*(cityLight(P,n,.16)+uWarmC*uWarmK*(.10+lo*.42)*wf*(.7+.6*r));c+=alb*uMoonC*uMoonI*.10*pow(1.-max(dot(n,V),0.),3.);if(kit.y>1.5){vec3 q=lp-vec3(0.,-.12,.50);c+=alb*vec3(1.,.55,.21)*1.5*uEmK*(1.-smoothstep(.50,.64,lp.z))/(.35+dot(q,q)*26.);}
   if(emk>.01){float k=1.;if(kit.y>.5){float pane=h12(floor(lp.xy*.9+r*91.)+floor(lp.z*9.)*7.);k=mix(.55,1.10,pane)*step(.07,pane)*winK(P.xy)*(1.+.04*sin(uTime*(.7+pane)+pane*30.));}c=mix(c,vec3(1.,.47,.10)*2.15*k*uEmK+c*.25,emk);}return c;}`;

@@ -2022,9 +2022,9 @@ ${HANA_COLOR}
     return {u,v:new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)),el}}
 
   // post-fx
-  const GradeShader={uniforms:{tDiffuse:{value:null},uExpo:{value:1},uCon:{value:1},uSat:{value:1},uTemp:{value:0},uVig:{value:.3},uTime:{value:0},uTintAmt:{value:.3},uFlash:{value:0},uLift:{value:new THREE.Vector3()},uGrain:{value:0},uGold:{value:0},uTintSh:{value:new THREE.Vector3(.4,.35,.6)},uTintHi:{value:new THREE.Vector3(1,.7,.45)}},
+  const GradeShader={uniforms:{tDiffuse:{value:null},uExpo:{value:1},uCon:{value:1},uSat:{value:1},uTemp:{value:0},uVig:{value:.3},uTime:{value:0},uTintAmt:{value:.3},uFlash:{value:0},uLift:{value:new THREE.Vector3()},uMid:{value:0},uGrain:{value:0},uGold:{value:0},uTintSh:{value:new THREE.Vector3(.4,.35,.6)},uTintHi:{value:new THREE.Vector3(1,.7,.45)}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:`uniform sampler2D tDiffuse;uniform float uExpo,uCon,uSat,uTemp,uVig,uTime,uTintAmt,uFlash,uGrain;uniform vec3 uTintSh,uTintHi,uLift;uniform float uGold;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float uExpo,uCon,uSat,uTemp,uVig,uTime,uTintAmt,uFlash,uGrain;uniform vec3 uTintSh,uTintHi,uLift;uniform float uGold,uMid;varying vec2 vUv;
     float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;
       c*=uExpo*(1.0+uFlash*vec3(0.8,0.92,1.3));   // chớp: ánh xanh lạnh
@@ -2041,6 +2041,7 @@ ${HANA_COLOR}
         w=mix(w,w*vec3(1.08,0.95,0.78),smoothstep(0.3,0.85,l2)*(1.0-smoothstep(0.85,1.2,l2))*0.65);w=mix(w,w*vec3(0.88,0.8,1.02),(1.0-smoothstep(0.04,0.32,l2))*0.5);
         float l3=dot(w,vec3(.2126,.7152,.0722));if(l3>0.82)w*=(0.82+(l3-0.82)/(1.0+(l3-0.82)*1.2))/l3;   // vai sáng mềm: trời quanh mặt trời không cháy trắng, đĩa mặt trời vẫn > 1 để bloom
         c=mix(c,w,uGold);}
+      if(uMid>0.0){l=dot(c,vec3(.2126,.7152,.0722));c*=1.0+uMid*exp(-l*3.2);}   // chuyến Noel: nâng trung + tối, giữ nguyên vùng sáng (0 = tắt, mọi map khác không đổi)
       vec2 q=vUv-0.5;c*=1.0-uVig*smoothstep(0.25,0.78,length(q*vec2(1.25,1.0)));
       l=dot(c,vec3(.2126,.7152,.0722));c+=uLift*(1.0-smoothstep(0.0,0.55,l));   // nâng vùng tối theo thời tiết (mây/mưa/tuyết/sương)
       c+=(hs(gl_FragCoord.xy+fract(uTime*7.13)*517.0)-0.5)*uGrain*(1.0-0.6*l);   // hạt phim nhẹ (đổi theo khung), bớt ở vùng sáng
@@ -2223,7 +2224,7 @@ ${HANA_COLOR}
     HU.uHMist.value.z=0.5*Math.min(1,Math.max(0,(300-WC.ff)/225));   // sương xa của nền + cỏ xa HANA theo thời tiết (= sương riêng của decal cây: trời quang 0 → sương mù 0.5) → cây và thảm cỏ xa cùng chìm vào sương
     // ám màu sương theo thời tiết, giữ độ sáng theo giờscene.fog.near=WC.fn*(OUTD?0.8:1);scene.fog.far=WC.ff*(OUTD?0.55:1);
     // grade
-    GU.uExpo.value=TP.expo*(1-(1-WC.dim)*0.3);GU.uCon.value=TP.con*(OUTD?0.97:1);GU.uSat.value=TP.sat*(1-WC.des*0.35)*(OUTD?0.9:1);GU.uCon.value*=WL.gC;GU.uTemp.value=TP.temp+k.gt+WL.gT;GU.uVig.value=TP.vig+WL.gV;GU.uLift.value.copy(WL.gL).multiplyScalar(0.5+0.5*k.day);GU.uGrain.value=WL.gG;GU.uTintAmt.value=TP.tintAmt;GU.uFlash.value=flash*0.6;
+    GU.uExpo.value=TP.expo*(1-(1-WC.dim)*0.3);GU.uCon.value=TP.con*(OUTD?0.97:1);GU.uSat.value=TP.sat*(1-WC.des*0.35)*(OUTD?0.9:1);GU.uCon.value*=WL.gC;GU.uTemp.value=TP.temp+k.gt+WL.gT;GU.uVig.value=TP.vig+WL.gV;GU.uLift.value.copy(WL.gL).multiplyScalar(0.5+0.5*k.day);GU.uGrain.value=WL.gG;GU.uMid.value=0;GU.uTintAmt.value=TP.tintAmt;GU.uFlash.value=flash*0.6;
     const hs=h=>{const v=hexV(h);return new THREE.Vector3(v.x,v.y,v.z)};GU.uTintSh.value.copy(hexV(TP.tintSh));GU.uTintHi.value.copy(hexV(TP.tintHi));
     HU.uHG.value.set(GU.uExpo.value,GU.uCon.value,GU.uSat.value,GU.uTemp.value);HU.uHTSh.value.copy(GU.uTintSh.value);HU.uHTHi.value.copy(GU.uTintHi.value);HU.uHTAmt.value=GU.uTintAmt.value;HU.uHGLift.value.copy(GU.uLift.value);   // HANA bù ngược hậu kỳ (src/hana.js)
     bloomP.strength=Math.min(TP.bloom,0.3)*(1+0.35*(1-k.day));bloomP.threshold=Math.max(TP.bloomTh,0.98);bloomP.radius=0.45;   // vật thường bị chặn trần 0.96 → chỉ đèn vượt ngưỡng
