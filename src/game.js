@@ -2280,11 +2280,18 @@ ${HANA_COLOR}
   let pendPR=null;
   function setPR(p){curPR=p;try{localStorage.setItem(PRKEY,String(p))}catch(e){}renderer.setPixelRatio(p);renderer.setSize(innerWidth,innerHeight);const pr=Math.min(p,1.25);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);fxaaP.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr))}
   // Tự co độ phân giải render để giữ ≥30 fps. 'Tự động': mục tiêu ~45fps; các preset cố định (Điện ảnh/Đẹp…): giữ trần độ phân giải của preset nhưng vẫn tự hạ khi máy tụt dưới ~30fps (rồi nâng lại khi thoải mái).
-  function adaptRes(dtr){if(TEST||throttled)return;ftEma+=(Math.min(dtr,0.1)-ftEma)*0.08;if(--adaptCool>0)return;
+  let topPR=0,slowN=0,dropFt=0,dropFrom=0,noGain=0,capT=0;
+  function adaptRes(dtr){if(TEST||throttled)return;
+    // cửa sổ bị che / trình duyệt bóp nhịp vẽ (1–4 khung/giây) không phải máy yếu → không hạ độ phân giải (trước đây tụt còn 0.6 rồi nhớ luôn → hình mờ)
+    if(dtr>0.2){if(++slowN>1){ftEma=0.0167;badWin=0;goodWin=0;adaptCool=Math.max(adaptCool,90);return}}else if(slowN)slowN=0;
+    ftEma+=(Math.min(dtr,0.1)-ftEma)*0.08;if(--adaptCool>0)return;
     const q=TP.quality,auto=q==='auto',cap0=auto?Math.min(maxPR,1.25):Math.min(maxPR,{low:0.75,medium:1,high:maxPR}[q]||maxPR),cap=media?Math.min(cap0,0.85):cap0,bad=auto?0.0235:0.033,good=auto?0.0185:0.026,floor=api.rideLock&&api.rideLock()?Math.min(cap,0.8):auto?0.6:0.7;
     if(ftEma>bad){badWin++;goodWin=0}else if(ftEma<good){goodWin++;badWin=0}else{badWin=0;goodWin=0}
     if(curPR>cap+0.01){pendPR=cap;adaptCool=60;return}
-    if(badWin>=20&&curPR>floor){pendPR=Math.max(floor,+(curPR-0.15).toFixed(2));badWin=0;adaptCool=90}
+    // nhịp màn hình bị khoá (30 Hz, tiết kiệm pin…): đã hạ mà khung không nhanh hơn → trả lại độ nét, 60 giây sau mới xét tiếp
+    if(dropFrom){const gain=ftEma<dropFt*0.93;if(gain)noGain=0;else if(++noGain>=2&&ftEma<0.036){pendPR=Math.min(cap,Math.max(dropFrom,topPR));capT=performance.now()+60000;noGain=0;dropFrom=0;badWin=0;adaptCool=120;return}dropFrom=0}
+    if(performance.now()<capT&&ftEma<0.036){badWin=0;return}
+    if(badWin>=20&&curPR>floor){topPR=noGain?topPR:curPR;dropFt=ftEma;dropFrom=curPR;pendPR=Math.max(floor,+(curPR-0.15).toFixed(2));badWin=0;adaptCool=90}
     else if(auto&&badWin>=60&&curPR<=floor&&TP.post&&!(api.rideLock&&api.rideLock())){TP.post=false;applyToon(false);toast('Máy chậm: tắt post-fx để mượt hơn');badWin=0}
     else if(goodWin>=120&&curPR<cap){pendPR=Math.min(cap,+(curPR+0.1).toFixed(2));goodWin=0;adaptCool=90}}
   const TEST=/[?&]test/.test(location.search);
@@ -2384,7 +2391,7 @@ ${HANA_COLOR}
   const topFocus=()=>{try{return (window.top||window).document.hasFocus()}catch(e){return document.hasFocus()}};
   function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t=t||performance.now();   // tab ẩn: không vẽ (logic do onHiddenTick lo)
 
-    if(window.__vyHold&&(window.__vyHoldN=(window.__vyHoldN|0)+1)%30)return;   // photobooth studio đang mở (cảnh riêng): game chỉ chạy ~2 fps để nhường GPU
+    if(window.__vyHold){if((window.__vyHoldN=(window.__vyHoldN|0)+1)%6)return;let a=Math.min(R.getDelta(),0.25);while(a>0){tick(Math.min(a,0.05),false);a-=0.05}return}   // photobooth studio đang mở: game chỉ chạy logic (nhân vật, mạng), KHÔNG vẽ cảnh phía sau (mỗi lần vẽ là một lần studio khựng)
     if(lastRaf){const iv=t-lastRaf;if(iv>3&&iv<40)rIv+=(iv-rIv)*0.04}lastRaf=t;
     if((focusN++&15)===0)hasFoc=topFocus()||!!document.fullscreenElement;
     // CHẾ ĐỘ ĐA PHƯƠNG TIỆN: đang mở nhạc YouTube (có hình) / gọi video / khung phim thu nhỏ → video chiếm GPU & bộ giải mã cùng game.

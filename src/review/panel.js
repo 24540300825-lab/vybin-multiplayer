@@ -166,7 +166,7 @@ export function mountReview({api, sess, slot, mapId, SH}) {
     if (kind === 'potato') feat('potato', 'inv', {mode: 'fr', bet: 0, seed: (Math.random() * 2e9) | 0, from: other});
     if (kind === 'hideseek') feat('hideseek', 'inv', {mode: 'fr', bet: 0, hide: 15, seeker: slot});
     if (kind === 'ride') feat('xmas-ride', 'inv', {sid});
-    if (kind === 'booth') feat('photobooth', 'inv', {id: sid, cfg: {mode: 'concept', map: 'woodland', frame: 'grid_bow', curtain: 'CREAMY', who: 'duo', sid}});
+    if (kind === 'booth') feat('photobooth', 'inv', {id: sid, cfg: {mode: 'concept', map: 'woodland', frame: 'grid_bow', curtain: 'santa', who: 'duo', sid}});
     if (kind === 'boothReady') feat('photobooth', 'rdy', {sid: (window.__vyPhotobooth && window.__vyPhotobooth.sid && window.__vyPhotobooth.sid()) || sid});
   };
 

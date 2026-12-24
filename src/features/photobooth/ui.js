@@ -97,13 +97,9 @@ export const CSS = `
 #pbUI .card:hover img{transform:scale(1.04)}
 #pbUI .card span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:12px;font-weight:700;background:linear-gradient(transparent,rgba(10,6,12,.75))}
 #pbUI .card.on{border-color:var(--g);box-shadow:0 0 0 2px var(--g),0 0 24px rgba(233,201,143,.45)}
-#pbUI .sw{display:flex;gap:8px;flex-wrap:wrap}
-#pbUI .sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);transition:background .2s,color .2s,box-shadow .25s,transform .25s cubic-bezier(.34,1.45,.64,1)}
-#pbUI .sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--g),0 0 16px rgba(233,201,143,.6);transform:scale(1.08)}
 #pbUI .pbo{position:absolute;left:14px;top:70px;width:220px;max-height:calc(100vh - 240px);overflow:auto;padding:4px 14px 14px;pointer-events:auto;transition:opacity .3s}
 #pbUI .pbo.busy{opacity:.35;pointer-events:none}
 #pbUI .pbo .lbl{margin-top:12px}
-#pbUI .pbo .sw button{width:28px;height:28px}
 #pbUI .pbo .frs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #pbUI .pbo .frs button{padding:0;height:78px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);overflow:hidden;cursor:pointer}
 #pbUI .pbo .frs button.on{border-color:var(--g);box-shadow:0 0 12px rgba(233,201,143,.55)}
@@ -217,11 +213,6 @@ export const CSS = `
 #pbUI .strip video{width:100%;height:100%;object-fit:cover;display:block}
 #pbUI .strip span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 6px;font-size:11px;font-weight:800;background:linear-gradient(transparent,rgba(10,6,12,.8))}
 #pbUI .lcol{position:absolute;left:20px;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:12px;align-items:center;transition:opacity .25s}
-#pbUI .sw.v{flex-direction:column;flex-wrap:nowrap;padding:10px;border-radius:999px;gap:9px}
-#pbUI .sw.v button{width:26px;height:26px;background:var(--c);border:2px solid rgba(255,255,255,.3);transition:transform .15s}
-#pbUI .sw.v button:hover{transform:scale(1.12)}
-#pbUI .sw button[data-c$="STAR"]{position:relative}
-#pbUI .sw button[data-c$="STAR"]::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#f3e7c8;text-shadow:0 0 4px rgba(255,240,200,.8)}
 #pbUI .frbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:16px;width:62px;font-size:10px;font-weight:800;letter-spacing:.08em}
 #pbUI .frbtn img{width:44px;height:54px;object-fit:contain}
 #pbUI .frpop{position:absolute;left:96px;top:50%;translate:0 -50%;display:grid;grid-template-columns:repeat(3,74px);gap:8px;padding:12px;border-radius:18px;max-height:80vh;overflow:auto}
@@ -286,8 +277,6 @@ export const CSS = `
 #pbUI .card:hover img,#pbUI .card:hover video{transform:none}
 #pbUI .card span{font:500 12px/16px 'Inter',sans-serif;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(10,30,33,.8))}
 #pbUI .card.on{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
-#pbUI .sw button{width:28px;height:28px;border:1px solid rgba(244,247,243,.3);transition:box-shadow .12s}
-#pbUI .sw button.on{border-color:#F4F7F3;box-shadow:0 0 0 2px rgba(185,231,216,.6);transform:none}
 #pbUI .peer{padding:0;margin-top:8px;border:0;background:none;border-radius:0;font:400 12px/18px 'Inter',sans-serif;color:rgba(244,247,243,.78);gap:6px}
 #pbUI .dot{width:6px;height:6px;box-shadow:none;background:rgba(244,247,243,.4)}
 #pbUI .dot.on{background:#B9E7D8}#pbUI .dot.busy{background:#E7C889}
@@ -349,14 +338,25 @@ export const CSS = `
 #pbUI .strip button.on{border-color:#B9E7D8}
 #pbUI .strip span{font:500 11px/16px 'Inter',sans-serif;background:linear-gradient(transparent,rgba(10,30,33,.85))}
 #pbUI .lcol{left:24px}
-#pbUI .sw.v{padding:8px;border-radius:6px;gap:8px}
-#pbUI .sw.v button{width:22px;height:22px;border:1px solid rgba(244,247,243,.3)}
-#pbUI .sw.v button:hover{transform:none;box-shadow:0 0 0 2px rgba(244,247,243,.3)}
-#pbUI .sw button[data-c$="STAR"]::after{text-shadow:none;font-size:10px}
 #pbUI .frbtn{padding:6px;border-radius:6px;width:56px;font:500 10px/14px 'Inter',sans-serif;letter-spacing:.04em}
 #pbUI .frpop{grid-template-columns:repeat(3,68px);gap:6px;padding:10px;border-radius:8px}
 #pbUI .frpop button{height:84px;border-radius:4px;border:1px solid rgba(244,247,243,.14)}
 #pbUI .frpop button.on{border-color:#B9E7D8;box-shadow:inset 0 0 0 1px #B9E7D8}
+#pbUI .bdbtn img{width:44px;height:32px;object-fit:cover;border-radius:3px}
+#pbUI .bdpop{display:flex;flex-direction:column;gap:10px;width:300px;top:112px;translate:none;max-height:calc(100vh - 300px);overflow:hidden}
+#pbUI .bdpop .bdgrid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:102px;gap:8px;overflow:auto;min-height:0;padding:0 4px 0 0;flex:0 1 auto;scrollbar-width:thin}
+#pbUI .bdpop .bdgrid button{height:102px;padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left;background:rgba(10,30,33,.5)}
+#pbUI .bdpop .bdgrid img{width:100%;height:76px;flex:none;object-fit:cover;display:block}
+#pbUI .bdpop .bdgrid span{font:500 11px/16px 'Inter',sans-serif;padding:4px 7px 5px;color:#F4F7F3}
+#pbUI .bdpop .bdgrid button:hover{border-color:rgba(244,247,243,.45)}#pbUI .bdpop .bdgrid button.on{border-color:#B9E7D8}
+#pbUI .bdpop button:focus-visible{outline:2px solid #B9E7D8;outline-offset:1px}
+#pbUI .bdt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-top:10px;border-top:1px solid rgba(244,247,243,.14);font:500 11px/16px 'Inter',sans-serif;color:#F4F7F3;flex:none}
+#pbUI .bdt label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#pbUI .bdt input[type=color]{width:24px;height:24px;padding:0;border:1px solid rgba(244,247,243,.35);border-radius:4px;background:none;cursor:pointer}
+#pbUI .bdt input[type=color]::-webkit-color-swatch-wrapper{padding:0}#pbUI .bdt input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#pbUI .bdt .k{flex:1 1 150px;min-width:0}#pbUI .bdt input[type=range]{flex:1;min-width:0;width:40px;accent-color:#B9E7D8}
+#pbUI .bdt .rst{height:24px;padding:0 8px;border:1px solid rgba(244,247,243,.25);border-radius:4px;font:500 11px/16px 'Inter',sans-serif;background:none}
+#pbUI .bdt .rst:disabled{opacity:.4}
 
 /* R02: lưu xong → dấu check vẽ nét 1 lần (280 ms); đếm ngược 1 nhịp mỗi giây; chớp chụp 130 ms */
 #pbUI .toast.ok{display:flex;align-items:center;gap:8px}

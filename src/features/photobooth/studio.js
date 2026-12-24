@@ -11,6 +11,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {Backdrop, BACKDROPS, bdOf} from './backdrop.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {AnimePass} from './anime-post.js';
 import {graphMaterial, liteMaterial, flatMaterial, SU, makeNoise3D, dqTexture, dequantMorphs, setupDeformNormals, deformNormals, deformNormalsAsync, onDeformNormals} from './hana-char.js';
@@ -26,30 +27,6 @@ export const MAPS = {
   ginger: {name: 'Gingerbread room', fill: {pos: [1.8, 1.0, 4.2], col: [1.0, 0.6, 0.55], k: 0.45}, grade: {lift: [0.035, 0.012, 0.02], gamma: [0.98, 1, 1], gain: [1.0, 0.92, 0.86], sat: 1.05, rim: [1, 0.85, 0.85], rimK: 1}},
   winter: {name: 'Winter lounge', fill: {pos: [1.8, 1.4, 4.4], col: [0.6, 0.78, 1.0], k: 0.5}, grade: {lift: [0.025, 0.035, 0.055], gamma: [1, 1, 1.02], gain: [0.93, 0.98, 1.04], sat: 0.86, rim: [0.85, 0.95, 1.1], rimK: 1}},
 };
-// rèm: đúng 8 object trong collection CURTAIN của file (bật 1, ẩn 7 — không đổi transform)
-// fab: chất vải của rèm (shader toon): sheen = dải bóng satin/lụa, aniso = độ gọn của dải, velvet = viền sáng nhung, glit = kim tuyến
-export const FABRICS = {
-  linen: {sheen: 0.05, aniso: 6, velvet: 0.04, glit: 0},
-  silk: {sheen: 0.32, aniso: 22, velvet: 0.02, glit: 0},
-  satin: {sheen: 0.55, aniso: 46, velvet: 0, glit: 0},
-  velvet: {sheen: 0.1, aniso: 8, velvet: 0.5, glit: 0},
-  lame: {sheen: 0.6, aniso: 30, velvet: 0.05, glit: 1},
-  // nhung đậm bóng (kiểu rèm nhung photobooth): thân vải tối sâu, vệt bóng sáng mượt trên sống nếp
-  deepvelvet: {sheen: 0.75, aniso: 20, velvet: 0.45, glit: 0.5, ceil: 2.6, sheenTint: 1, stars: 0.32, starSize: 0.2, starCells: 9},
-};
-export const CURTAINS = [
-  {id: 'CREAMY', col: '#efe2c8', name: 'Creamy', fab: 'linen'},
-  {id: 'CREAMY PINK - TINT', col: '#f2c9c4', name: 'Creamy pink', fab: 'silk'},
-  {id: 'PINK', col: '#e59a9a', name: 'Pink', fab: 'satin', glit: 0.45},
-  {id: 'RED', col: '#a8242c', name: 'Red', fab: 'velvet'},
-  {id: 'YELLOW', col: '#e6c179', name: 'Yellow', fab: 'lame'},
-  {id: 'PURPLE', col: '#a98cc8', name: 'Purple', fab: 'silk', glit: 0.7},
-  {id: 'TEAL', col: '#3f8078', name: 'Teal', fab: 'satin'},
-  {id: 'COBAN', col: '#2c3a64', name: 'Coban', fab: 'velvet', glit: 0.8},
-  {id: 'WINE STAR', col: '#5c0a1d', name: 'Wine star', fab: 'deepvelvet'},
-  {id: 'NIGHT STAR', col: '#131a42', name: 'Night star', fab: 'deepvelvet'},
-  {id: 'EMERALD STAR', col: '#0a3a30', name: 'Emerald star', fab: 'deepvelvet', starCol: '#f3e2b0'},
-];
 // clip theo nhóm AnimationFlow (owner|master → clip gom 'AnimationFlow | owner | master' trong GLB); '=' = clip lẻ (không có nhóm)
 // vào / ra khung: đôi lần đầu = INTRO (gồm INTRO_VY), còn lại RUNIN / RUNOUT (gồm VY_IN AGAIN / VY_RUN OUT); một mình = bản SHOOTALONE
 const RUN = {
@@ -316,26 +293,10 @@ export class Studio {
     const unroll = this.clips.get('CTRL_UnrollAction');
     if (unrollNode) { for (const n of [unrollNode, unrollNode.clone(true)]) this.layers.push(this._makeLayer(n, unroll)); }
     // ---- rèm (photobooth): giữ nguyên vị trí mặc định trong file, chỉ bật/tắt biến thể
-    this.curtain = findSrc(S.scene, 'CURTAIN'); this.scene.add(this.curtain); this.curtain.visible = false;
-    this.curtainVariants = {};
-    this.curtain.traverse(o => {
-      if (o.isMesh) { o.frustumCulled = false; applyGraph(o, true); }
-      if (o.parent === this.curtain && CURTAINS.some(c => c.id === src(o))) this.curtainVariants[src(o)] = o;
-    });
-    // vùng rèm (khung chụp phải nằm trọn trong rèm ở mọi dáng / mọi mức zoom)
-    { this.curtain.updateMatrixWorld(true); const bb = new THREE.Box3(), v0 = this.curtain.visible; this.curtain.visible = true;
-      const first = Object.values(this.curtainVariants)[0]; if (first) bb.setFromObject(first, true); this.curtain.visible = v0;
-      this.curtainBox = bb.isEmpty() ? null : bb; }
+    // phông: ảnh dựng từ vải / phụ kiện 3D thật, tint toon chỉnh được (backdrop.js) — thay toàn bộ rèm CURTAIN cũ của file (chỉ còn dùng vị trí z)
+    { const old = findSrc(S.scene, 'CURTAIN'); let z = -1; if (old) { old.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(old); if (!bb.isEmpty()) z = bb.min.z; old.removeFromParent(); }
+      this.bdZ = z; this.backdrop = new Backdrop(n => this.url(BASE + 'backdrops/' + n), this.renderer); this.curtain = this.backdrop.group; this.curtain.visible = false; this.scene.add(this.curtain); }
     await Promise.all(jobs); step(); this.face.layerBrows();
-    // rèm: 1 tấm gốc (CREAMY, đã nướng) + đổi màu kiểu chuyển hue / bão hoà / độ sáng theo màu chọn → màu đúng ý (bản HANA cũ: chọn hồng ra cam…)
-    { const base = this.curtainVariants[window.__pbCurBase || 'TEAL'] || Object.values(this.curtainVariants)[0];   // tấm gốc tối vừa: giữ rõ nếp / bóng (CREAMY quá sáng, gần trắng → mất chi tiết)
-      this.curtainBase = base;
-      if (base && base.material && base.material.uniforms) { const m = base.material; m.defines = {...(m.defines || {}), HANA_TINT: 1}; m.uniforms.uTint = {value: new THREE.Vector4(1, 1, 1, 1)}; m.uniforms.uTintK = {value: 0};
-        Object.assign(m.uniforms, {uFabShC: {value: new THREE.Color()}, uFabHiC: {value: new THREE.Color()}, uFabSheenC: {value: new THREE.Color()},
-          uFabT: {value: new THREE.Vector4(0.7, 1.35, 0.2, 0.45)}, uFabS: {value: new THREE.Vector4()}, uFabGlitScale: {value: 160}, uFabX: {value: new THREE.Vector4(1.45, 0, 0.2, 9)}, uFabStarC: {value: new THREE.Color(0.9, 0.9, 0.92)}});
-        m.needsUpdate = true; }
-      // khung trực giao phóng rèm (ở sau xa) to như chủ thể → nếp rèm phình to, mất chi tiết: thu rèm quanh tâm khung theo độ cận (luôn phủ kín khung)
-      this.curtainWrap = new THREE.Group(); this.curtainWrap.matrixAutoUpdate = false; this.scene.add(this.curtainWrap); this.curtainWrap.add(this.curtain); }
     // nền concept (giấy + video) gắn theo camera: camera đi theo nhân vật như photobooth, nền luôn hiện đủ như ở UnrollCam
     { this.bgWrap = new THREE.Group(); this.bgWrap.matrixAutoUpdate = false; this.scene.add(this.bgWrap); for (const l of this.layers) this.bgWrap.add(l.node); }
     // skinning Preserve Volume (DQ kiểu Blender) + trọng số skin ĐẦY ĐỦ lấy thẳng từ .blend (studio_weights.*, tools/photobooth/weights.py):
@@ -504,7 +465,7 @@ export class Studio {
   _drop(on) { for (const o of this.drops || []) o.visible = !!on; }
 
   // ------------------------------------------------------------------ nền
-  setMode(mode, {map = 'woodland', curtain = CURTAINS[0].id} = {}) {
+  setMode(mode, {map = 'woodland', curtain = BACKDROPS[0].id} = {}) {
     if (this.mode && this.mode !== mode) this.pulse(1, 520);
     this.mode = mode;
     const pb = mode === 'photobooth';
@@ -521,33 +482,16 @@ export class Studio {
     this._dirty = 2; this._shDirty = true;
   }
   setCurtain(id) {
-    const c = CURTAINS.find(x => x.id === id) || CURTAINS[0];
-    if (this.curtainId && this.curtainId !== c.id && this.mode === 'photobooth') this.pulse(0.7);
-    const base = this.curtainBase, U = base && base.material && base.material.uniforms && base.material.uniforms.uTint;
-    if (U) {
-      for (const o of Object.values(this.curtainVariants)) o.visible = o === base;
-      const lin = hex => new THREE.Color(hex), lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-      const bc = lin(CURTAINS.find(x => x.id === base.userData.sourceName)?.col || CURTAINS[0].col), tc = lin(c.col);
-      const own = c.id === base.userData.sourceName, Lt = lum(tc), sat = 1.15;   // màu rõ hơn một chút (bão hoà quanh độ sáng)
-      const t = own ? tc : new THREE.Color(Math.max(0, Lt + (tc.r - Lt) * sat), Math.max(0, Lt + (tc.g - Lt) * sat), Math.max(0, Lt + (tc.b - Lt) * sat));
-      // tấm gốc dưới đèn studio sáng ≈ 3.4× màu albedo của nó (đo); chia 2.7 → vùng sáng trung bình ≈ màu ô chọn, sáng hơn chút cho rõ màu
-      U.value.set(t.r, t.g, t.b, lum(bc) * 2.7); base.material.uniforms.uTintK.value = 1;
-      // ramp toon: tối = màu chọn đậm hơn, ngả tím-lạnh và bão hoà hơn (không xám); sáng = nhạt ấm
-      const M = base.material.uniforms, hsl = {}; t.getHSL(hsl);
-      M.uFabShC.value.setHSL((hsl.h + (hsl.h >= 0.04 && hsl.h < 0.2 ? -0.035 : hsl.h >= 0.2 && hsl.h < 0.78 ? 0.035 : -0.02) + 1) % 1, Math.min(1, hsl.s * 1.15 + 0.06), hsl.l * 0.72);
-      M.uFabHiC.value.copy(t).lerp(new THREE.Color(1, 0.95, 0.86), 0.2).multiplyScalar(1.08);
-      const F = {...FABRICS[c.fab || 'satin']}; if (c.glit != null) F.glit = c.glit;
-      if (F.sheenTint) M.uFabSheenC.value.copy(t).multiplyScalar(2.4 / Math.max(0.2, Math.max(t.r, t.g, t.b) * 3)).lerp(new THREE.Color(1, 0.9, 0.9), 0.08);   // vải đậm: bóng cùng màu, đậm-bão hoà (không phủ trắng mờ)
-      else M.uFabSheenC.value.copy(new THREE.Color(1, 0.97, 0.92)).lerp(t, 0.35).multiplyScalar(1.1 * (1 - 0.65 * Math.min(1, lum(t) * 1.4)));
-      M.uFabS.value.set(F.sheen, F.aniso, F.velvet, F.glit);
-      M.uFabX.value.set(F.ceil || 1.45, F.stars || 0, F.starSize || 0.2, F.starCells || 9);
-      M.uFabStarC.value.set(c.starCol || '#e8e8ee');
-      if (window.__pbFab) Object.assign(M.uFabS.value, window.__pbFab);
-      this.glitter = F.glit > 0;
-      if (this.anime) { const e = this.anime.uniforms.uMidT.value, L = Math.max(1e-3, lum(t)), k = 0.35; e.set(1 + (Math.min(2, t.r / L) - 1) * k, 1 + (Math.min(2, t.g / L) - 1) * k, 1 + (Math.min(2, t.b / L) - 1) * k); }   // midtone ngả theo màu rèm
-    } else for (const [k, o] of Object.entries(this.curtainVariants)) o.visible = k === c.id;   // bật ngay, không animation
-    this.curtainId = c.id; this._dirty = 2;
+    const c = bdOf(id); this.wantCurtain = c.id;
+    if (this.backdrop.id === c.id) return Promise.resolve();
+    return this.backdrop.set(c.id).then(ok => { if (!ok) return;
+      if (this.curtainId && this.curtainId !== c.id && this.mode === 'photobooth') this.pulse(0.7);
+      this.curtainId = c.id; this._dirty = 2;
+      if (this.anime && this.mode === 'photobooth') { const t = new THREE.Color(c.col), L = Math.max(1e-3, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), k = 0.35, f = v => 1 + (Math.min(2, v / L) - 1) * k; this.anime.uniforms.uMidT.value.set(f(t.r), f(t.g), f(t.b)); }   // midtone ngả theo màu phông
+    }).catch(e => console.warn('[studio] backdrop', e));
   }
+  // màu bóng / màu sáng / độ toon của phông (null = về mặc định)
+  setTint(id, t) { this.backdrop.tint[id] = t || undefined; if (this.backdrop.id === id) { this.backdrop.setTint(t); this._dirty = 2; } }
   setGrade(g) {
     // grade nhân vật cho khớp nền (lift / gamma / gain + bão hoà + màu rim) — thực hiện ở pass cuối chỉ cho lớp nhân vật
     SU.uGLift.value.fromArray(g.lift); SU.uGGamma.value.fromArray(g.gamma); SU.uGGain.value.fromArray(g.gain); SU.uGSat.value = g.sat;
@@ -795,10 +739,6 @@ export class Studio {
       // gần camera của file → dùng đúng vị trí camera đó (giữ bố cục bạn đặt)
       for (const n of PHOTO_CAMS) { const c = this._camState(n, true); if (c && Math.hypot(c.cx - best.cx, c.cy - best.cy) < 0.07) { best = {...best, name: n, cx: c.cx, cy: c.cy}; break; } }
     }
-    // khung (zoom 1) luôn nằm trong rèm
-    const B = this.mode === 'photobooth' ? this.curtainBox : null;
-    if (best && B) { best = {...best}; const m = 0.03, w = best.h * SHOT_ASPECT;
-      best.cx = Math.min(B.max.x - w - m, Math.max(B.min.x + w + m, best.cx)); best.cy = Math.min(B.max.y - best.h - m, Math.max(B.min.y + best.h + m, best.cy)); }
     return best;
   }
   camFocus(faces, dur = 1.1) {
@@ -811,13 +751,6 @@ export class Studio {
   zoomRange() {
     const [z0, z1] = ZOOM[this.mode] || ZOOM.concept;
     let lo = z0;
-    const s = this.camB || this._camCur(), B = this.curtainBox;
-    if (this.mode === 'photobooth' && s && B) {
-      const zc = B.min.z, grow = 1 + Math.max(0, this.ZS - zc) * s.k, m = 0.02;
-      const hy = Math.min(s.cy - B.min.y, B.max.y - s.cy) - m, hx = Math.min(s.cx - B.min.x, B.max.x - s.cx) - m;
-      if (hy > 0 && hx > 0) lo = Math.max(lo, s.h * grow / hy, s.h * SHOT_ASPECT * grow / hx);
-      else lo = Math.max(lo, 1);
-    }
     return [Math.min(lo, z1), z1];
   }
   setZoom(z) { const [a, b] = this.zoomRange(); this.zoom = Math.min(b, Math.max(a, z)); this._dirty = 2; return this.zoom; }
@@ -846,16 +779,8 @@ export class Studio {
       cam.near = Math.max(0.1, d - 3.6); cam.far = d + 40;
     }
     cam.quaternion.identity(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-    // rèm: thu quanh tâm khung (ống kính trực giao không còn phóng nếp rèm to bằng chủ thể), luôn phủ kín khung
-    const B = this.curtainBox, CW = this.curtainWrap;
-    if (CW && B && this.mode === 'photobooth') {
-      const zc = B.min.z, hy = s.k < 2e-3 ? hs : (cam.position.z - zc) * Math.tan(cam.fov * Math.PI / 360), hx = hy * asp, H0 = (B.max.y - B.min.y) / 2;
-      const den = [s.cy - B.min.y, B.max.y - s.cy, s.cx - B.min.x, B.max.x - s.cx];
-      const cov = den.every(d => d > 1e-3) ? 1.03 * Math.max(hy / den[0], hy / den[1], hx / den[2], hx / den[3]) : 1;
-      const k = Math.min(1, Math.max(cov, Math.pow(Math.min(1, hy / H0), 0.55), 0.3));
-      const M = new THREE.Matrix4().makeTranslation(s.cx, s.cy, 0).multiply(new THREE.Matrix4().makeScale(k, k, 1)).multiply(new THREE.Matrix4().makeTranslation(-s.cx, -s.cy, 0));
-      if (!CW.matrix.equals(M)) { CW.matrix.copy(M); CW.matrixWorldNeedsUpdate = true; this._shDirty = true; }
-    }
+    // phông photobooth: khớp khung ảnh (h = nửa cao khung chụp) ở độ sâu của phông
+    if (this.mode === 'photobooth' && this.backdrop) { const hz = s.k < 2e-3 ? h : h * s.k * (cam.position.z - this.bdZ); if (this.backdrop.fit(s.cx, s.cy, this.bdZ, hz, this._zoom)) this._dirty = Math.max(this._dirty, 1); }
     // nền concept: giữ đúng vị trí trên khung như ở UnrollCam (zoom 1) dù camera đi theo nhân vật / zoom / chuyển trực giao
     const BW = this.bgWrap, Hh = this._homeState || (this._homeState = this._camState('UnrollCam'));
     if (BW && Hh && this._bgZ != null) {
@@ -1055,6 +980,7 @@ export class Studio {
     this._warmP = this._warmP || {};
     const get = {chars: () => [...Object.values(this.chars).map(c => c.root), ...Object.values(this.assets || {}).flat(), ...this.fx, ...this.drops].filter(Boolean),
       paper: () => this.layers.map(l => l.node), curtain: () => [this.curtain]}[k];
+    if (k === 'curtain') return (this._warmP[k] ||= Promise.all([this._compile(get()), this.setCurtain(this.wantCurtain)]));
     return (this._warmP[k] ||= this._compile(get()));
   }
   async _compile(nodes) {
@@ -1147,12 +1073,12 @@ export class Studio {
 
   // độ phân giải động: khi nhân vật áp sát camera (shader HANA phủ cả màn hình) fps tụt → hạ pixel ratio, khi nhẹ lại thì nâng dần
   _adapt(dt) {
-    if (!(dt > 0) || dt > 0.25) return;
+    if (!(dt > 0) || dt > 0.12) return;   // cửa sổ bị che (1–8 khung/giây): không phải máy yếu
     this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt; this._adT = (this._adT || 0) + dt;
     // đổi độ phân giải = cấp phát lại RT MSAA (khựng 1 nhịp) → chỉ đổi khi chậm/nhanh kéo dài, tối đa 1 lần / 3 s, không dao động lên xuống
     if (this._adT < 3) return; this._adT = 0;
     const R = this.renderer, pr = R.getPixelRatio(); let np = pr;
-    if (this._ema > 1 / 32 && pr > 0.6) np = Math.max(0.6, +(pr - 0.15).toFixed(2));
+    if (this._ema > 1 / 27 && pr > 0.6) np = Math.max(0.6, +(pr - 0.15).toFixed(2));
     else if (this._ema < 1 / 58 && pr < 1 && (this._adUp = (this._adUp || 0) + 1) >= 2) { np = Math.min(1, +(pr + 0.1).toFixed(2)); this._adUp = 0; }
     if (np !== pr && !window.__pbFixedRes) { R.setPixelRatio(np); if (this.composer) this.composer.setPixelRatio(np); this.resize(); }
   }
@@ -1186,7 +1112,7 @@ export class Studio {
     if (this.camT < 1) { this.camT = Math.min(1, this.camT + dt / this.camDur); draw = true; }
     if (Math.abs(this.zoom - this._zoom) > 1e-4) { this._zoom += (this.zoom - this._zoom) * Math.min(1, dt * 10); draw = true; } else this._zoom = this.zoom;
     if (this._applyCam()) draw = true;
-    if (this.glitter && this.mode === 'photobooth' && this.curtain && this.curtain.visible) { const n = performance.now(); if (n - (this._glitT || 0) > 1000 / 24) { this._glitT = n; draw = true; } }   // kim tuyến nhấp nháy
+    if (this.mode === 'photobooth' && this.curtain && this.curtain.visible) { const n = performance.now(); if (n - (this._glitT || 0) > 1000 / 24) { this._glitT = n; this.backdrop.U.uTime.value = (n / 1000) % 1000; draw = true; } }   // lấp lánh
     if (!draw) return;
     // tab ẩn: hoạt ảnh / trình tự vẫn chạy, KHÔNG vẽ (trừ lúc đang ghi clip) → không tốn GPU; quay lại tab vẽ ngay khung đúng thời điểm
     if (document.hidden && !(this.onFrame && this.onFrame.rec && this.onFrame.rec())) { this._dirty = Math.max(this._dirty, 1); if (cdt > 0) this._shDirty = this._dqDirty = true; return; }

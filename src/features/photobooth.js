@@ -2,6 +2,7 @@
 //   bảng kính (Concept BG 4 map / Photobooth khung + rèm · Một mình / Cặp đôi + mời người kia) → studio riêng (giấy cuộn → video intro → Bin/Vy vào)
 //   → 6 kiểu × đếm ngược 10 giây (đổi dáng trực tiếp) → chọn ảnh vào ô khung + bộ lọc → xuất PNG / PDF → lượt mới hoặc rời booth.
 // Cảnh studio: src/features/photobooth/studio.js (HANA + compositing). Đồng bộ cặp đôi qua ctx.send/ctx.on.
+import {BACKDROPS, bdOf} from './photobooth/backdrops.js';
 import {FRAMES, CARD, FILTERS, CSS, applyFilter, drawPlaced, jpegToPdf} from './photobooth/ui.js';
 import {ic} from '../ui/icons.js';
 import {EMOTES} from './photobooth/face-expr.js';
@@ -11,10 +12,8 @@ import {createRecap, recordCanvas} from './photobooth/recap.js';
 const TEST_DUO = false;   // (đã thay bằng: chọn Cặp đôi khi người kia offline → tự có nhân vật kia + bot)
 const SHOTS = 6, COUNT = /[?&]pbfast/.test(location.search) ? 1 : 5, INVITE_MS = 20000;
 const MAPS = [{id: 'woodland', name: 'Woodland room'}, {id: 'emerald', name: 'Emerald arch'}, {id: 'ginger', name: 'Gingerbread room'}, {id: 'winter', name: 'Winter lounge'}];
-// 8 biến thể rèm trong collection CURTAIN của file (id = tên object)
-const CURT = [['CREAMY', '#efe2c8', 'Creamy'], ['CREAMY PINK - TINT', '#f2c9c4', 'Creamy pink'], ['PINK', '#e59a9a', 'Pink'], ['RED', '#a8242c', 'Red'], ['YELLOW', '#e6c179', 'Yellow'], ['PURPLE', '#a98cc8', 'Purple'], ['TEAL', '#3f8078', 'Teal'], ['COBAN', '#2c3a64', 'Coban'], ['WINE STAR', '#5c0a1d', 'Wine ★'], ['NIGHT STAR', '#131a42', 'Night ★'], ['EMERALD STAR', '#0a3a30', 'Emerald ★']];
 const NAME = {bin: 'Bin', vy: 'Vy'};
-const A = p => 'assets/photobooth/' + p + '?v=pb35';
+const A = p => 'assets/photobooth/' + p + '?v=pb36';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -23,8 +22,10 @@ export default {
   init(ctx) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const me = ctx.slot || 'bin', them = ctx.other || (me === 'bin' ? 'vy' : 'bin');
-    const cfg = {mode: ctx.store.get('mode', 'concept'), map: ctx.store.get('map', 'woodland'), frame: ctx.store.get('frame', 'grid_bow'), curtain: ctx.store.get('curtain', 'CREAMY'), who: 'solo'};
-    if (!CURT.some(c => c[0] === cfg.curtain)) cfg.curtain = CURT[0][0];
+    const cfg = {mode: ctx.store.get('mode', 'concept'), map: ctx.store.get('map', 'woodland'), frame: ctx.store.get('frame', 'grid_bow'), curtain: bdOf(ctx.store.get('curtain', 'santa')).id, tints: ctx.store.get('pbTints', null) || {}, who: 'solo'};
+    const okTint = t => (t && typeof t === 'object' && /^#[0-9a-f]{6}$/i.test(t.sh) && /^#[0-9a-f]{6}$/i.test(t.hi) && t.k >= 0 && t.k <= 1) ? {sh: t.sh, hi: t.hi, k: +t.k} : null;
+    const applyCurtain = () => { studio.setTint(cfg.curtain, okTint(cfg.tints[cfg.curtain])); return studio.setCurtain(cfg.curtain); };
+    const takeTint = d => { if (d && d.curtain) d.curtain = bdOf(d.curtain).id; if (d && 'tint' in d) { const c = d.curtain || cfg.curtain, t = okTint(d.tint); if (t) cfg.tints[c] = t; else delete cfg.tints[c]; delete d.tint; } return d; };
     let ui = null, veil = null, studio = null, Studio = null, open = false, inStudio = false, hidden = [];
     let peer = {present: false, state: 'idle', seen: 0}, pendingInvite = null, session = null;
     const peerOn = () => peer.present || performance.now() - peer.seen < 20000;   // presence của kênh chập chờn → còn thấy nhau trong 20 s vẫn tính là online   // session: {couple, host, cfg}
@@ -70,13 +71,13 @@ export default {
     });
     ctx.on('hbe', d => { if (d && d.t) { const r = (performance.now() - d.t) / 1000; if (r > 0 && r < 10) rtt = rtt * 0.7 + r * 0.3; } });
     function netChip() { const w = ui && ui.querySelector('.title .with'); if (!w) return; w.classList.toggle('lost', peerLost); w.lastChild.textContent = peerLost ? NAME[them] + ' mất kết nối…' : 'cùng ' + NAME[them]; }
-    function sendSnap() { if (!live()) return; rsend('snap', {ph: phase, mode: cfg.mode, map: cfg.map, curtain: cfg.curtain, frame: cfg.frame, zoom: studio ? studio.zoom : 1, pose: curPose, emo: studio ? {who: me, id: studio.emote(me)} : null}); }
+    function sendSnap() { if (!live()) return; rsend('snap', {ph: phase, mode: cfg.mode, map: cfg.map, curtain: cfg.curtain, tint: cfg.tints[cfg.curtain] || null, frame: cfg.frame, zoom: studio ? studio.zoom : 1, pose: curPose, emo: studio ? {who: me, id: studio.emote(me)} : null}); }
     RH.snap = d => {
       if (!session || !inStudio || !studio) return;
-      const sceneChg = d.mode !== cfg.mode || (d.mode === 'concept' && d.map !== cfg.map);
+      takeTint(d); const sceneChg = d.mode !== cfg.mode || (d.mode === 'concept' && d.map !== cfg.map);
       Object.assign(cfg, {mode: d.mode, map: d.map, curtain: d.curtain, frame: d.frame});
       if (sceneChg) { shotAbort = true; changeScene(); return; }
-      if (cfg.mode === 'photobooth') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); }
+      if (cfg.mode === 'photobooth') { applyCurtain(); if (ui && ui._drawPbo) ui._drawPbo(); }
       if (d.pose != null && d.pose !== curPose && phase !== 'scene') doPose('couple', d.pose);
       if (d.emo && (d.emo.who === 'bin' || d.emo.who === 'vy') && d.emo.who !== me) studio.setEmote(d.emo.who, d.emo.id);
       if (d.zoom) { studio.setZoom(d.zoom); if (ui && ui._zoomPaint) ui._zoomPaint(); }
@@ -143,7 +144,7 @@ export default {
             c.onmouseenter = () => { v.play().catch(() => {}); }; c.onmouseleave = () => v.pause();
             c.onclick = () => { cfg.map = c.dataset.m; ctx.store.set('map', cfg.map); drawOpt(); }; });
         } else {
-          opt.innerHTML = '<div class="lbl">Photobooth</div><div style="font-size:13px;opacity:.75">Rèm và khung ảnh chọn ngay trong phòng chụp, trước khi bấm chụp.</div>';
+          opt.innerHTML = '<div class="lbl">Photobooth</div><div style="font-size:13px;opacity:.75">Phông nền và khung ảnh chọn ngay trong phòng chụp, trước khi bấm chụp.</div>';
         }
       }
       function drawPeer() {
@@ -223,7 +224,7 @@ export default {
       if (studio) return studio;
       // module lỗi (vd tải dở lúc Vercel đang đổi bản) bị trình duyệt nhớ theo URL → thử lại 1 lần với URL mới
       if (!Studio) { try { Studio = (await import('./photobooth/studio.js')).Studio; } catch (e) { console.warn('[photobooth] import lại studio.js', e); Studio = (await import('./photobooth/studio.js?r=' + Date.now())).Studio; } }
-      const st = new Studio({assetUrl: u => u + '?v=pb35'}); window.__pbStudio = st;
+      const st = new Studio({assetUrl: u => u + '?v=pb36'}); window.__pbStudio = st;
       await st.load(p => { loadP = p; loadCbs.forEach(f => f(p)); });
       studio = st; return st;
     }
@@ -240,6 +241,7 @@ export default {
       studio.onLost = () => { if (!ui) return; clearUI(); const E = el('div', 'load fade', '<div class="serif" style="font-size:18px">Card đồ hoạ vừa reset — studio tạm đóng</div><button class="btn">Quay lại game</button>'); ui.appendChild(E); E.querySelector('button').onclick = () => { closeBooth(); studio = null; studioP = null; }; };
       L.querySelector('.serif').textContent = 'Đang chuẩn bị chất liệu…';
       // chỉ biên dịch shader cho cảnh sắp vào (nhân vật + nền của chế độ này)
+      studio.wantCurtain = cfg.curtain; studio.setTint(cfg.curtain, okTint(cfg.tints[cfg.curtain]));
       await studio.warm(cfg.mode, k => { L.querySelector('i').style.width = Math.round(60 + k * 40) + '%'; sendLd(0.6 + k * 0.4); });
       if (live()) ctx.send('ld', {p: 1});
       await waitPeer(L);
@@ -285,6 +287,7 @@ export default {
       if (pre) await pre;
       await studio.warm(cfg.mode);   // đổi chế độ lần đầu: biên dịch nền chế độ mới (lúc nhân vật đã chạy ra, màn hình đứng yên)
       studio.setChars([]); studio.setFullFrame();
+      if (cfg.mode === 'photobooth') await applyCurtain();
       studio.setMode(cfg.mode, {map: cfg.map, curtain: cfg.curtain});
       if (concept) await studio.prepBackground(cfg.map);          // lớp giấy mới: cuộn tròn + video đứng ở frame đầu (đè lên lớp cũ nếu có)
       if (black) { await wait(120); black.style.opacity = '0'; setTimeout(() => black.remove(), 900); await wait(concept ? 500 : 200); }   // hiện gần hẳn là cuộn luôn
@@ -350,12 +353,27 @@ export default {
       if (!concept) {
         const list = () => FRAMES.filter(f => !f.who || session.couple || f.who === me);
         if (!list().find(f => f.id === cfg.frame)) cfg.frame = list()[0].id;
-        left.innerHTML = `<div class="glass sw v">${CURT.map(([id, c, n]) => `<button data-c="${id}" title="${n}" style="--c:${c}"></button>`).join('')}</div>
-          <button class="glass frbtn" title="Khung ảnh"><img alt=""><span>Khung</span></button>`;
-        const paint = () => { left.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', b.dataset.c === cfg.curtain)); left.querySelector('.frbtn img').src = A('frames/' + cfg.frame + '.png'); };
-        left.querySelectorAll('.sw button').forEach(b => b.onclick = () => { if (shooting) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); studio.setCurtain(cfg.curtain); if (live()) rsend('scene', {curtain: cfg.curtain, mode: cfg.mode}); paint(); });
-        left.querySelector('.frbtn').onclick = () => {
-          if (shooting) return; let pop = ui.querySelector('.frpop'); if (pop) { pop.remove(); return; }
+        const T = id => A('backdrops/' + id + '_t.webp');
+        left.innerHTML = `<button class="glass frbtn bdbtn" title="Phông nền"><img alt=""><span>Phông</span></button>
+          <button class="glass frbtn" data-k="fr" title="Khung ảnh"><img alt=""><span>Khung</span></button>`;
+        const tintOf = () => cfg.tints[cfg.curtain] || bdOf(cfg.curtain);
+        const paint = () => { left.querySelector('.bdbtn img').src = T(cfg.curtain); left.querySelector('[data-k=fr] img').src = A('frames/' + cfg.frame + '.png');
+          const p = ui.querySelector('.bdpop'); if (p) { p.querySelectorAll('[data-c]').forEach(b => { const on = b.dataset.c === cfg.curtain; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const t = tintOf(); p.querySelector('[name=sh]').value = t.sh; p.querySelector('[name=hi]').value = t.hi; p.querySelector('[name=k]').value = Math.round(t.k * 100); p.querySelector('.rst').disabled = !cfg.tints[cfg.curtain]; } };
+        const setTint = t => { if (t) cfg.tints[cfg.curtain] = t; else delete cfg.tints[cfg.curtain]; ctx.store.set('pbTints', cfg.tints); studio.setTint(cfg.curtain, t);
+          if (live()) { clearTimeout(ui._tt); ui._tt = setTimeout(() => rsend('scene', {curtain: cfg.curtain, tint: t, mode: cfg.mode}), 250); } };
+        left.querySelector('.bdbtn').onclick = () => {
+          if (shooting) return; const o = ui.querySelector('.frpop'), was = o && o.classList.contains('bdpop'); if (o) o.remove(); if (was) return;
+          const pop = el('div', 'glass frpop bdpop fade', `<div class="bdgrid">${BACKDROPS.map(b => `<button data-c="${b.id}"><img src="${T(b.id)}" alt=""><span>${b.name}</span></button>`).join('')}</div>
+            <div class="bdt"><label>Màu bóng<input type="color" name="sh"></label><label>Màu sáng<input type="color" name="hi"></label><label class="k">Độ toon<input type="range" name="k" min="0" max="100"></label><button class="rst">Mặc định</button></div>`);
+          ui.appendChild(pop);
+          pop.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (shooting || b.dataset.c === cfg.curtain) return; cfg.curtain = b.dataset.c; ctx.store.set('curtain', cfg.curtain); applyCurtain(); if (live()) rsend('scene', {curtain: cfg.curtain, tint: cfg.tints[cfg.curtain] || null, mode: cfg.mode}); paint(); });
+          const q = n => pop.querySelector(`[name=${n}]`), chg = () => { setTint({sh: q('sh').value, hi: q('hi').value, k: +q('k').value / 100}); pop.querySelector('.rst').disabled = false; };
+          for (const n of ['sh', 'hi', 'k']) q(n).oninput = chg;
+          pop.querySelector('.rst').onclick = () => { setTint(null); paint(); };
+          paint();
+        };
+        left.querySelector('[data-k=fr]').onclick = () => {
+          if (shooting) return; let pop = ui.querySelector('.frpop'); const was = pop && !pop.classList.contains('bdpop'); if (pop) pop.remove(); if (was) return;
           pop = el('div', 'glass frpop fade', list().map(f => `<button data-f="${f.id}" class="${f.id === cfg.frame ? 'on' : ''}" title="${f.name} · ${f.slots.length} ô"><img src="${A('frames/' + f.id + '.png')}"></button>`).join(''));
           ui.appendChild(pop);
           pop.querySelectorAll('button').forEach(b => b.onclick = () => { cfg.frame = b.dataset.f; ctx.store.set('frame', cfg.frame); if (live()) rsend('scene', {frame: cfg.frame, mode: cfg.mode}); pop.remove(); paint(); });
@@ -462,7 +480,7 @@ export default {
     ctx.on('zoom', d => { if (live() && studio && d) { studio.setZoom(d.z); if (ui && ui._zoomPaint) ui._zoomPaint(); } });
     RH.shoot = () => { if (!live() || !inStudio || phase === 'scene' || phase === 'load' || phase === 'ready') return; if (phase === 'pick') showShoot(); if (ui && ui._runShots && shooting !== true) ui._runShots(); };
     RH.again = () => { if (live() && inStudio && shooting !== true && phase === 'pick') showShoot(); };
-    RH.scene = d => { if (live() && inStudio) { Object.assign(cfg, d); if (studio.mode === cfg.mode && cfg.mode === 'photobooth' && phase !== 'scene') { studio.setCurtain(cfg.curtain); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } };
+    RH.scene = d => { if (live() && inStudio) { Object.assign(cfg, takeTint(d)); if (studio.mode === cfg.mode && cfg.mode === 'photobooth' && phase !== 'scene') { applyCurtain(); if (ui && ui._drawPbo) ui._drawPbo(); } else { shotAbort = true; changeScene(); } } };
 
     // ------------------------------------------------------------ chọn ảnh vào ô + lọc + xuất
     function showPick() {
@@ -591,13 +609,14 @@ export default {
 
     // Bắt đầu từ bảng chọn khi đã ở trong studio → đổi chế độ/bối cảnh tại chỗ
     async function startSession(s) {
+      s.cfg.curtain = bdOf(s.cfg.curtain).id; s.cfg.tints = {...cfg.tints, ...(s.cfg.tints && typeof s.cfg.tints === 'object' ? s.cfg.tints : {})};
       if (inStudio && studio) {
         session = s; const prevMode = studio.mode, prevMap = studio.map; Object.assign(cfg, s.cfg); setState('studio');
         const who = duo(s);
         goSid = null; dropPending();
         if (live()) { startHB(); clearUI(); const L = el('div', 'load fade', '<div class="serif" style="font-size:20px">…</div><div class="bar"><i style="width:4%"></i></div>'); ui.appendChild(L); ctx.send('ld', {p: 1}); await waitPeer(L); L.remove(); }
         phase = 'scene';
-        if (prevMode === cfg.mode && (cfg.mode === 'photobooth' || prevMap === cfg.map) && studio.who.join() === who.join()) { if (cfg.mode === 'photobooth') studio.setCurtain(cfg.curtain); showShoot(); return; }
+        if (prevMode === cfg.mode && (cfg.mode === 'photobooth' || prevMap === cfg.map) && studio.who.join() === who.join()) { if (cfg.mode === 'photobooth') applyCurtain(); showShoot(); return; }
         clearUI(); await enterScene(who, null, false); return;
       }
       return startFresh(s);
@@ -608,7 +627,7 @@ export default {
 
     // tải trước (ưu tiên thấp) các file nặng của studio vào cache khi game đã chạy ổn định → lần đầu mở booth không phải chờ tải mạng
     setTimeout(() => {
-      const files = ['studio_chars.glb', 'studio_set.glb', 'studio_flow.json', 'studio_weights.json', 'studio_weights.bin', 'LazyRig_Data.json', 'LazyRig_Controls.json', 'LazyRig_ShapeDrivers.json'];
+      const files = ['studio_chars.glb', 'studio_set.glb', 'studio_flow.json', 'studio_weights.json', 'studio_weights.bin', 'LazyRig_Data.json', 'LazyRig_Controls.json', 'LazyRig_ShapeDrivers.json', 'backdrops/glints.json', `backdrops/${cfg.curtain}.webp`, `backdrops/${cfg.curtain}_m.webp`];
       const get = f => fetch(A(f), {priority: 'low'}).then(r => r.arrayBuffer()).catch(() => {});
       // + texture HANA đã nướng (phần tĩnh của shader nhân vật / rèm / giấy)
       const go = () => files.reduce((p, f) => p.then(() => get(f)), Promise.resolve())
