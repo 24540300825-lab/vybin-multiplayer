@@ -2,10 +2,10 @@
 python3 park_prep.py <props pk/> <ext.json> <pht/> <ra/>"""
 import sys,os,json,math,re,numpy as np,cv2; H=os.path.dirname(os.path.abspath(__file__)); PK,EX,PH,OUT=sys.argv[1:5]; sys.argv=[sys.argv[0],EX]; sys.path.insert(0,H); import park_layout as L; os.makedirs(OUT,exist_ok=True)
 C={'PK_Gazebo':('pgazebo',0,0,1024),'PK_Fountain':('pfountain',1024,0,1024),'PK_Swing':('pswing',2048,0,1024),'PK_FlowerBed':('pbed',0,1024,1024),'PK_RockGarden':('prock',1024,1024,1024),'PK_Campfire':('pfire',2048,1024,1024),'PK_Hedge':('phedge',0,2048,512),'PK_Bench':('pbench',512,2048,512),'PK_BirdFeeder':('pfeeder',1024,2048,512)}
-W,HH=3072,2560; at={t:np.zeros((HH,W,3),'u1') for t in 'cnr'}; at['n'][:]=(255,128,128); at['r'][:]=(0,220,255); J={}
+F_=1.25; C={k:(f,int(x*F_),int(y*F_),int(q*F_)) for k,(f,x,y,q) in C.items()}; W,HH=3840,3200; at={t:np.zeros((HH,W,3),'u1') for t in 'cnr'}; at['n'][:]=(255,128,128); at['r'][:]=(0,220,255); J={}
 def dump(n,P,N,U,I): [np.ascontiguousarray(a.astype(t)).tofile(f'{OUT}/{n}.{e}') for a,t,e in((P,'<f4','P'),(N,'<f4','N'),(U,'<f4','U'),(I,'<u4','I'))]; J[n]=len(I)
 for k,(f,x,y,s) in C.items():
-    z=np.load(f'{PK}/{f}.npz'); im={t:cv2.imread(f'{PK}/{f}_{t}.png') for t in 'cnr'}
+    z=np.load(f'{PK}/{f}.npz'); im={t:cv2.resize(cv2.imread(f'{PK}2/{f}_{t}.png' if os.path.exists(f'{PK}2/{f}_{t}.png') else f'{PK}/{f}_{t}.png'),(s,s),interpolation=cv2.INTER_AREA) for t in 'cnr'}
     if k=='PK_Hedge': h=cv2.cvtColor(im['c'],cv2.COLOR_BGR2HSV).astype('f4'); h[...,1]*=.62; h[...,2]=np.minimum(h[...,2]*1.55+14,252); im['c']=cv2.cvtColor(h.astype('u1'),cv2.COLOR_HSV2BGR)
     if k=='PK_FlowerBed': im['c']=np.clip(im['c'].astype('f4')*1.35+12,0,250).astype('u1')
     for t in 'cnr': at[t][y:y+s,x:x+s]=im[t]

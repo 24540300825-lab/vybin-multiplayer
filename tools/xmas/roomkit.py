@@ -3,7 +3,7 @@ Mỗi phòng một tệp rooms/<phòng>.py gọi Room(...).drop / tint / put / w
 import sys,os,math,numpy as np,cv2,trimesh,colorsys
 from PIL import Image,ImageDraw,ImageFilter
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from world import World,trs
-LIB=os.environ.get('LIB','/home/claude/tripo/lib')
+LIB=os.environ.get('LIB','/home/claude/tripo/lib'); NET=int(os.environ.get('NET','2'))      # NET: hệ số nét của atlas (lib2 = bản texture nướng lại ở độ nét gấp đôi)
 def rgb(h): return np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
 def roty(P,a): c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); return P@np.array([[c,0,s],[0,1,0],[-s,0,c]]).T
 def rotz(P,a): c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); return P@np.array([[c,-s,0],[s,c,0],[0,0,1]]).T
@@ -23,9 +23,9 @@ class Room:
         px=px or c.shape[0]; h=px; w=round(px*c.shape[1]/c.shape[0]); f=lambda a:cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA)
         s.cells[key]=(f(c),f(n) if n is not None else np.full((h,w,3),(255,128,128),'u1'),f(r) if r is not None else np.full((h,w,3),(0,200,255),'u1')); return key
     def lib(s,n,px=256,sat=1.,val=1.,hue=0,tint=None,rough=0,key=None,d=None):
-        key=key or f'{n}|{px}|{sat}|{val}|{hue}|{tint}'
+        px*=NET; key=key or f'{n}|{px}|{sat}|{val}|{hue}|{tint}'
         if key not in s.cells:
-            f=n if '/' in n else f'{LIB}/{n}'; c=cv2.imread(f+'_c.png'); c=cv2.resize(c,(px,px),interpolation=cv2.INTER_AREA)
+            f=n if '/' in n else f'{LIB}/{n}'; f=f'{LIB}2/{n}' if px>512 and os.path.exists(f'{LIB}2/{n}_c.png') else f; c=cv2.imread(f+'_c.png'); px=min(px,c.shape[0]); c=cv2.resize(c,(px,px),interpolation=cv2.INTER_AREA)
             if tint: g=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY).astype('f4')/255; m=g[g>.03].mean(); t=rgb(tint)[::-1]; c=((g/m)[...,None]*t).clip(0,255).astype('u1')
             if sat!=1 or val!=1 or hue: h=cv2.cvtColor(c,cv2.COLOR_BGR2HSV).astype('f4'); h[...,0]=(h[...,0]+hue)%180; h[...,1]*=sat; h[...,2]*=val; c=cv2.cvtColor(h.clip(0,255).astype('u1'),cv2.COLOR_HSV2BGR)
             r=cv2.imread(f+'_r.png'); r[...,1]=np.maximum(r[...,1],max(rough,70)); s.cell(key,c,cv2.imread(f+'_n.png'),r,px)
@@ -63,10 +63,11 @@ class Room:
         v={'-z':(0,0,-1),'+z':(0,0,1),'-x':(-1,0,0),'+x':(1,0,0)}[d]; a={'-z':0,'+z':180,'-x':90,'+x':-90}[d]; P,N=roty(P,a),roty(N,a); o=np.array([at[0],yy,at[1]],float); w=np.ptp(P,0); e=np.array([[i*w[0]*.4*(v[0]==0),j*w[1]*.4,i*w[2]*.4*(v[2]==0)] for i in(-1,0,1) for j in(-1,0,1)]); t,r,l=s.W.ray(o+e,np.tile(v,(9,1)).astype(float)); D=np.linalg.norm(l-(o+e)[r],axis=1); m=np.median(D); print(f'{n:28s} tường {s.W.names[s.W.n[t[np.argmin(abs(D-m))]]]} cách {m:.2f}'+(f'  ⚠ mặt không phẳng {D.min():.2f}–{D.max():.2f}' if np.ptp(D)>.03 else '')); s._add(n,P+o+np.array(v)*(D.min()-off),N,U,I,key,True)
     # ---- sách: gáy vẽ theo bảng màu
     def spines(s,key,pal,seed=1,px=512,n=16):
+        px*=NET
         rg=np.random.default_rng(seed); im=Image.new('RGB',(px*2,px*2)); d=ImageDraw.Draw(im); w=px*2//n
         for i in range(n):
             c=rgb(pal[i%len(pal)])*rg.uniform(.86,1.08); c=tuple(c.clip(0,255).astype(int)); g=tuple(int(v) for v in((np.array(c)*.45+np.array([238,214,160])*.55) if sum(c)<430 else np.array(c)*.55)); x=i*w; d.rectangle((x,0,x+w-1,px*2),fill=c); H=px*2; t=rg.integers(4)
-            if t!=1: [d.rectangle((x+3,int(H*a),x+w-4,int(H*a)+5),fill=g) for a in(.07,.10,.88,.91)]
+            if t!=1: [d.rectangle((x+3,int(H*a),x+w-4,int(H*a)+5*NET),fill=g) for a in(.07,.10,.88,.91)]
             if t in(0,2): d.rectangle((x+w*.22,H*.2,x+w*.78,H*(.45 if t else .6)),fill=g)
             else: [d.rounded_rectangle((x+w*.38,H*(.2+k*.06),x+w*.62,H*(.2+k*.06)+int(H*rg.uniform(.02,.045))),4,fill=g) for k in range(rg.integers(4,8))]
             if t==2: d.ellipse((x+w*.3,H*.72,x+w*.7,H*.72+w*.4),fill=g)
@@ -91,13 +92,15 @@ class Room:
         s._add('chồng',P+[x,y,z],N,U,I,key,True,y); return y+Y
     # ---- tranh: khung gỗ + bo giấy + hình vẽ (ảnh PIL RGB)
     def art(s,key,im,at,d,yy,w,h,frame='#8a5a34',mat=.12,t=.028,px=256,dep=.026):
+        px*=NET
         if key not in s.cells:
             H=px; W=round(px*w/h); A=Image.new('RGB',(W+24,H),tuple(int(v) for v in rgb('#f4ecdd'))); m=int(min(W,H)*mat); A.paste(im.resize((W-2*m,H-2*m),Image.LANCZOS),(m,m)); q=ImageDraw.Draw(A); q.rectangle((W,0,W+24,H),fill=tuple(int(v) for v in rgb(frame))); s.cell(key,np.array(A)[:,:,::-1],None,None,H)
         c=s.cells[key][0]; W=c.shape[1]-24*c.shape[0]/px; uf=((W+8*c.shape[0]/px)/c.shape[1],.2,(W+16*c.shape[0]/px)/c.shape[1],.8); w2,h2=w/2,h/2; B=[]
         for a in((-w2-t,w2+t,h2,h2+t),(-w2-t,w2+t,-h2-t,-h2),(-w2-t,-w2,-h2,h2),(w2,w2+t,-h2,h2)): q=box(*a,0,dep,uf); B+=[q[0],q[2],q[3],q[4],q[5]]
         P=np.array([[-w2,-h2,dep*.45],[w2,-h2,dep*.45],[w2,h2,dep*.45],[-w2,h2,dep*.45]]); ue=(W-1)/c.shape[1]; B.append((P,np.tile([0,0,1.],(4,1)),np.array([[0.004,.996],[ue,.996],[ue,.004],[0.004,.004]]),np.array([[0,1,2],[0,2,3]]))); s.wall(f'tranh {key}',at,d,yy,geo=(*cat(B),key))
     def rug(s,key,im,x,z,w,l,top=.5,yaw=0,px=512,y=None,round_=False):      # thảm mỏng 1 cm
-        if key not in s.cells: a=np.array(im.convert('RGB').resize((round(px*w/l),px),Image.LANCZOS)).astype('f4'); g=np.random.default_rng(2).normal(0,1,a.shape[:2]); g=cv2.GaussianBlur(g.astype('f4'),(0,0),.8); a=(a*(1+.05*g[...,None]/g.std())).clip(0,255).astype('u1')[:,:,::-1]; r=np.full((*a.shape[:2],3),(0,245,255),'u1'); s.cell(key,a,None,r,px)
+        px*=NET
+        if key not in s.cells: a=np.array(im.convert('RGB').resize((round(px*w/l),px),Image.LANCZOS)).astype('f4'); g=np.random.default_rng(2).normal(0,1,a.shape[:2]); g=cv2.GaussianBlur(g.astype('f4'),(0,0),.8); a=(a*(1+.05*g[...,None]/g.std())).clip(0,255).astype('u1')[:,:,::-1]; r=np.full((*a.shape[:2],3),(0,245,255),'u1'); h_=cv2.GaussianBlur(np.random.default_rng(5).normal(0,1,a.shape[:2]).astype('f4'),(0,0),1.1); h_/=h_.std(); gx,gy=cv2.Sobel(h_,-1,1,0),cv2.Sobel(h_,-1,0,1); a=(a*(1+.045*h_[...,None])).clip(0,255).astype('u1'); s.cell(key,a,np.dstack([np.full_like(h_,255),128+gy*9,128-gx*9]).clip(0,255).astype('u1'),r,px)
         n=48; T=.011
         if round_: th=np.linspace(0,2*math.pi,n,endpoint=False); E=np.c_[np.cos(th),np.sin(th)]
         else:
@@ -166,22 +169,35 @@ class Room:
                     if not(x.get('name','').startswith('Walls') or 'material' in p and 'wall' in j['materials'][p['material']]['name'].lower()) or 'material' not in p or j['materials'][p['material']].get('occlusionTexture',{}).get('index') not in tx or 'TEXCOORD_1' not in p['attributes']: continue
                     q=j['accessors'][p['attributes']['TEXCOORD_1']]; U=s.G.rd(p['attributes']['TEXCOORD_1']).astype(float); U/={5123:65535,5121:255}.get(q['componentType'],1) if q.get('normalized') else 1; I=s.G.rd(p['indices']).reshape(-1,3).astype(int); [cv2.fillConvexPoly(M,np.round(U[t]*[W,H]).astype('i4'),255) for t in I]
             M=cv2.dilate(M,np.ones((5,5),'u1')); k=np.where(M>0,wall,rest)[...,None]; c=(255-(255-c.astype('f4'))*k).clip(0,255).astype('u1'); b=cv2.imencode('.webp',c,[cv2.IMWRITE_WEBP_QUALITY,88])[1].tobytes(); f='assets/vl/'+hashlib.sha1(b).hexdigest()[:12]+'.webp'; open(A+f,'wb').write(b); print('AO',im['uri'],'→',f,len(b)>>10,'KB · tường',round((M>0).mean(),2)); im['uri']=f
-    def save(s,out,name='Dress_Props',parent=None,W=2048,nq=.5,sat=.86):
-        s.softao(); ks=sorted(s.cells,key=lambda k:-s.cells[k][0].shape[0]); used={i[5] for i in s.items}; ks=[k for k in ks if k in used]; pad=4; x=y=rowh=0; pos={}
-        for k in ks:
-            h,w=s.cells[k][0].shape[:2]
-            if x+w>W: x=0; y+=rowh+0; rowh=0
-            pos[k]=(x,y); x+=w; rowh=max(rowh,h)
-        H=y+rowh; H=-(-H//256)*256; at={t:np.zeros((H,W,3),'u1') for t in 'cnr'}; at['n'][:]=(255,128,128); at['r'][:]=(0,200,255); L=[]
-        for k in ks:
-            X,Y=pos[k]
+    def pack(s,its,W,mx=12.58e6):      # xếp ô thành atlas rộng W; bộ mã hoá KTX2 nhận tối đa ~12,6 triệu điểm ảnh → quá thì thu dần các ô
+        ks=sorted({i[5] for i in its},key=lambda k:-s.cells[k][0].shape[0])
+        while True:
+            x=y=rh=0; pos={}
+            for k in ks:
+                h,w=s.cells[k][0].shape[:2]
+                if x+w>W: x=0; y+=rh; rh=0
+                pos[k]=(x,y); x+=w; rh=max(rh,h)
+            H=-(-(y+rh)//256)*256
+            if H*W<=mx: break
+            for k in ks:
+                a=s.cells[k]; h,w=a[0].shape[:2]
+                if h>200: s.cells[k]=tuple(cv2.resize(v,(max(8,round(w*.9/4)*4),round(h*.9/4)*4),interpolation=cv2.INTER_AREA) for v in a)
+            print('thu ô 0.9 vì cao',H)
+        at={t:np.zeros((H,W,3),'u1') for t in 'cnr'}; at['n'][:]=(255,128,128); at['r'][:]=(0,200,255)
+        for k,(X,Y) in pos.items():
             for t,a in zip('cnr',s.cells[k]): at[t][Y:Y+a.shape[0],X:X+a.shape[1]]=a
-        for n,P,N,U,I,k in s.items: X,Y=pos[k]; h,w=s.cells[k][0].shape[:2]; L.append((P,N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9),np.c_[(U[:,0]*(w-1)+.5+X)/W,(U[:,1]*(h-1)+.5+Y)/H],I))
-        h=cv2.cvtColor(at['c'],cv2.COLOR_BGR2HSV).astype('f4'); h[...,1]*=sat; at['c']=cv2.cvtColor(h.astype('u1'),cv2.COLOR_HSV2BGR); P,N,U,I=cat(L); G=s.G; h2=lambda a:cv2.resize(a,None,fx=nq,fy=nq,interpolation=cv2.INTER_AREA); M=len(G.j['materials']); G.j['materials'].append({'name':'DRS_Props','pbrMetallicRoughness':{'baseColorTexture':{'index':G.tex(at['c'],88,'DRS_c')},'metallicRoughnessTexture':{'index':G.tex(h2(at['r']),80,'DRS_r')},'metallicFactor':0.0,'roughnessFactor':1.0},'normalTexture':{'index':G.tex(h2(at['n']),86,'DRS_n'),'scale':.7},'extras':{'noSty':True}})
-        root=s.G.j['scenes'][s.G.j.get('scene',0)]['nodes']; fl=[i[0].startswith('tranh') for i in s.items]
-        for nm,LL in((name,[q for q,f in zip(L,fl) if not f]),('Flat_Art',[q for q,f in zip(L,fl) if f])):      # tranh treo sát tường: lưới riêng, không đổ bóng xiên lên tường
-            if LL: G.j['meshes'].append({'name':nm,'primitives':[G.prim(*cat(LL),M)]}); G.j['nodes'].append({'name':nm,'mesh':len(G.j['meshes'])-1}); root.append(len(G.j['nodes'])-1)
-        import collections; q=collections.Counter(); [q.update({i[0]:len(i[4])}) for i in s.items]; print('nặng:',q.most_common(7)); print('TỔNG',len(s.items),'món',len(I),'tam giác · atlas',W,H); cv2.imwrite('/tmp/s/atlas.jpg',at['c'][::2,::2]); G.save(out)
+        return pos,at,H
+    def save(s,out,name='Dress_Props',W=2048*NET,sat=.86):      # hai atlas: món lớn nhìn gần / món nhỏ + tranh; tranh sát tường thành lưới riêng không đổ bóng
+        s.softao(); G=s.G; root=G.j['scenes'][G.j.get('scene',0)]['nodes']; big=lambda i:s.cells[i[5]][0].shape[0]>560 and not i[0].startswith('tranh'); half=lambda a,f:cv2.resize(a,None,fx=f,fy=f,interpolation=cv2.INTER_AREA)
+        for tag,its in(('A',[i for i in s.items if big(i)]),('B',[i for i in s.items if not big(i)])):
+            if not its: continue
+            pos,at,H=s.pack(its,W); h=cv2.cvtColor(at['c'],cv2.COLOR_BGR2HSV).astype('f4'); h[...,1]*=sat; at['c']=cv2.cvtColor(h.astype('u1'),cv2.COLOR_HSV2BGR); tx=G.ktx({'c':at['c'],'n':half(at['n'],.5),'r':half(at['r'],.25)},'DRS'+tag); M=len(G.j['materials'])
+            G.j['materials'].append({'name':'DRS_Props'+tag,'pbrMetallicRoughness':{'baseColorTexture':{'index':tx['c']},'metallicRoughnessTexture':{'index':tx['r']},'metallicFactor':0.0,'roughnessFactor':1.0},'normalTexture':{'index':tx['n'],'scale':.7},'extras':{'noSty':True}}); L=[]
+            for n,P,N,U,I,k in its: X,Y=pos[k]; h,w=s.cells[k][0].shape[:2]; L.append((P,N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9),np.c_[(U[:,0]*(w-1)+.5+X)/W,(U[:,1]*(h-1)+.5+Y)/H],I))
+            fl=[i[0].startswith('tranh') for i in its]
+            for nm,LL in((name+tag,[q for q,f in zip(L,fl) if not f]),('Flat_Art',[q for q,f in zip(L,fl) if f])):
+                if LL: G.j['meshes'].append({'name':nm,'primitives':[G.prim(*cat(LL),M)]}); G.j['nodes'].append({'name':nm,'mesh':len(G.j['meshes'])-1}); root.append(len(G.j['nodes'])-1)
+        print('TỔNG',len(s.items),'món',sum(len(i[4]) for i in s.items),'tam giác'); G.save(out)
 def pre(src,fn,tag):      # sửa GLB gốc trước (bỏ mảnh rời theo vật liệu / kích thước) rồi mới dựng World
     from glbkit import Glb
     g=Glb(src); fn(g); o=f'/tmp/_pre_{tag}.glb'; g.save(o); return o

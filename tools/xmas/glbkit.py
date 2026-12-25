@@ -27,6 +27,11 @@ class Glb:
             elif bad.any(): J=I[~bad]; p['indices']=s.wr(J.astype('<u2' if J.max()<65535 else '<u4').ravel(),5123 if J.max()<65535 else 5125,'SCALAR',34963)
         me['primitives']=[p for p in me['primitives'] if id(p) not in kill]; print('bỏ',name,n,'tam giác, còn',len(me['primitives']),'phần'); return n
     def tex(s,im,q,name): u=s.j.setdefault('extensionsUsed',[]); 'EXT_texture_webp' in u or u.append('EXT_texture_webp'); d=cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])[1].tobytes(); s.j['images'].append({'name':name,'mimeType':'image/webp','bufferView':s.raw(d)}); s.j['textures'].append({'sampler':s.j['textures'][0].get('sampler',0),'extensions':{'EXT_texture_webp':{'source':len(s.j['images'])-1}}}); return len(s.j['textures'])-1
+    def ktx(s,d,name):      # {hậu tố: ảnh} → chỉ số texture KTX2 (KHR_texture_basisu)
+        import subprocess,tempfile,os; t=tempfile.mkdtemp(); fs=[]; [(cv2.imwrite(f'{t}/x_{k}.png',a),fs.append(f'{t}/x_{k}.png')) for k,a in d.items()]; subprocess.run(['node',os.path.dirname(os.path.abspath(__file__))+'/ktx.mjs',*fs],check=True); o={}
+        for e in('extensionsUsed','extensionsRequired'): u=s.j.setdefault(e,[]); 'KHR_texture_basisu' in u or u.append('KHR_texture_basisu')
+        for k in d: b=open(f'{t}/x_{k}.ktx2','rb').read(); print('KTX2',name,k,d[k].shape[:2],len(b)>>10,'KB'); s.j['images'].append({'name':f'{name}_{k}','mimeType':'image/ktx2','bufferView':s.raw(b)}); s.j['textures'].append({'extensions':{'KHR_texture_basisu':{'source':len(s.j['images'])-1}},**({'sampler':0} if s.j.get('samplers') else {})}); o[k]=len(s.j['textures'])-1
+        return o
     def prim(s,P,N,U,I,m): P=P.astype('<f4'); return {'attributes':{'POSITION':s.wr(P,5126,'VEC3',34962,min=P.min(0).tolist(),max=P.max(0).tolist()),'NORMAL':s.wr(N.astype('<f4'),5126,'VEC3',34962),'TEXCOORD_0':s.wr(U.astype('<f4'),5126,'VEC2',34962)},'indices':s.wr(I.astype('<u2' if len(P)<65535 else '<u4').ravel(),5123 if len(P)<65535 else 5125,'SCALAR',34963),'material':m}
     def add_node(s,name,prims,parent): s.j['meshes'].append({'name':name,'primitives':prims}); s.j['nodes'].append({'name':name,'mesh':len(s.j['meshes'])-1}); s.j['nodes'][parent].setdefault('children',[]).append(len(s.j['nodes'])-1); s.par[len(s.j['nodes'])-1]=parent
     def save(s,f):
@@ -52,7 +57,7 @@ class Glb:
                     refs(v,f)
             elif isinstance(o,list): [refs(v,f) for v in o]
         u=set(); refs(j['materials'],lambda v:u.add(v['index'])); u=sorted(u); mp={o:i for i,o in enumerate(u)}; refs(j['materials'],lambda v:v.__setitem__('index',mp[v['index']])); j['textures']=[j['textures'][o] for o in u]
-        src=lambda t:t['extensions']['EXT_texture_webp'] if 'EXT_texture_webp' in t.get('extensions',{}) else t
+        src=lambda t:next((t['extensions'][e] for e in('KHR_texture_basisu','EXT_texture_webp') if e in t.get('extensions',{})),t)
         im=sorted({src(t)['source'] for t in j['textures']}); mp={o:i for i,o in enumerate(im)}; [src(t).__setitem__('source',mp[src(t)['source']]) for t in j['textures']]; j['images']=[j['images'][o] for o in im]
         ac=sorted({a for m in j['meshes'] for p in m['primitives'] for a in [*p['attributes'].values(),p['indices'],*[v for t in p.get('targets',[]) for v in t.values()]]}|{sp[k] for a in j.get('animations',[]) for sp in a['samplers'] for k in('input','output')}|{v for x in j['nodes'] for v in x.get('extensions',{}).get('EXT_mesh_gpu_instancing',{}).get('attributes',{}).values()}); mp={o:i for i,o in enumerate(ac)}
         for m in j['meshes']:

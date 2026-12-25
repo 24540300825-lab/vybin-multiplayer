@@ -1,34 +1,24 @@
-"""Làm lại lớp vật liệu tường / đá / gỗ của map Giáng sinh bằng vân thật Poly Haven (CC0): giữ ĐÚNG màu trung bình cũ, gỡ loang (lọc bỏ tần số thấp), thêm pháp tuyến + độ nhám. Không đụng lưới, vị trí, UV.
-python3 retex.py <vào.glb> <ra.glb> <thư mục ảnh pht>"""
-import sys,os,re,numpy as np,cv2; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from glbkit import Glb
-A,B,D=sys.argv[1:4]; G=Glb(A); j=G.j
-# tên vật liệu → (bộ vân, xoay 90, độ tương phản màu, lực pháp tuyến)
-SET=[(r'Plaster','painted_plaster_wall',0,.030,.45),(r'Stone_Mortar','sandstone_cracks',0,.05,.45),(r'Stone_(Warm|Light)','sandstone_cracks',0,.075,.75),(r'(Beam_(Honey|Dark)|Floor_Board|Deck_Board|XMD\d_(Dark)?Wood|Frame_Pine|XMD5_DarkWood)','oak_veneer_01',1,.085,.40)]
-SKIP=re.compile(r'Snow|Glow|Roof',re.I); srct=lambda t:j['textures'][t].get('extensions',{}).get('EXT_texture_webp',j['textures'][t])['source']
-def im(t): v=j['bufferViews'][j['images'][srct(t)]['bufferView']]; o=v.get('byteOffset',0); return cv2.imdecode(np.frombuffer(bytes(G.B[o:o+v['byteLength']]),'u1'),1)
-wrap=lambda a,s:cv2.GaussianBlur(np.pad(a,((s*3,)*2,(s*3,)*2),'wrap'),(0,0),s)[s*3:-s*3,s*3:-s*3]
-C={}
-def detail(k,rot):
-    if (k,rot) not in C:
-        c,n,r=[cv2.imread(f'{D}/{k}_{t}.jpg') for t in 'cnr']; L=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY).astype('f4'); L=L-wrap(L,60); L=np.clip(L/L.std(),-3,3); R=r[:,:,0].astype('f4'); R-=wrap(R,60); n=n[:,:,::-1].astype('f4')/127.5-1; n[...,:2]-=n[...,:2].mean((0,1))
-        if rot: L,R=np.rot90(L).copy(),np.rot90(R).copy(); n=np.rot90(n).copy(); n=np.stack([-n[...,1],n[...,0],n[...,2]],2)
-        n=cv2.resize(n,(512,512),interpolation=cv2.INTER_AREA); n/=np.linalg.norm(n,axis=2,keepdims=True); C[k,rot]=(L,R,G.tex(((n*.5+.5)*255).round().astype('u1')[:,:,::-1],88,f'PH_{k}_n'))
-    return C[k,rot]
-TC={}; TR={}; cnt=0
-for m in j['materials']:
-    p=m.get('pbrMetallicRoughness',{}); b=p.get('baseColorTexture')
-    if SKIP.search(m['name']) or not b or b.get('texCoord',0): continue
-    s=next((s for s in SET if re.search(s[0],m['name'])),None)
-    if not s: continue
-    o=im(b['index']); 
-    if o is None or min(o.shape[:2])<200 or o.shape[0]!=o.shape[1] or cv2.cvtColor(o,cv2.COLOR_BGR2GRAY).std()>34: print('  bỏ qua',m['name'],None if o is None else (o.shape,o.std().round())); continue
-    L,R,tn=detail(s[1],s[2]); av=o.reshape(-1,3).mean(0); key=(s[1],s[3],*(av/3).round().astype(int))
-    if key not in TC: q=av[None,None]*(1+L[...,None]*s[3]*np.array([1.12,1,.9])); TC[key]=G.tex(q.clip(0,255).astype('u1'),84,'PH_'+m['name'])
-    b['index']=TC[key]; mt=p.get('metallicRoughnessTexture')
-    if mt and not mt.get('texCoord',0):
-        r=im(mt['index']); g,me=r[:,:,1].mean(),r[:,:,0].mean(); kr=(s[1],int(g/6),int(me/8))
-        if kr not in TR: x=np.zeros((256,256,3),'f4'); x[...,2]=255; x[...,1]=g+cv2.resize(R,(256,256),interpolation=cv2.INTER_AREA)*.7; x[...,0]=me; TR[kr]=G.tex(x.clip(0,255).astype('u1'),80,'PH_r')
-        mt['index']=TR[kr]
-    if m.get('normalTexture') and not m['normalTexture'].get('texCoord',0): m['normalTexture'].update({'index':tn,'scale':s[4]})
-    cnt+=1
-print(A.split('/')[-1],'đổi',cnt,'vật liệu ·',len(TC),'màu',len(TR),'nhám'); G.save(B)
+"""Nâng texture cho món ĐÃ DUYỆT: lưới + UV + màu tổng thể giữ nguyên, chỉ thêm chi tiết mịn nướng lại từ bản gốc 2K–4K.
+python3 retex.py <món.npz> <gốc.glb> <ra (không đuôi)> <px> [vai=<mm sợi>: phủ vân dệt lên phần vải] [trơn: bỏ kẻ ô nhoè, vải một màu] [tham số tripo_prop…]
+màu mới = màu cũ phóng to + phần tần số cao của bản nướng mới (tính trong từng mảnh UV nên không viền tối)"""
+import sys,os,subprocess,numpy as np,cv2
+Z,S,O,PX,*X=sys.argv[1:]; PX=int(PX); VAI=next((float(a[4:]) for a in X if a[:4]=='vai='),0); TRON='trơn' in X; TUYET='tuyết' in X; X=[a for a in X if a[:4]!='vai=' and a not in('trơn','tuyết')]
+t=O+'__t.npz'; r=subprocess.run(['python3',os.path.dirname(os.path.abspath(__file__))+'/tripo_prop.py',S,t,'0,0,0','9',str(PX),'mesh='+Z,'keep=1',*X],capture_output=True,text=True)
+if r.returncode: print('LỖI',O,r.stderr[-300:]); sys.exit(1)
+z=np.load(Z); U=z['U'][:,:2].astype(float); I=z['I'].astype(int); P=z['P'].astype(float); M=np.zeros((PX,PX),'u1'); [cv2.fillConvexPoly(M,np.round((U[q]*PX-.5)*16).astype('i4'),1,cv2.LINE_8,4) for q in I]; M=M.astype('f4')
+b=Z[:-4]; rd=lambda p:cv2.imread(p).astype('f4'); up=lambda a:cv2.resize(a,(PX,PX),interpolation=cv2.INTER_CUBIC); old=rd(b+'_c.png'); k=old.shape[0]; sg=max(.8,PX/k*.75)
+def low(a,s=sg): w=cv2.GaussianBlur(M,(0,0),s); return cv2.GaussianBlur(a*M[...,None],(0,0),s)/np.maximum(w,1e-3)[...,None]
+def spread(a):      # loang giá trị trong mảnh ra ngoài mép 10 điểm ảnh
+    m=M.copy(); a=a*M[...,None]
+    for _ in range(10): w=cv2.blur(m,(3,3)); nw=(m==0)&(w>0); s=cv2.blur(a*m[...,None],(3,3)); a[nw]=s[nw]/w[nw][:,None]; m[nw]=1
+    return a
+new=rd(t[:-4]+'_c.png'); lp=low(new); hi=(new-lp).clip(-60,60)*M[...,None]; u=up(old); g=(u.mean(2,keepdims=True)+12)/(lp.mean(2,keepdims=True)+12); hi=hi*np.clip(g,.5,1.6); hi=hi*np.clip((232-u.min(2,keepdims=True))/40,0,1) if TUYET else hi
+n=rd(t[:-4]+'_n.png'); nr=rd(t[:-4]+'_r.png'); R=up(rd(b+'_r.png'))+spread((nr-low(nr))*[0,1,0]); ex=''
+if VAI:
+    e=lambda A:np.linalg.norm(np.cross(A[I[:,1]]-A[I[:,0]],A[I[:,2]]-A[I[:,0]]) if A.shape[1]==3 else np.c_[(A[I[:,1]]-A[I[:,0]])[:,0]*(A[I[:,2]]-A[I[:,0]])[:,1]-(A[I[:,1]]-A[I[:,0]])[:,1]*(A[I[:,2]]-A[I[:,0]])[:,0]],axis=1).sum()
+    mpx=(e(P)/e(U))**.5/PX*1000; w=max(VAI/mpx,3.2); y,x=np.mgrid[:PX,:PX].astype('f4'); a_,b_=x/w*np.pi,y/w*np.pi; ck=np.sign(np.sin(a_)*np.sin(b_)); h=np.where(ck>0,np.abs(np.sin(a_))**.6,np.abs(np.sin(b_))**.6); rg=np.random.default_rng(2); nz=cv2.GaussianBlur(rg.normal(0,1,(PX,PX)).astype('f4'),(0,0),1.2); nz/=nz.std(); bl=cv2.GaussianBlur(rg.normal(0,1,(PX,PX)).astype('f4'),(0,0),18); bl/=bl.std(); h=h*.8+nz*.10
+    ub=u.clip(1,255); wood=(ub[...,2]>ub[...,0]*1.9)&(ub[...,2]>ub[...,1]*1.3) if TRON else np.zeros((PX,PX),bool); f=cv2.GaussianBlur(((M>0)&~wood).astype('f4'),(0,0),1.5)[...,None]
+    if TRON: q=(M>0)&~wood; mean=u[q].mean(0); L=low(u,PX/28).mean(2,keepdims=True); L=L/L[q].mean(); u=u*(1-f)+mean*(1+(L-1)*.35)*f; hi=hi*(1-f*.9)
+    u=u*(1+f*((h-h.mean())[...,None]*.16+bl[...,None]*.018)); gx,gy=cv2.Sobel(h,-1,1,0,ksize=3),cv2.Sobel(h,-1,0,1,ksize=3); n[...,2:3]-=f*gx[...,None]*13; n[...,1:2]+=f*gy[...,None]*13; ex=f' · sợi {VAI} mm = {w:.1f} px, {mpx:.2f} mm/px'
+c=u+spread(hi)*1.1
+[cv2.imwrite(f'{O}_{q}.png',a.clip(0,255).astype('u1')) for q,a in zip('cnr',(c,n,R))]; [os.remove(t[:-4]+e) for e in('.npz','_c.png','_n.png','_r.png')]; print(os.path.basename(O),[l for l in r.stdout.split('\n') if 'KHỚP' in l],'chi tiết %.1f'%np.abs(hi).mean()+ex)

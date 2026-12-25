@@ -2,6 +2,7 @@
 // Mỗi asset: {id, url, type, owner(map|null), deps, size, priority, refs, state}
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {FILES} from './manifest.js';
 
 const REG = new Map();
@@ -39,6 +40,8 @@ export const listAssets = () => [...REG.values()].map(({id, state, refs, size, o
 { const L = THREE.ImageLoader.prototype, load = L.load; L.load = function (...a) { const im = load.apply(this, a); if (im && this.manager.vlImgs) this.manager.vlImgs.add(im); return im; }; }
 // onImg(k 0..1): tiến độ ảnh vật liệu (phòng L1/L2 có hơn 60 ảnh rời — trước đây không tính vào thanh % nên trông như đứng máy).
 // 30 giây đang chạy mà không ảnh nào xong → kết nối ảnh bị treo: dựng lại với địa chỉ khác (&r=) (chỉ những ảnh chưa xong) để không xếp hàng sau kết nối treo.
+const hasKtx = b => { try { const n = new DataView(b).getUint32(12, true); return new TextDecoder().decode(new Uint8Array(b, 20, n)).includes('KHR_texture_basisu'); } catch (e) { return false; } };
+let shim = null; const probe = () => shim ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 1; const gl = c.getContext('webgl2'); return {capabilities: {isWebGL2: true}, extensions: {has: n => !!gl && !!gl.getExtension(n)}}; })();
 const parseOnce = (b, onImg, round, got) => new Promise((res, rej) => {
   let quiet = 0, tot = 0, n = 0; const mgr = new THREE.LoadingManager(); mgr.vlImgs = new Set();
   mgr.itemStart = () => { tot++; }; mgr.itemEnd = u => { n++; quiet = 0; got.add(String(u).split(/[?&]r=\d/)[0]); onImg && tot && onImg(n / tot); };
@@ -46,7 +49,10 @@ const parseOnce = (b, onImg, round, got) => new Promise((res, rej) => {
   const iv = setInterval(() => { if (round < 2 && ++quiet >= 30) { clearInterval(iv); mgr.vlImgs.forEach(im => { if (im.removeAttribute && !im.complete) im.removeAttribute('src'); }); rej(Object.assign(new Error('ảnh vật liệu tải bị treo'), {stalled: true})); } }, 1000);
   const ok = g => { clearInterval(iv); mgr.vlImgs.clear(); res(g); }, no = e => { clearInterval(iv); rej(e); };
   const c = window.createImageBitmap; window.createImageBitmap = undefined;
-  try { new GLTFLoader(mgr).parse(b, '', ok, no); } catch (e) { no(e); } finally { window.createImageBitmap = c; }
+  // phòng có ảnh nén KTX2 (atlas đồ bày biện) mới cần bộ giải nén; mọi tệp khác (nhân vật…) đi đúng đường cũ
+  const L = new GLTFLoader(mgr); let kt = null; const done = f => x => { kt && kt.dispose(); f(x); };
+  if (hasKtx(b)) { kt = new KTX2Loader().setTranscoderPath(new URL('../assets/basis/', import.meta.url).href).detectSupport(probe()); kt.setWorkerLimit(2); L.setKTX2Loader(kt); }
+  try { L.parse(b, '', done(ok), done(no)); } catch (e) { done(no)(e); } finally { window.createImageBitmap = c; }
 });
 async function parse(b, onImg) {
   const got = new Set();

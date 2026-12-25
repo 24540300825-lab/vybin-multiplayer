@@ -33,6 +33,12 @@ if S3:
 if 'tallest' in sys.argv:      # chỉ lấy món cao nhất trong bộ (ấm trà)
     from scipy.sparse import coo_matrix as CM; from scipy.sparse.csgraph import connected_components as CC
     w_=np.unique(P.round(5),axis=0,return_inverse=True)[1].reshape(-1); E=w_[I]; k=w_.max()+1; cc=CC(CM((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,2]])),(k,k)),False)[1][w_]; t_=np.argmax(P[:,1]); c0=P[cc==cc[t_]].mean(0); R0=.13*float(1); ids=[i for i in np.unique(cc) if np.hypot(*(P[cc==i].mean(0)-c0)[[0,2]])<R0]; I=I[np.isin(cc[I[:,0]],ids)]; u,iv=np.unique(I,return_inverse=True); P,N,UV,I=P[u],N[u],UV[u],iv.reshape(-1,3); print('lấy',len(ids),'mảnh',np.ptp(P,0).round(3))
+MESH=next((a[5:] for a in sys.argv if a[:5]=='mesh='),''); MZ=np.load(MESH) if MESH else None      # mesh=<npz>: giữ nguyên lưới + UV đã duyệt, chỉ nướng lại texture nét hơn (tự tìm góc quay)
+if MESH:
+    MP=MZ['P'].astype('f8'); DIM=np.ptp(MP,0); mv=MP[np.random.default_rng(1).choice(len(MP),min(len(MP),900),False)]; bq=(9,0)
+    for a in(0,90,180,-90,45,-45,135,-135):
+        c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); q_=P[I].mean(1)[::max(1,len(I)//60000)]@np.array([[c,0,s],[0,1,0],[-s,0,c]]).T; f_=P@np.array([[c,0,s],[0,1,0],[-s,0,c]]).T; l_,h_=f_.min(0),f_.max(0); q_=(q_-[(l_[0]+h_[0])/2,l_[1],(l_[2]+h_[2])/2])*(DIM/(h_-l_))+[(MP[:,0].min()+MP[:,0].max())/2,MP[:,1].min(),(MP[:,2].min()+MP[:,2].max())/2]; e_=np.median(cKDTree(q_).query(mv)[0])/DIM.max(); bq=min(bq,(e_,a))
+    YAW=bq[1]; print('KHỚP yaw',YAW,'lệch %.4f'%bq[0])
 if YAW: c,s=math.cos(math.radians(YAW)),math.sin(math.radians(YAW)); Q=np.array([[c,0,s],[0,1,0],[-s,0,c]],'f4'); P,N=P@Q.T,N@Q.T
 YM=next((float(a[5:]) for a in sys.argv if a[:5]=='ymin='),0)
 if YM:      # chỉ giữ phần trên (cắt theo tỉ lệ chiều cao)
@@ -48,10 +54,12 @@ if SM:=SMO:      # làm mềm nếp nhăn sâu (Taubin) để đèn không cắt
     for _ in range(SM*3): SN=A_@SN
     SN/=np.linalg.norm(SN,axis=1,keepdims=True)+1e-12; sn=SN*.8+sn*.2; W=w0.astype('f4'); P=W[inv.reshape(-1)]; N=(N*.25+sn[inv.reshape(-1)]*.75).astype('f4'); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
 V,G=W,F
+if MESH: V=MZ['P'].astype('f4'); V=V-np.array([(V[:,0].min()+V[:,0].max())/2,V[:,1].min(),(V[:,2].min()+V[:,2].max())/2],'f4'); G=MZ['I'].astype('i8'); SM=0
 for ag in(3,5,7,8,9):
-    if len(G)>TC*1.03: V,G=fs.simplify(V.astype('f4'),G.astype('i4'),target_count=TC,agg=ag)
-atl=xatlas.Atlas(); atl.add_mesh(V.astype('f4'),G.astype('u4')); co=xatlas.ChartOptions(); co.max_iterations=3; co.normal_deviation_weight=1.; co.max_cost=4.; po=xatlas.PackOptions(); po.resolution=TX; po.padding=4; po.bilinear=True; atl.generate(co,po); vm,G2,uv=atl[0]
-HR=trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(P,I,process=False)); T=cKDTree(P); V2=V[vm].astype('f4'); e=np.cross(V[G[:,1]]-V[G[:,0]],V[G[:,2]]-V[G[:,0]]); vn=np.zeros_like(V); [np.add.at(vn,G[:,k],e) for k in range(3)]; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12; vn=(vn*.1+SN[cKDTree(W).query(V)[1]]*.9) if SM else vn; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12; N2=vn[vm].astype('f4'); uv=uv.astype('f4')
+    if not MESH and len(G)>TC*1.03: V,G=fs.simplify(V.astype('f4'),G.astype('i4'),target_count=TC,agg=ag)
+if not MESH: atl=xatlas.Atlas(); atl.add_mesh(V.astype('f4'),G.astype('u4')); co=xatlas.ChartOptions(); co.max_iterations=3; co.normal_deviation_weight=1.; co.max_cost=4.; po=xatlas.PackOptions(); po.resolution=TX; po.padding=4; po.bilinear=True; atl.generate(co,po); vm,G2,uv=atl[0]
+else: vm,G2,uv=np.arange(len(V)),G,MZ['U'].astype('f4')[:,:2]
+HR=trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(P,I,process=False)); T=cKDTree(P); V2=V[vm].astype('f4'); e=np.cross(V[G[:,1]]-V[G[:,0]],V[G[:,2]]-V[G[:,0]]); vn=np.zeros_like(V); [np.add.at(vn,G[:,k],e) for k in range(3)]; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12; vn=(vn*.1+SN[cKDTree(W).query(V)[1]]*.9) if SM else vn; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12; N2=MZ['N'].astype('f4') if MESH else vn[vm].astype('f4'); uv=uv.astype('f4')
 lib=ctypes.CDLL('/tmp/raster.so'); f=lambda a,t:np.ascontiguousarray(a).ctypes.data_as(ctypes.POINTER(t)); oP=np.zeros((TX*TX,3),'f4'); oN=np.zeros_like(oP); M=np.zeros(TX*TX,'u1'); g=G2.astype('u4'); lib.raster(len(g),f(g,ctypes.c_uint),f(V2,ctypes.c_float),f(N2,ctypes.c_float),f(uv,ctypes.c_float),TX,f(oP,ctypes.c_float),f(oN,ctypes.c_float),f(M,ctypes.c_ubyte))
 k=np.nonzero(M)[0]; X,Nn=oP[k],oN[k]; Nn=Nn/(np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9); D=float(DIM.max()); tri=np.full(len(k),-1); loc=X.copy(); best=np.full(len(k),1e9)
 for off in(.006,.02):
@@ -72,7 +80,7 @@ def frame(p,u,n):      # khung tiếp tuyến giống three.js (đạo hàm), v 
 hn/=np.linalg.norm(hn,axis=1,keepdims=True)+1e-9; t,bt=frame(P[Tq],UV[Tq],hn); d=sam(2)/127.5-1; wn=t*d[:,:1]+bt*d[:,1:2]+hn*d[:,2:]; wn/=np.linalg.norm(wn,axis=1,keepdims=True)+1e-9
 fid=np.full(TX*TX,-1,'i4'); idm=np.full((TX,TX),-1,'i4'); [cv2.fillConvexPoly(idm,np.round((uv[t_]*TX-.5)*16).astype('i4'),i,cv2.LINE_8,4) for i,t_ in enumerate(G2)]; fk=idm.ravel()[k]; fk[fk<0]=0; tl,bl=frame(V2[G2[fk]],uv[G2[fk]],Nn); nt=np.stack([(wn*tl).sum(1),(wn*bl).sum(1),(wn*Nn).sum(1).clip(.15,1)],1); nt/=np.linalg.norm(nt,axis=1,keepdims=True)
 rg=np.random.default_rng(3); h_=np.zeros(len(X),'f4'); SX=X+Nn*.004*D
-for i in range(40):
+for i in range(0 if MESH else 40):
     d=rg.normal(size=X.shape); d/=np.linalg.norm(d,axis=1,keepdims=True); d+=wn*1.02; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; _,ri,lc=HR.intersects_id(SX,d,multiple_hits=False,return_locations=True); h_[ri]+=np.clip(1-np.linalg.norm(lc-SX[ri],axis=1)/(.16*D),0,1)
 A=np.ones(TX*TX,'f4'); A[k]=1-h_/40; W_=cv2.GaussianBlur(M.reshape(TX,TX).astype('f4'),(0,0),1.5); A=(cv2.GaussianBlur((A*M).reshape(TX,TX),(0,0),1.5)/np.maximum(W_,1e-3)).ravel(); ao=A[k,None]
 col=flat(sam(0),KEEP) if KEEP<1 else sam(0); mr=sam(1); mr[:,1]=np.maximum(mr[:,1],RMIN); 
