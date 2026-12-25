@@ -11,6 +11,7 @@ import {vurl} from '../manifest.js';
 import {fetchBuf} from '../assets.js';
 import {GARDEN, TERRACE, COL_R, CLEAR} from './xmas-garden-data.js';
 import {HOUSE, WASH} from './xmas-house-data.js';
+import {PARK, PARK_R, PATHS, PLAZAS, PARK_CLEAR} from './park-data.js';   // quy hoạch công viên: đường dạo, quảng trường, chòi, đài phun, ghế… (tools/xmas/park_layout.py)
 
 const BASIS = new URL('../../assets/basis/', import.meta.url).href;   // tự chứa bộ giải nén, không phụ thuộc máy chủ ngoài
 // 4 chậu dọc tường ban công (toạ độ xmasdeck, đúng chỗ chậu cũ): thông có châu + sao của kit, đứng trong chậu đất sẵn có
@@ -19,7 +20,7 @@ const TER = [-9.6, 13.06, 2.0];                                            // to
 // cỡ trên màn hình (px, đường kính) để dùng L0 / L1; nhỏ hơn → L2; nhỏ hơn `min` → ẩn. Theo preset đồ hoạ của game.
 const LV = {low: {a: 520, b: 170, min: 9, far: 55, shadow: 0, lights: 0}, medium: {a: 380, b: 125, min: 7, far: 75, shadow: 12, lights: 4}, high: {a: 270, b: 95, min: 5, far: 110, shadow: 16, lights: 8}, ultra: {a: 190, b: 70, min: 4, far: 150, shadow: 20, lights: 10}};
 // nguồn sáng của mỗi món: [cao, bán kính vũng sáng, độ ưu tiên]
-const LIGHT = {WG_01_Grand_Christmas_Fir: [1.7, 4.6, 2], WG_04_Twin_Lantern_Post: [1.9, 4.2, 1.5], WG_05_Snow_Path_Lantern: [.7, 2.6, 1], WG_10_Illuminated_Reindeer: [1.1, 2.4, .8], WG_02_Winter_Gateway: [2.6, 4.2, 1.6], WG_14_Starlight_Stake: [.95, 1.4, .5]};
+const LIGHT = {WG_01_Grand_Christmas_Fir: [1.7, 4.6, 2], WG_04_Twin_Lantern_Post: [1.9, 4.2, 1.5], WG_05_Snow_Path_Lantern: [.7, 2.6, 1], WG_10_Illuminated_Reindeer: [1.1, 2.4, .8], WG_02_Winter_Gateway: [2.6, 4.2, 1.6], WG_14_Starlight_Stake: [.95, 1.4, .5], PK_Campfire: [.55, 4.4, 1.9], PK_Gazebo: [1.9, 3.6, 1.3], PK_Fountain: [1.2, 3.4, .9]};
 // đèn trên sân thượng (toạ độ xmasdeck; map-xmasdeck_lighting.json của bản FINAL + 8 đèn lồng sân tuần lộc)
 const DECK = [[14.55, 2.5, -3.0, 4.6, 2], [4.05, 2.9, -6.2, 4.4, 2], [14.6, 1.2, -.2, 3.6, 1], [3, 1.3, -4.6, 3.4, 1], [10.4, 2.6, -3.7, 3.4, 1], [18.8, 2.6, -3.7, 3.4, 1],
   [23.0, 1.95, -4.65, 3.4, 1.4], [28.4, 1.95, -4.65, 3.4, 1.2], [23.0, 1.95, -12.9, 3.4, 1.2], [28.4, 1.95, -12.9, 3.4, 1.2], [30.1, 3.4, -10.9, 4.2, 1.7], [30.1, 3.4, -6.7, 4.2, 1.7], [21.0, 1.6, -8.6, 3.0, 1]];
@@ -47,24 +48,30 @@ export function mountIndoor({gltf, list, toonMat}) {
 
 // va chạm chân món đồ (map vườn) — gọi TRƯỚC khi dựng lưới đi lại
 export const gardenColliders = () => GARDEN.filter(p => COL_R[p[0]]).map(([k, x, y, z, s]) => ({x, z, r: COL_R[k] * (Array.isArray(s) ? s[0] : s), h: 99}))
+  .concat(PARK.map(([k, x, y, z, s]) => ({x, z, r: PARK_R[k] * s, h: k === 'PK_Hedge' ? .55 : k === 'PK_Bench' ? .8 : 99})))
   .concat([-1, 1].map(s => ({x: 5 + s * 1.62, z: 12.35, r: .3, h: 99})));   // 2 chân cổng đèn: lối giữa ~2,6 m
 
 // mặt nạ "tuyết đã dọn": quanh từng cụm đồ cỏ rạp xuống, đất phủ tuyết trắng → món đồ đứng trên tuyết, không chìm trong cỏ
-function clearMask(TU, off) {
+function clearMask(TU, off, park) {
   const x0 = -26, z0 = -27, W = 256, H = 184, c = .25, d = new Uint8Array(W * H * 4), h = (x, z) => { const s = Math.sin(x * 12.99 + z * 78.23) * 43758.5; return s - Math.floor(s); };
   const n = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + (i + .5) * c, z = z0 + (j + .5) * c, w = (n(x * .9, z * .9) - .5) * .9 + (n(x * 2.7, z * 2.7) - .5) * .35; let m = 0;
-    for (const [cx, cz, r] of CLEAR) { const q = Math.hypot(x - cx, z - cz) + w * Math.min(1, r * .5); if (q < r + .45) m = Math.max(m, Math.min(1, (r + .45 - q) / .7)); }
+  // bãi cỏ cắt: phía trong đường dạo cỏ thấp còn ~nửa (giá trị nhỏ: chỉ hạ cỏ, chưa hiện tuyết), mềm dần ra ngoài
+  const RP = park ? PATHS[0][0] : null, inR = (x, z) => { let c_ = false; for (let i = 0, j = RP.length - 1; i < RP.length; j = i++) { const [ax, az] = RP[i], [bx, bz] = RP[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c_ = !c_; } return c_; };
+  const CL = park ? CLEAR.concat(PARK_CLEAR, PLAZAS.map(p => [p[0], p[1], p[2] + .12])) : CLEAR;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + (i + .5) * c, z = z0 + (j + .5) * c, w = (n(x * .9, z * .9) - .5) * .9 + (n(x * 2.7, z * 2.7) - .5) * .35; let m = RP && inR(x, z) ? .326 : 0;
+    for (const [cx, cz, r] of CL) { const q = Math.hypot(x - cx, z - cz) + w * Math.min(1, r * .5); if (q < r + .45) m = Math.max(m, Math.min(1, (r + .45 - q) / .7)); }
     d[(j * W + i) * 4] = m * m * (3 - 2 * m) * 255; }
+  if (park) for (const [pts, w] of PATHS) { const r = w / 2 + .1, R = Math.ceil((r + .4) / c);      // dọc đường đi: đóng dấu từng điểm (nhanh hơn duyệt cả bản đồ)
+    for (const [px, pz] of pts) { const a = Math.round((px - x0) / c - .5), b = Math.round((pz - z0) / c - .5); for (let j = Math.max(0, b - R); j <= Math.min(H - 1, b + R); j++) for (let i = Math.max(0, a - R); i <= Math.min(W - 1, a + R); i++) { const q = Math.hypot(x0 + (i + .5) * c - px, z0 + (j + .5) * c - pz), m = Math.min(1, Math.max(0, (r + .35 - q) / .3)), k = (j * W + i) * 4; d[k] = Math.max(d[k], m * m * (3 - 2 * m) * 255); } } }
   const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; TU.uXgM.value = t; TU.uXgB.value.set(x0 + off.dx, z0 + off.dz, 1 / (W * c), 1 / (H * c));
 }
 
-export function mountXGarden({scene, gltf, house = null, on = null, TU, toonMat, off = {dx: 0, dy: 0, dz: 0}, terrace = true, deck = false, indoor = false, front = null}) {
+export function mountXGarden({scene, gltf, house = null, park = null, hideStones = null, on = null, TU, toonMat, off = {dx: 0, dy: 0, dz: 0}, terrace = true, deck = false, indoor = false, front = null}) {
   const root = new THREE.Group(); root.name = 'XGARDEN'; scene.add(root); root.matrixAutoUpdate = false;
-  clearMask(TU, off); gltf.scene.updateMatrixWorld(true); house && house.scene.updateMatrixWorld(true);
+  clearMask(TU, off, park); park && park.scene.updateMatrixWorld(true); gltf.scene.updateMatrixWorld(true); house && house.scene.updateMatrixWorld(true);
   const T = new THREE.Vector3(), Qt = new THREE.Quaternion(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), kinds = new Map(), mats = new Set();
-  const parts = (id, l) => { const n = gltf.scene.getObjectByName(id + '__L' + l) || house && house.scene.getObjectByName(id + '__L' + l), o = []; n && n.traverse(m => { if (m.isMesh) o.push({g: m.geometry, m: m.material, L: m.matrixWorld.clone()}); }); return o; };
-  const list = GARDEN.map(p => [p, 0]).concat(terrace ? TERRACE.concat(POTS).map(p => [p, 1]) : []).concat(house && on ? HOUSE.filter(p => on(p[6])).map(p => [p, 0]) : []), lamps = [];
+  const parts = (id, l) => { const n = gltf.scene.getObjectByName(id + '__L' + l) || house && house.scene.getObjectByName(id + '__L' + l) || park && park.scene.getObjectByName(id + '__L' + l), o = []; n && n.traverse(m => { if (m.isMesh) o.push({g: m.geometry, m: m.material, L: m.matrixWorld.clone()}); }); return o; };
+  const list = GARDEN.map(p => [p, 0]).concat(park ? PARK.map(p => [p, 0]) : []).concat(terrace ? TERRACE.concat(POTS).map(p => [p, 1]) : []).concat(house && on ? HOUSE.filter(p => on(p[6])).map(p => [p, 0]) : []), lamps = [];
   for (const [[id, x, y, z, s, yaw, anchor], t] of list) {
     let K = kinds.get(id);
     if (!K) { K = {id, items: [], lv: [0, 1, 2].map(l => parts(id, l))}; if (!K.lv[0].length) { console.warn('[xgarden] thiếu', id); continue; }
@@ -82,6 +89,11 @@ export function mountXGarden({scene, gltf, house = null, on = null, TU, toonMat,
     if (!mats.has(p.m)) { mats.add(p.m); p.m.userData.noSty = true; for (const k of ['map', 'normalMap', 'roughnessMap']) if (p.m[k]) p.m[k].anisotropy = 4; toonMat(p.m); }
     const im = new THREE.InstancedMesh(p.g, p.m, K.items.length); im.name = K.id + '_L' + l; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.receiveShadow = l < 2; im.castShadow = l < 2; im.matrixAutoUpdate = false; root.add(im); return {im, L: p.L}; }));
 
+  // mặt đường + quảng trường: 1 lưới, 1 lượt vẽ; đá lót cũ nằm dưới → ẩn
+  const pm = park && park.scene.getObjectByName('PARK_Path');
+  if (pm) { const g = pm.geometry, m = pm.material; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = 8; toonMat(m); const q = new THREE.Mesh(g, m); q.name = 'PARK_Path'; q.matrixAutoUpdate = false; q.matrix.makeTranslation(off.dx, off.dy, off.dz).multiply(pm.matrixWorld); q.receiveShadow = true; q.castShadow = false; root.add(q); hideStones && hideStones((x, z) => { x -= off.dx; z -= off.dz; if (x < -21.5 || x > 31.5 || z < -21.5 || z > 14.5) return false; for (const [a, b, r] of PLAZAS) if (Math.hypot(x - a, z - b) < r + .12) return true;
+      for (const q of PARK) if (q[0] === 'PK_Hedge' && Math.hypot(x - q[1], z - q[3]) < 1.15) return true;
+      for (const [pts, w] of PATHS) for (const [a, b] of pts) if (Math.abs(x - a) < 1.7 && Math.hypot(x - a, z - b) < w / 2 + .12) return true; return false; }); }
   const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), m = new THREE.Matrix4(), c = new THREE.Vector3(), sp = new THREE.Sphere(), lastP = new THREE.Vector3(1e9, 0, 0), lastQ = new THREE.Quaternion(); let acc = 1e9, last = '';
   function update(cam, focus, h, dt, level) {
     const q = LV[level] || LV.high; acc += dt; const moved = lastP.distanceToSquared(cam.position) > .02 || Math.abs(lastQ.dot(cam.quaternion)) < .99995;
@@ -103,5 +115,5 @@ export function mountXGarden({scene, gltf, house = null, on = null, TU, toonMat,
     for (let i = 0; i < N; i++) { const r = rank[i]; const f = Math.min(1, Math.max(0, (cut - r.d) / (cut * .14 + .01))); TU.uLP.value[i].set(r.l.p.x, r.l.p.y, r.l.p.z, Math.max(.05, r.l.r * f)); } TU.uLN.value = N;
   }
   console.log('[xgarden] ' + list.length + ' món · ' + kinds.size + ' loại · ' + root.children.length + ' InstancedMesh · ' + lamps.length + ' nguồn sáng');
-  return {root, update, lights, kinds, count: () => root.children.reduce((s, o) => s + (o.visible ? o.count * (o.geometry.index.count / 3) : 0), 0)};
+  return {root, update, lights, kinds, count: () => root.children.reduce((s, o) => s + (o.visible ? (o.count ?? 1) * (o.geometry.index.count / 3) : 0), 0)};
 }

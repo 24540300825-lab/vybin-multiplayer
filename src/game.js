@@ -2490,10 +2490,10 @@ ${HANA_COLOR}
    const cell=aoGrid(bb,0.15);{const cf={bounds:bb,cell,R:0.9,rays:OUTD?24:36};if((TP.ao==null?0.7:TP.ao)>0)setTimeout(()=>ao.bake(cf),400);else ao.bake(Object.assign({},cf,{sync:false,defer:true}));window.__aoEnsure=()=>ao.ensure();}window.__aoDirty=()=>ao.dirty();}
   var XG=null;const XGF=new THREE.Vector3();   // var + function: loop() ở trên chạy khung đầu TRƯỚC dòng này (bản thử ?test không gọi loop nên không lộ)
   api.mountXIndoor=(M,gltf)=>{const P=api.xPots;api.xPots=null;if(!P||!P.length)return;if(!gltf){P.forEach(p=>p.place());return}const r=M.mountIndoor({gltf,list:P,toonMat});scene.add(r);api.xIn=r};
-  api.mountXGarden=(M,gltf,house)=>{const o=extG?{dx:extG.position.x,dy:extG.position.y,dz:extG.position.z}:{dx:0,dy:0,dz:0},hs=(MC.ext&&MC.ext.hideSeason)||null;
+  api.mountXGarden=(M,gltf,house,park)=>{const X_=EXT||EXTV,hideStones=t=>{X_&&X_.hideStones&&X_.hideStones(t)};const o=extG?{dx:extG.position.x,dy:extG.position.y,dz:extG.position.z}:{dx:0,dy:0,dz:0},hs=(MC.ext&&MC.ext.hideSeason)||null;
     // node ngoại thất mà món trang trí bám vào còn hiện ở map này không (vào phòng: mặt tiền / mái của phòng bị ẩn → đồ treo trên đó cũng ẩn)
     const on=nm=>XANCH.has(nm);
-    XG=M.mountXGarden({scene,gltf,house,on,TU,toonMat,off:o,terrace:MAPID==='xmasdeck'||!(hs&&hs.test('XM_Ride_Terrace')),indoor:!OUTD&&MAPID!=='xmasdeck',front:!OUTD&&MAPID!=='xmasdeck'&&MC.glass&&MC.glass.front||null});api.xg=XG;updXG(1);return XG};
+    XG=M.mountXGarden({scene,gltf,house,park,hideStones,on,TU,toonMat,off:o,terrace:MAPID==='xmasdeck'||!(hs&&hs.test('XM_Ride_Terrace')),indoor:!OUTD&&MAPID!=='xmasdeck',front:!OUTD&&MAPID!=='xmasdeck'&&MC.glass&&MC.glass.front||null});api.xg=XG;updXG(1);return XG};
   function updXG(dt){if(!XG)return;const l=lvlOf();XG.update(camera,controls.target,renderer.domElement.height,dt,l);
     // đèn ngoài trời chỉ sáng theo giờ (uLK trong nhà luôn ≥ 0.7): map vườn + sân thượng dùng riêng nhóm vũng sáng này
     if(OUTD||MAPID==='xmasdeck'){const on=XGON;XGF.copy(controls.target).lerp(camera.position,0.12);XG.lights(TU,XGF,l,on);TU.uLK.value=on*0.95;TU.uLPC.value.set(1,0.66,0.33)}};

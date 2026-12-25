@@ -13,7 +13,7 @@ T=dict(px=256,val=1.75,sat=.85); W('handsaw_wood',1.45,2.12,py=90,sc=1.25,**T); 
 R.art('bv1',K.plans(),(3.18,-4.4),'-z',2.02,.80,.60,fr,mat=.02,px=288); R.art('bv2',K.plans(bg='#3a5f55',kind='x'),(4.0,-4.4),'-z',2.06,.62,.47,fr,mat=.02,px=256); R.art('bv3',K.botanic('fern'),(3.9,-4.4),'-z',1.45,.30,.40,fr,px=192)
 W('hand_plane_no4',2.05,1.50,roll=90,sc=1.0,px=256) if 0 else None
 # --- bàn nguội
-R.put('drill_press_01',2.44,-4.74,1.2,yaw=-18,px=512,sc=.85); R.put('bench_vice_01',1.50,-4.60,1.2,yaw=10,sc=1.05,**lo); R.put('hand_plane_no4',1.96,-4.62,1.2,yaw=24,**lo); R.put('metal_toolbox',3.74,-4.74,1.4,yaw=-8,tint=RD,px=256); R.put('wooden_bucket_01',2.95,-4.72,sc=.9,tint=WO,**lo); R.put('wooden_crate_01',2.0,-4.80,.5,sc=.9,tint=WO,**lo)
+R.put('carved_wooden_elephant',2.48,-4.70,1.2,yaw=-30,sc=2.6,tint=WO,**lo); R.put('wooden_lantern_01',2.58,-4.92,1.2,sc=.6,**lo) if 0 else None; R.put('bench_vice_01',1.46,-4.50,yaw=0,sc=1.0,y=.60,check=False,**lo); R.put('hand_plane_no4',1.96,-4.62,1.2,yaw=24,**lo); R.put('metal_toolbox',3.74,-4.74,1.4,yaw=-8,tint=RD,px=256); R.put('wooden_bucket_01',2.95,-4.72,sc=.9,tint=WO,**lo); R.put('wooden_crate_01',2.0,-4.80,.5,sc=.9,tint=WO,**lo)
 # --- kệ vật liệu: thùng gỗ, đồ chơi xong, lọ sơn
 Y=[.04,.59,1.14,1.69]; P=lambda n,x,l,**k:R.put(n,x,-4.83,Y[l]+.5,**k)
 P('wooden_crate_01',5.50,0,sc=.95,tint=WO,**lo); P('wicker_basket_02',6.18,0,sc=1.35,**lo); P('metal_toolbox',6.75,0,tint=GN,**lo); P('wooden_crate_02',7.40,0,yaw=90,sc=.62,**lo)

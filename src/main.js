@@ -84,7 +84,7 @@ async function boot() {
   const XG = SEASON === 'christmas' && rooftopSeason(houseLevel()) && FILES && !/[?&]noxg\b/.test(location.search) ? import('./season/xgarden.js') : null;
   // đồ Noel: tải + giải nén NGAY song song với map (trước đây chờ dựng cảnh xong mới bắt đầu → đứng thêm vài giây)
   const kits = {}, kitOf = k => (kits[k] ||= XG.then(M => M.loadXGarden(null, k)).catch(e => { console.warn('[xgarden]', k, e); return null; }));
-  if (XG) { kitOf('kit'); kitOf('house'); if (!/^(exterior|xmas)/.test(mapId)) kitOf('indoor'); }
+  if (XG) { kitOf('kit'); kitOf('house'); kitOf('park'); if (!/^(exterior|xmas)/.test(mapId)) kitOf('indoor'); }
   const TM = [], T00 = performance.now(); let tP = T00; const mark = n => { const t = performance.now(); TM.push([n, Math.round(t - tP)]); tP = t; };   // số giây từng bước, xem ở Cài đặt → Dữ liệu game
   const files = await Assets.loadGroup(ids, p => LB(10 + p * 60));
   const eng = await enginePromise;
@@ -102,7 +102,7 @@ async function boot() {
     const load = (M, k) => kitOf(k), opt = (p, n) => p.catch(e => { console.warn('[xgarden]', n, e); return null; }), t0 = performance.now(), soon = p => Promise.race([p, new Promise(r => setTimeout(r, Math.max(0, 5000 - (performance.now() - t0))))]);
     const safe = f => { try { f(); } catch (e) { console.warn('[xgarden] dựng', e); } };
     const jobs = opt(XG, 'mã').then(M => { if (!M) { if (api.xPots) safe(() => api.mountXIndoor(null, null)); return; }
-      const a = api.xPots ? load(M, 'indoor').then(g => safe(() => api.mountXIndoor(M, g))) : null, b = Promise.all([load(M, 'kit'), load(M, 'house')]).then(([g, h]) => { if (g) safe(() => api.mountXGarden(M, g, h)); }); return Promise.all([a, b]); });
+      const a = api.xPots ? load(M, 'indoor').then(g => safe(() => api.mountXIndoor(M, g))) : null, b = Promise.all([load(M, 'kit'), load(M, 'house'), load(M, 'park')]).then(([g, h, k]) => { if (g) safe(() => api.mountXGarden(M, g, h, k)); }); return Promise.all([a, b]); });
     let done = false; jobs.then(() => { done = true; }); LB(80, 'Trang trí Noel...'); await soon(jobs); if (!done) console.warn('[xgarden] chưa tải xong sau 5 s → vào game trước, đồ Noel hiện sau');
   }
   mark('đồ Noel'); LB(84, 'Chuẩn bị hình ảnh...');
