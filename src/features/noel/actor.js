@@ -54,7 +54,7 @@ const M_S = M(), A0 = V(), A1 = V(), A2 = V(), A3 = V(), A4 = V(), A5 = V(), A6 
 /** lò xo tới hạn cho một vector tham số: phần tử theo tần số riêng (đầu nhanh hơn thân → tự có overlap) */
 export class Springs {
   constructor() { this.v = {}; }
-  to(k, x, dt, w = 9) { let s = this.v[k]; if (!s) s = this.v[k] = {x, v: 0}; const n = Math.max(1, Math.ceil(dt * w / .5)), h = dt / n; for (let i = 0; i < n; i++) { const a = w * w * (x - s.x) - 2 * w * s.v; s.v += a * h; s.x += s.v * h; } return s.x; }
+  to(k, x, dt, w = 9, z = 1) { let s = this.v[k]; if (!s) s = this.v[k] = {x, v: 0}; const n = Math.max(1, Math.ceil(dt * w / .5)), h = dt / n; for (let i = 0; i < n; i++) { const a = w * w * (x - s.x) - 2 * z * w * s.v; s.v += a * h; s.x += s.v * h; } return s.x; }
   set(k, x) { this.v[k] = {x, v: 0}; return x; }
   clear() { this.v = {}; }
 }
