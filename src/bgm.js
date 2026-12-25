@@ -83,7 +83,7 @@ export function createBgm({userMusic = () => false} = {}) {
   let E = null;
   function endStart(t) {
     if (!E) { const x = el(); x.src = vurl('assets/noel-audio/ride-end.m4a'); E = {x, k: 0, on: true}; x.addEventListener('ended', () => endStop(0, true)); }
-    E.on = true; const x = E.x; if (Number.isFinite(t) && Math.abs(x.currentTime - t) > .7) { try { x.currentTime = t; } catch (e) {} } if (scene) { scene = null; setTimeout(emit, 0); } if (unlocked && x.paused && level() > 0) x.play().catch(() => {}); kick();
+    E.on = true; const x = E.x; if (Number.isFinite(t)) { const d = t - x.currentTime; if (d > .7 || d < -5) { try { x.currentTime = t; } catch (e) {} } else x.playbackRate = d < -.12 ? .97 : 1; }   /* máy khựng → nhạc chạy trước hình: đi chậm lại 3 % cho khớp, không tua lùi (nghe lặp) */ if (scene) { scene = null; setTimeout(emit, 0); } if (unlocked && x.paused && level() > 0) x.play().catch(() => {}); kick();
   }
   function endStop(ms, walk) { const e = E; if (!e || !e.on) return; e.on = false; if (!ms) { e.x.pause(); e.x.removeAttribute('src'); e.x.load(); if (E === e) E = null; } if (walk) setScene('walk'); setTimeout(emit, 0); kick(); }
   function endTick(dt) { const e = E; if (!e) return false; e.k += ((e.on ? 1 : 0) - e.k) * Math.min(1, dt * (e.on ? 9 : 2.6)); const L = level(), x = e.x; x.volume = Math.max(0, Math.min(1, L * 1.25 * e.k)); if (!e.on) { if (e.k < .012) { x.pause(); x.removeAttribute('src'); x.load(); E = null; } } else if (L === 0 && !x.paused) x.pause(); else if (L > 0 && x.paused && unlocked && !x.ended) x.play().catch(() => {}); return true; }
