@@ -1,7 +1,7 @@
 """Thêm model mới vào bộ kit ĐANG CHẠY mà không đụng model cũ: python3 kit_add.py <bake dir> <raw dir> tên…  (rồi node kit_add.mjs, node kit_ktx.mjs <raw> … --keep)"""
 import sys,json,os,numpy as np,cv2
 BK,OUT,*L=sys.argv[1:]; BK+='/'; TX=OUT+'/tex'; os.makedirs(TX,exist_ok=True); W=lambda n,im:cv2.imwrite(f'{TX}/{n}.png',im,[cv2.IMWRITE_PNG_COMPRESSION,1]); J={}
-WIN={'car':-1,'shelter':2,'kiosk':2,'cafe':2}; EM=('tram','kiosk','shelter','cafe','tubtree','clock','crates','phonebooth')
+WIN={'car':-1,'shelter':2,'kiosk':2,'cafe':2}; EM=('tram','kiosk','shelter','cafe','tubtree','clock','crates','phonebooth','brazier','dock')
 for m in L:
     inf=json.load(open(f'{BK}{m}.json'))
     for l in(0,1):

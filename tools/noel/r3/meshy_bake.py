@@ -80,6 +80,8 @@ def glow(X,Nn,col,em):
     elif NAME=='clock': on=(z>.70)&(z<.91)&(np.abs(Nn[:,2])<.45)&(mn>125)
     elif NAME=='crates': on=(z>.87)&(z<.96)&(mn>75)&(col[:,0]>120)
     elif NAME=='phonebooth': on=(z>.52)&(z<.80)&(np.abs(Nn[:,2])<.35)&(col[:,0]>120)&(col[:,0]-col[:,2]>38)&(r<.215)
+    elif NAME=='brazier': on=(z>.42)&(col[:,0]>150)&(col[:,0]-col[:,2]>90)&(r<.35)
+    elif NAME=='dock': on=(col[:,0]>170)&(col[:,1]>110)&(col[:,0]-col[:,2]>85)&(z>.45)
     elif NAME=='tubtree':
         if DOTS is None: g=np.random.default_rng(7); c=HP[(HP[:,2]>.26)&(HP[:,2]<.90)&((HN[:,:2]*HP[:,:2]).sum(1)>.4*np.hypot(HP[:,0],HP[:,1]))]; q=c[g.choice(len(c),4000,False)]; k=[]; [k.append(v) for v in q if len(k)<95 and all(np.linalg.norm(v-w)>.062 for w in k)]; DOTS=cKDTree(np.array(k))
         on=(DOTS.query(X)[0]<.0125)|((z>.925)&(col[:,0]>110)&(col[:,0]-col[:,2]>45))
@@ -105,7 +107,9 @@ for li,(tc,tx) in enumerate(zip(TRI,TEX)):
     r=np.argsort(sc,1)[:,:3]; col=HC[np.take_along_axis(ii,r,1)].astype('f4').mean(1); rough=col[:,3]; col=col[:,:3]; nn=HN[bi]; bad=(nn*Nn).sum(1)<(.1 if li==0 else -.2); nn=np.where(bad[:,None],Nn,nn)
     st=2 if tx>=1024 else 1; sel=((k//tx)%st==0)&((k%tx)%st==0); ka=k[sel]; ima=np.ones(tx*tx,'f4')*-1; ima[ka]=ao(HP[bi[sel]].astype('f8'),HN[bi[sel]].astype('f8')); ima=ima.reshape(tx,tx)[::st,::st]; ok=(ima>=0).astype('f4'); w=cv2.GaussianBlur(ok,(0,0),1.2); ima=np.where(w>1e-3,cv2.GaussianBlur(np.maximum(ima,0),(0,0),1.2)/np.maximum(w,1e-3),1); ima=cv2.resize(ima.astype('f4'),(tx,tx),interpolation=cv2.INTER_LINEAR).ravel()[k]
     hsv=cv2.cvtColor(col.clip(0,255).astype('u1')[None],cv2.COLOR_RGB2HSV)[0].astype('f4'); em=np.clip((hsv[:,1]-95)/50,0,1)*np.clip((hsv[:,2]-165)/45,0,1)*np.clip((hsv[:,0]-13)/3,0,1)*np.clip((33-hsv[:,0])/3,0,1)*np.clip((132-rough)/18,0,1)*EM; ex_=np.clip((col[:,0]-col[:,2])-66,0,None)*(1-em); gy=col.mean(1); kx=np.clip(1-ex_/np.maximum(col[:,0]-col[:,2],1),0,1) if EM else np.ones(len(col)); col=gy[:,None]+(col-gy[:,None])*kx[:,None]
-    if KEEP<1: col=flat(col,KEEP)
+    if KEEP<1:
+        col=flat(col,KEEP); g_={'shrub':1.9,'rock':1.45,'bollard':1.5}.get(NAME,1)
+        if g_>1: dk=np.clip(1-(col.min(1,keepdims=True)-90)/60,0,1); col=np.clip(col*(1+(g_-1)*dk),0,255)
     paint(X,Nn,col,em,nn)
     glow(X,Nn,col,em)
     A4=np.zeros((tx*tx,4),'u1'); NM=np.full((tx*tx,3),128,'u1'); A4[k,:3]=(col*(1-AOK+AOK*ima[:,None]**1.1)*(1-em[:,None])+col*em[:,None]).clip(0,255); A4[k,3]=em*255; NM[k]=((nn*.5+.5)*255).round(); A4=A4.reshape(tx,tx,4); NM=NM.reshape(tx,tx,3); mk=M.reshape(tx,tx).copy()
