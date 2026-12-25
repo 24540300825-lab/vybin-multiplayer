@@ -101,7 +101,8 @@ l1:[0,0,0,0],cl1:[0,0,0,0],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
   xmasin:{name:'Nhà Giáng sinh',room:[0,11.4,-7.4,0.35,3.3],triCol:true,flat:true,wallMats:[],treadNames:[],mezz:[],hide:/^COL_/,
     glass:{front:{x0:0.1,x1:11.3,z:0.33,y0:0,y1:3.3},top:{x0:0.1,x1:11.3,z0:-7.35,z1:0.33,y:3.3}},
     walk0:[0.25,11.15,-7.15,0.22],l1:[0,0,0,0],cl1:[0,0,0,0],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
-    ext:{dx:0.7,dy:-13.51,dz:2.7,hideSeason:/^(XM_House|XM_Door|Walk_XM|XMD4_(Eave|Facade|Gable|Porch)|XMD6_(Fascia|Gable|Porch|Star)|XMD7_Melted|XMD8_(NeedleSprays_XM_House|EdgeLighting))/},
+    ext:{dx:0.7,dy:-13.51,dz:2.7,hideSeason:/^(XM_House|XM_Door|Walk_XM|XMD4_(Eave|Facade|Gable|Porch)|XMD6_(Fascia|Gable|Porch|Star|Small_Contact)|XMD7_Melted|XMD8_NeedleSprays_XM_House)/,
+      cutSeason:{node:/^XMD8_EdgeLighting/,y:.45}},   // ban công nhìn từ trong nhà = đúng ban công thật; dải đèn của nhà chỉ giữ phần chân tường (phần trên viền mái, mà mái đang được cắt)
     doors:[{at:[2.25,1.25,-4.62],to:'game',label:'Xuống Phòng Game'},{at:[5.7,1.25,0.05],to:'xmasdeck',label:'Ra ban công'}],
     spots:[{node:'XM_In_Tree',label:'Trang trí cây thông',id:'xmas_tree'},{node:'XM_In_GiftBench',label:'Gói quà',id:'xmas_gifts'},
       {node:'XM_In_Hearth',label:'Sưởi ấm bên lò sưởi',id:'xmas_fire'},{node:'XM_In_Easel',label:'Vẽ tranh',id:'xmas_paint'},
@@ -114,5 +115,5 @@ if (rooftopSeason(houseLevel())) {
   MAP_CONFIGS.game = {...MAP_CONFIGS.game, doors: MAP_CONFIGS.game.doors.map(d => d.to === 'greenhouse' ? {...d, to: 'xmasin', label: 'Lên Nhà Giáng sinh'} : d),
     spawnFrom: {...MAP_CONFIGS.game.spawnFrom, xmasin: MAP_CONFIGS.game.spawnFrom.greenhouse}, ext: {...MAP_CONFIGS.game.ext, hideSeason: /XM_|XMD\d_/}};
   MAP_CONFIGS.workshop = {...MAP_CONFIGS.workshop, ext: {...MAP_CONFIGS.workshop.ext, hideSeason: /XM_|XMD\d_/}};
-  MAP_CONFIGS.memory = {...MAP_CONFIGS.memory, ext: {...MAP_CONFIGS.memory.ext, hideSeason: /^(XM_PadR|XM_Deck_Support|XM_Ride_Terrace)/}};
+  MAP_CONFIGS.memory = {...MAP_CONFIGS.memory, ext: {...MAP_CONFIGS.memory.ext, hideSeason: /^(XM_PadR|XM_Deck_|XM_Ride_Terrace|XMD\d_)/}};
 }

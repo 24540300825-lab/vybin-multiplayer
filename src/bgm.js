@@ -4,6 +4,7 @@
 //   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
 //   end:<giây> : NHẠC KẾT chuyến xe Noel (assets/noel-audio/ride-end.m4a) — vào ở đoạn bay về, phát tiếp tới HẾT BÀI khi đã xuống xe / đổi map, rồi mới về danh sách walk
 //   santa: SECRET SANTA (lặp, tự nối đuôi vào đầu bằng crossfade) từ lúc nhận nhiệm vụ tới lúc về lại game
+//   ride / unride : khoá nhạc khi đang trên chuyến xe Noel (chuyến xe tự phát nhạc của nó)
 //   off  : im (Workroom tập trung làm việc)
 // Ưu tiên nhạc của người chơi: khi đang bật Lofi / nhạc YouTube → nhạc nền tự nhỏ về 0, tắt nhạc của mình thì nhạc nền lên lại.
 // duck(k, s): nhạc lùi xuống khi có cuộc gọi / âm báo quan trọng. Âm lượng + bật/tắt lưu localStorage 'vyBgm'.
@@ -87,8 +88,14 @@ export function createBgm({userMusic = () => false} = {}) {
   }
   function endStop(ms, walk) { const e = E; if (!e || !e.on) return; e.on = false; if (!ms) { e.x.pause(); e.x.removeAttribute('src'); e.x.load(); if (E === e) E = null; } if (walk) setScene('walk'); setTimeout(emit, 0); kick(); }
   function endTick(dt) { const e = E; if (!e) return false; e.k += ((e.on ? 1 : 0) - e.k) * Math.min(1, dt * (e.on ? 9 : 2.6)); const L = level(), x = e.x; x.volume = Math.max(0, Math.min(1, L * 1.25 * e.k)); if (!e.on) { if (e.k < .012) { x.pause(); x.removeAttribute('src'); x.load(); E = null; } } else if (L === 0 && !x.paused) x.pause(); else if (L > 0 && x.paused && unlocked && !x.ended) x.play().catch(() => {}); return true; }
+  // ĐANG TRÊN XE NOEL: chuyến xe báo 'ride' mỗi giây → mọi lệnh đổi nhạc khác (đổi map, xong Secret Santa, hết bài kết…) chỉ được GHI NHỚ, xuống xe ('unride') mới áp. Mất tín hiệu 12 s (trang game bị đóng) → tự nhả khoá
+  let rideT = 0, rideWant = null; const riding = () => rideT && performance.now() - rideT < 12000;
+  setInterval(() => { if (rideT && !riding()) { rideT = 0; const w = rideWant; rideWant = null; setScene(w || 'walk'); } }, 2000);
   function setScene(s) {
-    if (/^end:/.test(s)) return endStart(parseFloat(s.slice(4)));
+    if (s === 'unride') { rideT = 0; rideWant = null; return; }
+    if (s === 'ride') { rideT = performance.now(); if (E && E.on) endStop(1); if (scene) { scene = null; setTimeout(emit, 0); kick(); } return; }
+    if (riding() && !/^end:/.test(s)) { rideWant = s; return; }
+    if (/^end:/.test(s)) { if (rideT) rideT = performance.now(); return endStart(parseFloat(s.slice(4))); }
     if (E && E.on) { if (s === 'walk') return; endStop(1); }
     s = TRACKS[s] ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
     if (s === 'santa' && decks.santa && !decks.santa.cur) { const d = decks.santa, x = d[d.act]; try { x.currentTime = 0; } catch (e) {} }   // ván mới: nghe từ đầu bài

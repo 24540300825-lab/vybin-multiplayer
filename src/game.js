@@ -337,15 +337,17 @@ ${HANA_COLOR}
   // tầng mùa lễ trên sân thượng (calendar.js → rooftop): ẩn Vườn kính + lounge sân thượng của nhà L2 trong mọi map (vườn + ngoại cảnh của phòng)
   const ROOF=SEASON&&SEASON.rooftop&&SEASON.rooftop.level===HLV?SEASON.rooftop:null;window.__seasonRoof=ROOF?ROOF.season:null;
   const seasonHide=(root,rx)=>{if(!root||!rx)return 0;let n=0;root.traverse(o=>{if(rx.test(o.name||'')){o.visible=false;n++}});return n};
+  const OLD_POTS=/^XMD8_PlanterSpruce/;   // 4 cây thông chậu dựng ban đầu → cây của kit, cùng chỗ (xgarden.js POTS); kit không bật thì giữ cây cũ
   const seasonDecor=(want,into)=>{if(!SEASON_GLBS.length||!into)return 0;let n=0;
     for(const glb of SEASON_GLBS)for(const src of glb.scene.children){const m=/^([a-z0-9]+)(?:@L(\d)(?:-(\d))?)?$/i.exec(src.name||'');if(!m||m[1].toLowerCase()!==want||HLV<(+m[2]||1)||(m[3]&&HLV>+m[3]))continue;
       const c=src.clone(true);c.name='SEASON_'+src.name;into.add(c);n++;
       c.traverse(o=>{const ud=o.userData||{},mm=/^PIN_(.+)$/.exec(o.name||''),lab=ud.pin||ud.Pin;if(!lab&&!mm)return;
         const id=String(ud.id||(mm?mm[1]:o.name)).toLowerCase();SEASON_SPOTS.push({obj:o,label:lab||(mm?mm[1].replace(/_/g,' '):o.name),id:/photobooth/.test(id)?'photobooth':id,season:SEASON.id});
         if(!o.isMesh)o.visible=true})}
+    if(ctx.xgOn)seasonHide(into,OLD_POTS);
     if(n)console.log('[season] '+SEASON.id+': '+n+' nhóm đồ trang trí → '+want);return n};
   seasonDecor(String(ctx.mapId||window.MAPID||'').toLowerCase(),envG.scene);
-  if(ROOF&&MAP_CONFIGS[MAPID]&&MAP_CONFIGS[MAPID].outdoor)seasonHide(envG.scene,ROOF.hide);
+  if(ROOF&&MAP_CONFIGS[MAPID]&&MAP_CONFIGS[MAPID].outdoor)seasonHide(envG.scene,ROOF.hide);if(ctx.xgOn)envG.scene.traverse(o=>{if(OLD_POTS.test(o.name||''))o.traverse(c=>{c.visible=false})});   // ẩn cả mesh con: bước gộp mesh chỉ nhìn visible của chính mesh
   const env=envG.scene;{const LVN=(MAP_CONFIGS[MAPID]||{}).lvNodes;if(LVN){const rm=[];env.traverse(o=>{for(const [lv,rx] of LVN)if(HLV<lv&&rx.test(o.name))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o))}}   // MC.lvNodes=[[cấp,/tên/]]: cầu thang lên tầng chưa xây thì ẩn
   toonify(env);markOcc(env);scene.add(env);env.updateMatrixWorld(true);
   // mẫu Scatter (SF_BiomeProxy_* / SF_SourceProxy_* / SF_BiomeSurface_*: đá, cỏ Plant_01, hoa, bụi, cây) nằm ở gốc toạ độ GLB = góc trước-trái phòng khách → hiện thành cụm đá + lá phẳng dính tường. Chỉ là mẫu cho instancing → ẩn (mesh thường, không đụng InstancedMesh).
@@ -400,7 +402,9 @@ ${HANA_COLOR}
        const f=m=>{if(!m)return m;let c=cl.get(m);if(!c){c=m.clone();c.userData={...m.userData,noOcc:true};cl.set(m,c)}return c};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)})}
     // 25.12: chủ dự án — nhà / gian kế bên KHÔNG bao giờ trong suốt; chỉ cây cối và đồ lẻ chắn tầm nhìn mới mờ (bỏ cờ occW)
     seasonDecor('exterior',extG);   // đồ trang trí ngoài vườn cũng thấy từ trong phòng
-    if(ROOF){seasonHide(extG,ROOF.hide);extG.traverse(o=>{if(/^SEASON_/.test(o.name||'')&&X.hideSeason)seasonHide(o,X.hideSeason)})}   // MC.ext.hideSeason: phần đồ mùa lễ che phòng đang đứng (vd. sàn sân thượng ngay trên trần)
+    if(ROOF){seasonHide(extG,ROOF.hide);extG.traverse(o=>{if(/^SEASON_/.test(o.name||'')&&X.hideSeason)seasonHide(o,X.hideSeason)});
+      if(X.cutSeason){extG.updateMatrixWorld(true);const C=X.cutSeason,v=new THREE.Vector3();extG.traverse(o=>{if(!o.isMesh)return;let hit=false;for(let q=o;q&&q!==extG;q=q.parent)if(C.node.test(q.name))hit=true;if(!hit)return;const g=o.geometry.clone(),pa=g.attributes.position,ix=g.index?g.index.array:[...Array(pa.count).keys()],out=[];
+        for(let t=0;t<ix.length;t+=3){let hi=-1e9;for(let k=0;k<3;k++)hi=Math.max(hi,v.fromBufferAttribute(pa,ix[t+k]).applyMatrix4(o.matrixWorld).y);if(hi<C.y)out.push(ix[t],ix[t+1],ix[t+2])}g.setIndex(out);o.geometry=g})}}   // MC.ext.cutSeason: chỉ giữ phần thấp hơn y. MC.ext.hideSeason: phần đồ mùa lễ che phòng đang đứng (vd. sàn sân thượng ngay trên trần)
     toonify(extG);markOcc(extG,true);console.log('[sty] ngoại cảnh: '+api.stylize(extG));scene.add(extG);extG.updateMatrixWorld(true);
     const E0=MAPS.exterior,dx=X.dx||0,dz=X.dz||0,f=E0.fence;
     const EMC={...E0,fence:[f[0]+dx,f[1]+dx,f[2]+dz,f[3]+dz,f[4]+dx],dropTrees:(E0.dropTrees||[]).map(q=>[q[0]+dx,q[1]+dz]),noPlant:(E0.noPlant||[]).map(b=>[b[0]+dx,b[1]+dx,b[2]+dz,b[3]+dz]),porch:null,walkAreas:null,indoor:true,roomBox:(()=>{const bb=new THREE.Box3();env.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry){o.geometry.computeBoundingBox&&!o.geometry.boundingBox&&o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.y-b.min.y<40&&b.max.x-b.min.x<60)bb.union(b)}});return bb.isEmpty()?null:[bb.min.x,bb.max.x,bb.min.z,bb.max.z]})(),floorY:(E0.floorY||0)+(X.dy||0)};   // dy: phòng tầng trên (nhà L2) → mặt đất vườn nằm thấp hơn sàn phòng

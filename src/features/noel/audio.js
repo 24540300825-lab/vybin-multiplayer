@@ -1,5 +1,5 @@
 // ÂM THANH CHUYẾN XE NOEL (Round 2): nhạc gốc theo bảng cảnh + tiếng nền theo tốc độ / độ cao / nơi bay + tiếng động bám sự kiện thật.
-// - Nhạc (R3): một bài chính RIDING chạy suốt (ride-roof → ride-city), bài kết MAYBE FINAL (ride-end) do vỏ game giữ (src/bgm.js) từ giây END0 của thành phố tới hết bài, kể cả khi đã xuống xe. tools/noel/audio/ride_music.py. Bám đồng hồ cảnh: lệch nhẹ → chỉnh tốc độ 3 %, lệch lớn → nhảy tới đúng chỗ. Âm lượng theo thanh nhạc của người chơi.
+// - Nhạc (R3): một bài chính RIDING chạy suốt (ride-roof → ride-city), bài kết MAYBE FINAL (ride-end) do vỏ game giữ (src/bgm.js) từ giây END0 của thành phố tới hết bài, kể cả khi đã xuống xe. tools/noel/audio/ride_music.py. Cách bám đồng hồ cảnh: noel/music.js. Âm lượng theo thanh nhạc của người chơi.
 // - Tiếng động: 1 tệp gộp (tools/noel/audio/sfx.py), đi qua bus hiệu ứng của game → theo thanh hiệu ứng + nút tắt.
 // - Chân chạm sàn, vó, cú ngồi: bắt từ xương / clip đang chạy, không hẹn giờ. Thoát / huỷ / rớt mạng: stop() tắt mọi vòng lặp, trả nhạc nền của map.
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import {SFX} from '../../sfx.js';
 import {SFX_MAP} from './audio-map.js';
 import {CUES} from './audio-cues.js';
 import {LEN, cue as cueOf} from './timeline.js';
+import {rideMusic} from './music.js';
 import {VO} from './vo-map.js';
 import {mountAmbientSubtitle} from '../../ui/ambient-subtitle.js';
 // phụ đề chuyến xe: chỉ câu có lời (tiếng cười, thở… không ghi) · [tiếng Anh, tiếng Việt]
@@ -19,9 +20,10 @@ const RIVER = {S07A: .15, S07B: .5, S07C: .5, S07D: .6, S08A: .7, S08B: .8, S08C
 
 export const END0 = 150.05, ENDL = END0 - (LEN.city + .55);   // giây CITY nhạc kết vào · cùng mốc đó tính theo đồng hồ LAND
 export async function createRideAudio({camera, G, rig, cast}) {
-  let buf = null, off = 0, loading = null, out = null, loops = null, live = 0, on = false, clock = 0, cueQ = [], seg = '', duck = 0, mv = 0, deerP = [0, 0], airJ = 0, endT = 0, lastV = 0, disposed = false; const feet = new Map(), last = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), M = {};
+  let buf = null, off = 0, loading = null, out = null, loops = null, live = 0, on = false, clock = 0, cueQ = [], seg = '', duck = 0, mv = 0, deerP = [0, 0], airJ = 0, endT = 0, lastV = 0, disposed = false, rideAt = -9; const feet = new Map(), last = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), M = {};
   const log = () => window.__noelAudioLog, r3 = x => Math.round(x * 1000) / 1000;
   for (const k of ['roof', 'city']) { const e = M[k] = new Audio(); e.preload = 'none'; e.src = vurl('assets/noel-audio/ride-' + k + '.m4a'); e.volume = 0; if ('preservesPitch' in e) e.preservesPitch = true; }
+  const MU = rideMusic(M, LEN, {log: (...a) => { if (log()) log().push(['mu', r3(clock), ...a.map(x => typeof x === 'number' ? r3(x) : x)]); }});
   // ---- R3-17 thoại (Vy = V1, Bin = B2): bật / tắt theo nút "Giọng đọc" trong Cài đặt âm thanh
   let vb = null, vL = null, voT = null, voDone = new Set(), voDuck = 1; const talk = {A: 0, B: 0}, voOn = () => /[?&]vo=1/.test(location.search) || !!(window.__vlAmbient && window.__vlAmbient.cfg.voice);
   let sub = null; const subSeen = new Set(), subLang = () => (window.__vlAmbient && window.__vlAmbient.cfg.sub) || 'en', subOff = () => { subSeen.clear(); if (sub) { sub.dispose(); sub = null; } };
@@ -50,16 +52,14 @@ export async function createRideAudio({camera, G, rig, cast}) {
     if (x._sSt !== x.st) { if (x.st === 'seat' && x._sSt === 'hop') play('sit', {v: r === 'A' ? 1 : .85}); x._sSt = x.st; } if (x.st === 'off' && x.st2 === 1 && !x._sLd) { x._sLd = 1; play('step', {v: 1.3}); } } }
   function music(R, dt) {
     const L = window.__vyBgmLevel ? window.__vyBgmLevel() : .45, s = R.seg, t = R.t; duck = Math.max(0, duck - dt * .55); mv += ((R.wait ? .0 : 1) - mv) * (1 - Math.exp(-dt * 3));
-    if (s !== seg) { seg = s; if (log()) log().push(['m', r3(clock), s, r3(t)]); if (window.__vyBgm && !endT) window.__vyBgm("off"); }
+    if (s !== seg) { seg = s; if (log()) log().push(['m', r3(clock), s, r3(t)]); }
+    if (window.__vyBgm && !endT && clock - rideAt > 1) { rideAt = clock; window.__vyBgm('ride'); }   // nhắc lại mỗi giây: không nhạc nền nào chen vào giữa chuyến
     // nhạc kết: gọi mỗi giây để bám đồng hồ (tự nhảy đúng chỗ khi lệch > 0,7 s); một đầu phát duy nhất nên không có mối nối
-    { const te = s === 'city' ? t - END0 : s === 'land' ? t - ENDL : -1; if (te >= 0 && window.__vyBgm) { if (!endT || clock - endT > 1) { if (!endT && log()) log().push(['e', r3(clock), r3(te)]); endT = clock; window.__vyBgm('end:' + te.toFixed(3)); } } else if (endT && te < 0) { endT = 0; window.__vyBgm && window.__vyBgm('off'); } }
-    // KHÔNG NGHE LẠI ĐOẠN NÀO: (1) đuôi ride-roof (từ giây LEN.roof) trùng y nguyên đầu ride-city → nhạc sân thượng tắt hẳn đúng lúc màn đen, nhạc thành phố vào từ đầu đoạn đó; (2) máy khựng làm nhạc chạy trước hình → nhạc CHỜ hình, không bao giờ tua lùi
-    for (const k in M) { const e = M[k], cur = k === s && !(k === 'roof' && (R.wait || t >= LEN.roof - .02)), ahead = e.currentTime - t; if (cur) { if (t < 0 || L <= 0 || R.wait) { if (!e.paused) e.pause(); continue; } if (e.paused && !e.ended) { if (e._st && ahead > .03 && ahead < 4) continue; if (Math.abs(ahead) > .1) e.currentTime = t; if (!e._st) { e._st = 1; e._in = 0; } if (!e._p) { e._p = 1; e.play().then(() => { e._p = 0; }, () => { setTimeout(() => { e._p = 0; }, 600); }); } }
-        const d = t - e.currentTime; if (!e.paused && !e.seeking) { if (d > .7 || d < -4) e.currentTime = t; else if (d < -.30) { e.pause(); continue; } else e.playbackRate = Math.abs(d) > .07 ? cl(1 + d * .5, .97, 1.03) : 1; } e._v = 1; e._in = Math.min(1, (e._in ?? 1) + dt / (k === 'city' ? .9 : .05)); const tail = k === 'roof' ? cl((LEN.roof - .05 - t) / 1.1, 0, 1) : 1; e.volume = cl(L * 1.25 * (1 - duck) * voDuck * e._in * Math.sin(tail * Math.PI / 2), 0, 1); }
-      else if (k === 'roof' && !e.paused && s !== 'land') { e.pause(); e.playbackRate = 1; } else if (!e.paused) { e._v = Math.max(0, (e._v ?? 1) - dt / 1.6); e.volume = cl(L * 1.25 * e._v * e._v, 0, 1); if (e._v <= 0) { e.pause(); e.playbackRate = 1; } } } }
+    { const te = s === 'city' ? t - END0 : s === 'land' ? t - ENDL : -1; if (te >= 0 && window.__vyBgm) { if (!endT || clock - endT > 1) { if (!endT && log()) log().push(['e', r3(clock), r3(te)]); endT = clock; window.__vyBgm('end:' + te.toFixed(3)); } } else if (endT && te < 0) { endT = 0; rideAt = -9; } }
+    MU.step(s, t, !!R.wait, cl(L * 1.25 * (1 - duck) * voDuck, 0, 1), dt); }
   function setLoops(o, dt) { if (log()) { const q = log(); if (!q._t || clock - q._t > .09) { q._t = clock; q.push(['l', r3(clock), Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]))]); } } if (!open()) return; const c = SFX.engine.ctx; for (const n in loops) { const l = loops[n], v = o[n] || 0; if (Math.abs(v - l.v) > .004 || (v === 0 && l.v)) { l.v = v; l.g.gain.setTargetAtTime(v, c.currentTime, .12); } } }
   function step(dt, R, {v = 0, gust = 0, warm = 0} = {}) {
-    if (disposed) return; if (!on) { on = true; for (const k in M) { M[k]._st = 0; M[k]._in = 0; } clock = 0; endT = 0; cueQ = []; seg = ''; feet.clear(); for (const r of ['A', 'B']) if (cast[r]) { cast[r]._sSt = cast[r].st; cast[r]._sLd = 0; } load(); } clock += dt; voice(R, dt); music(R, dt);
+    if (disposed) return; if (!on) { on = true; MU.reset(); rideAt = -9; clock = 0; endT = 0; cueQ = []; seg = ''; feet.clear(); for (const r of ['A', 'B']) if (cast[r]) { cast[r]._sSt = cast[r].st; cast[r]._sLd = 0; } load(); } clock += dt; voice(R, dt); music(R, dt);
     for (let i = cueQ.length - 1; i >= 0; i--) { const q = cueQ[i]; if (q.seg !== R.seg || R.t - q.t > .5) cueQ.splice(i, 1); else if (R.t >= q.t) { cueQ.splice(i, 1); play(q.n, {v: q.v}); } }
     footfalls(); const city = R.seg === 'city', gnd = !city && rig.position.y < .16, P = place(rig.position), near = P.k, id = R.cue ? R.cue.id : '';
     // vó: hai lần chạm mỗi vòng phi; trên không chỉ còn tiếng chuông cổ rất khẽ
@@ -69,6 +69,6 @@ export async function createRideAudio({camera, G, rig, cast}) {
     if (out && out._amb) { const am = city ? 0 : .6; if (out._av !== am) { out._av = am; out._amb.gain.setTargetAtTime(am, SFX.engine.ctx.currentTime, .4); } } lastV = v; }
   function stop(cut = true) { const FD = cut ? 900 : 3200; subOff(); if (!on) return; on = false; seg = ''; cueQ = []; voDone.clear(); voDuck = 1; talk.A = talk.B = 0; if (vL) { try { vL.src.stop(); } catch (e) {} vL = null; } feet.clear(); duck = 0; if (log()) log().push(['x', r3(clock)]);
     for (const k in M) { const e = M[k], v0 = e.volume, t0 = performance.now(); if (e.paused) continue; const it = setInterval(() => { if (on) { clearInterval(it); return; } const u = (performance.now() - t0) / FD; if (u >= 1) { clearInterval(it); e.pause(); e.playbackRate = 1; } else e.volume = v0 * (1 - u) * (1 - u); }, 40); }
-    if (loops) { const c = SFX.engine.ctx, o = out, L = loops; o.gain.setTargetAtTime(0, c.currentTime, .12); if (o._amb) o._amb.gain.setTargetAtTime(1, c.currentTime, .4); setTimeout(() => { for (const n in L) { try { L[n].src.stop(); } catch (e) {} } o.disconnect(); o._lim.disconnect(); }, 900); loops = null; out = null; } if (window.__vyBgm) window.__vyBgm('walk'); void lastV; }
+    if (loops) { const c = SFX.engine.ctx, o = out, L = loops; o.gain.setTargetAtTime(0, c.currentTime, .12); if (o._amb) o._amb.gain.setTargetAtTime(1, c.currentTime, .4); setTimeout(() => { for (const n in L) { try { L[n].src.stop(); } catch (e) {} } o.disconnect(); o._lim.disconnect(); }, 900); loops = null; out = null; } if (window.__vyBgm) { window.__vyBgm('unride'); window.__vyBgm('walk'); } void lastV; }
   return {cue, talk, voTimes, play: PLAY, step, stop, load, get state() { return {on, seg, clock, live, loops: loops ? Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, l.v])) : null, music: Object.fromEntries(Object.entries(M).map(([k, e]) => [k, {paused: e.paused, t: e.currentTime, v: e.volume, rate: e.playbackRate}])), buf: !!buf, off}; }, dispose() { stop(); disposed = true; }};
 }
