@@ -64,9 +64,9 @@ export function buildCity({scene, center, groundY, TU, fog, sun}) {
 
   // ---------- ảnh nhà từ thành phố thật ----------
   const TL = new THREE.TextureLoader(), tx = f => new Promise((ok, no) => TL.load(vurl('assets/xmas/' + f), ok, undefined, no));
-  out.ready = Promise.all([tx('skyline.webp'), tx('skyline_e.webp'), fetch(vurl('assets/xmas/skyline.json')).then(r => r.json())]).then(([ta, te, J]) => {
-    for (const t of [ta, te]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.premultiplyAlpha = false; t.needsUpdate = true; }
-    const by = {}; J.s.forEach(s => { (by[s.id] = by[s.id] || []).push(s); }); const rnd = rng(20261224), IT = [], TR = [], MK = [], LP = [];
+  out.ready = Promise.all([tx('skyline.webp'), tx('skyline_e.webp'), fetch(vurl('assets/xmas/skyline.json')).then(r => r.json()), tx('fir.webp'), fetch(vurl('assets/xmas/fir.json')).then(r => r.json())]).then(([ta, te, J, tf, F]) => {   // fir = cây thông phủ tuyết của thành phố chuyến xe (tools/noel/r3/bake_fir.js)
+    for (const t of [ta, te, tf]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.premultiplyAlpha = false; t.needsUpdate = true; }
+    const by = {}; J.s.filter(s => !/^t\d/.test(s.id)).concat(F.s).forEach(s => { (by[s.id] = by[s.id] || []).push(s); }); const rnd = rng(20261224), IT = [], TR = [], MK = [], LP = [];
     const put = (L, s, r, a, sc, o = {}) => { L.push({s, x: Math.cos(a) * r, z: Math.sin(a) * r, y: (o.y ?? terrainY(r, a)) - (o.sink ?? .7), a: a + (o.yaw || 0), sc, seed: rnd(), k: o.k || 0}); };
     // mốc: đúng thứ tự người chơi sẽ gặp trong chuyến (cây Royal trước cung điện)
     const MARK = [['pal', 676, .062, 1.25, 1], ['roy', 640, .008, 1.3, 2], ['m0', 560, .34, 1.25], ['m0', 610, -.52, 1.15], ['m3', 520, .235, 1.2], ['m1', 480, -.36, 1.2], ['m2', 600, .56, 1.2], ['m0', 520, 1.05, 1.1], ['m1', 560, -1.15, 1.1], ['m0', 560, 2.7, 1], ['m0', 540, -2.35, 1]];
@@ -81,7 +81,7 @@ export function buildCity({scene, center, groundY, TU, fog, sun}) {
     for (let i = 0; i < 2400; i++) { const r = 672 + Math.pow(rnd(), 1.5) * 118, a = rnd() * Math.PI * 2; put(TR, by['t' + (rnd() * 4 | 0)][0], r, a, 1.3 + rnd() * 1.2); }            // rừng phía trên phố
     const card = (L, order, name, tree) => { L.sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z)); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const n = L.length, A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 4);
       L.forEach((q, i) => { A.set([q.x, q.y, q.z, q.a], i * 4); B.set(q.s.u, i * 4); C.set([q.s.m[0] * q.sc, q.s.m[1] * q.sc, q.seed, q.k], i * 4); }); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 4)); g.instanceCount = n;
-      const m = new THREE.ShaderMaterial({uniforms: {...U, uA: {value: ta}, uE: {value: te}, uPxT: {value: new THREE.Vector2(J.w, J.h)}}, fog: false, side: THREE.DoubleSide,
+      const m = new THREE.ShaderMaterial({uniforms: {...U, uA: {value: tree ? tf : ta}, uE: {value: te}, uPxT: {value: tree ? new THREE.Vector2(F.w, F.h) : new THREE.Vector2(J.w, J.h)}}, fog: false, side: THREE.DoubleSide,
         vertexShader: `attribute vec4 iA,iB,iC;varying vec3 vW;varying float vD;varying vec2 vU,vM;varying vec4 vC;varying vec2 vS;
           void main(){float c=cos(iA.w),s=sin(iA.w);vec3 t=vec3(s,0.,-c);vec3 q=iA.xyz+t*(position.x*iC.x)+vec3(0.,position.y*iC.y,0.);vec4 w=modelMatrix*vec4(q,1.);vW=w.xyz;vD=distance(w.xyz,cameraPosition);vU=iB.xy+vec2(position.x+.5,position.y)*iB.zw;vM=vec2((position.x+.5)*iC.x,position.y*iC.y);vC=iC;vS=vec2(iC.x,iC.y);gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z=min(gl_Position.z,gl_Position.w*.99994);}`,
         fragmentShader: COMMON + `uniform sampler2D uA,uE;uniform float uTreeLit;uniform vec2 uPxT;varying vec2 vU,vM,vS;varying vec4 vC;
