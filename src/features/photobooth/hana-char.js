@@ -694,6 +694,9 @@ void main() {
     vec3 Vr = normalize( cameraPosition - vWP ); float nl = dot( Nw, uORKey.xyz ), lk = smoothstep( -0.28, 0.62, nl ); c *= mix( vec3( 1.0 ), mix( uORShC, uORKeyC, lk ), uORKey.w );
     float fr = pow( 1.0 - max( dot( Nw, Vr ), 0.0 ), 2.4 ) * smoothstep( -0.15, 0.55, dot( Nw, uORRim.xyz ) ); c += uORRimC * uORRim.w * fr * ( 0.16 + 0.9 * c );
     gl_FragColor.rgb = c * uOExpo;
+  } else {   // chơi thường: lông trắng (sáng + gần như không màu) đi qua vai sáng mềm, trần 0,93 < ngưỡng quầng chói 0,98 → còn thấy nếp lông, không loá nhoè. Đỏ, da, tóc giữ nguyên
+    vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) ), n = min( c.r, min( c.g, c.b ) ), wh = 1.0 - smoothstep( 0.22, 0.48, ( m - n ) / max( m, 1e-4 ) );
+    if ( m > 0.60 ) c *= mix( 1.0, ( 0.60 + 0.33 * ( 1.0 - exp( -( m - 0.60 ) / 0.52 ) ) ) / m, wh ); gl_FragColor.rgb = c;
   }
   #endif
   #include <tonemapping_fragment>
