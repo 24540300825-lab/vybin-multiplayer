@@ -541,6 +541,15 @@ ${HANA_COLOR}
       else if(x>S.x0-0.16&&x<S.x1+0.16&&z>S.z0&&z<S.z1-0.03){blocked[lv][j*G.W+i]=1;hard[lv][j*G.W+i]=1}}}      // vành đệm bán kính nhân vật dọc hông cầu thang: đường đi không sượt/cắt góc hông
   console.log('colliders',cols[0].length,cols[1].length);
   {const K=NAV_KEEP[MAPID];if(K&&G.W===125&&env.getObjectByName('VL_Foliage_'+({living:'Plant_Bath',bin:'Plant_Bath',vy:'Plant_Bath',game:'Plant_Desk',workshop:'Plant_Living',memory:'Plant_Stairs'})[MAPID]))K.forEach((L,lv)=>{for(let q=0;q<L.length;q+=3){const k=L[q];blocked[lv][k]=L[q+1]&1;hard[lv][k]=L[q+1]>>1;jh[lv][k]=L[q+2]}})}   // đồ hoạ L1/L2 mới, va chạm giữ nguyên
+  // đồ bày thêm trong phòng (lưới gộp Dress_…): chặn theo tam giác thật ở dải chân→hông, nở bằng bán kính nhân vật; bỏ qua ô cầu thang
+  if(!OUTD){const D=[];env.traverse(o=>{if(o.isMesh&&/^Dress_/.test(o.name))D.push(o)});
+    if(D.length){env.updateMatrixWorld(true);const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),r=G.R-.03,rc=Math.ceil(r/G.c);
+      for(const m of D){const pa=m.geometry.attributes.position,ix=m.geometry.index;
+        for(let t=0;t<ix.count;t+=3){a.fromBufferAttribute(pa,ix.getX(t)).applyMatrix4(m.matrixWorld);b.fromBufferAttribute(pa,ix.getX(t+1)).applyMatrix4(m.matrixWorld);c.fromBufferAttribute(pa,ix.getX(t+2)).applyMatrix4(m.matrixWorld);
+          const y0=Math.min(a.y,b.y,c.y),y1=Math.max(a.y,b.y,c.y),lv=y0>=A.L1-.02?1:0,fy=lv?A.L1:A.L0;if(y1<fy+.08||y0>fy+1)continue;const h=Math.min(255,Math.round((y1-fy)*100)),e=Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a)),n=Math.max(1,Math.ceil(e/.06));
+          for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,w=1-u-v,x=a.x*w+b.x*u+c.x*v,z=a.z*w+b.z*u+c.z*v,ci=Math.floor((x-G.x0)/G.c),cj=Math.floor((z-G.z0)/G.c);
+            for(let dj=-rc;dj<=rc;dj++)for(let di=-rc;di<=rc;di++){const p=ci+di,q=cj+dj;if(p<0||q<0||p>=G.W||q>=G.H||di*di+dj*dj>rc*rc)continue;const k=q*G.W+p,cx=G.x0+(p+.5)*G.c,cz=G.z0+(q+.5)*G.c;
+              if(blocked[lv][k]&&!jh[lv][k]||stairs.some(S=>cx>S.x0-.2&&cx<S.x1+.2&&cz>S.z0-.4&&cz<S.z1+.35))continue;blocked[lv][k]=1;if(h>jh[lv][k])jh[lv][k]=h}}}}}}
   window.__G={G,blocked,A,cols,envMeshes,isUnder,CHAIR,stairs,jh,hard,findPath};
   const colGroup=new THREE.Group();colGroup.visible=false;scene.add(colGroup);
   cols.forEach((arr,lv)=>arr.forEach(b=>colGroup.add(new THREE.Box3Helper(b,lv?0x44ff88:0xff5555))));

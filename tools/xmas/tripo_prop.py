@@ -7,7 +7,15 @@ SRC,OUT,DIM,TC,TX=sys.argv[1:6]; DIM=np.array([float(v) for v in DIM.split(',')]
 b=open(SRC,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); o=28+n
 def acc(i): a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; c={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]; return np.frombuffer(b,{5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']],a['count']*c,o+v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
 im=lambda t:cv2.imdecode(np.frombuffer(b,'u1',j['bufferViews'][(q:=j['images'][j['textures'][t['index']]['source']])['bufferView']]['byteLength'],o+j['bufferViews'][q['bufferView']].get('byteOffset',0)),1)[:,:,::-1]
-m=j['materials'][0]; pr=j['meshes'][0]['primitives'][0]; at=pr['attributes']; P,N,UV=[acc(at[k]).astype('f4') for k in('POSITION','NORMAL','TEXCOORD_0')]; I=acc(pr['indices']).reshape(-1,3).astype('i8'); BC,MR,NT=im(m['pbrMetallicRoughness']['baseColorTexture']),im(m['pbrMetallicRoughness']['metallicRoughnessTexture']),im(m['normalTexture'])
+_ps=[[],[],[],[]]; MI=[]; MATS=[]; _k=0; one=np.ones((8,8,3),'u1')
+for me in j['meshes']:          # gộp mọi phần lưới, mỗi phần nhớ vật liệu của mình
+    for pr in me['primitives']:
+        if j['materials'][pr.get('material',0)].get('alphaMode')=='BLEND': continue      # mặt kính: bỏ
+        a_=pr['attributes']; p_=acc(a_['POSITION']).astype('f4'); f_=acc(pr['indices']).reshape(-1,3).astype('i8'); m=j['materials'][pr.get('material',0)]; q_=m.get('pbrMetallicRoughness',{}); t_=lambda d,k,f:im(d[k]) if k in d else (one*f).astype('u1')
+        _ps[0].append(p_); _ps[1].append(acc(a_['NORMAL']).astype('f4')); _ps[2].append(acc(a_['TEXCOORD_0']).astype('f4') if 'TEXCOORD_0' in a_ else np.zeros((len(p_),2),'f4')); _ps[3].append(f_+_k); _k+=len(p_); MI+=[len(MATS)]*len(p_)
+        cf=np.array(q_.get('baseColorFactor',[1,1,1,1])[:3]); MATS.append((np.clip(t_(q_,'baseColorTexture',255).astype('f4')*cf**(1/2.2),0,255).astype('u1'),np.clip(t_(q_,'metallicRoughnessTexture',255).astype('f4')*[1,q_.get('roughnessFactor',1),q_.get('metallicFactor',1)],0,255).astype('u1'),t_(m,'normalTexture',np.array([128,128,255])),m.get('alphaMode','OPAQUE')))
+P,N,UV,I=map(np.concatenate,_ps); MI=np.array(MI,'f4'); UV=np.c_[UV,MI].astype('f4')      # UV cột 3 = số vật liệu
+if any(x[3]!='OPAQUE' for x in MATS): print('CÓ vật liệu trong suốt',[x[3] for x in MATS])
 N=N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9)
 def clip(P,N,U,I,ax,x0,keep):      # cắt lưới bằng mặt phẳng trục ax = x0, giữ phía keep (±1); đỉnh cắt nội suy
     d=(P[:,ax]-x0)*keep; s=d[I]>=0; c=s.sum(1); F=[I[c==3]]; nP,nN,nU=[P],[N],[U]; base=len(P)
@@ -26,7 +34,7 @@ if 'tallest' in sys.argv:      # chỉ lấy món cao nhất trong bộ (ấm tr
     from scipy.sparse import coo_matrix as CM; from scipy.sparse.csgraph import connected_components as CC
     w_=np.unique(P.round(5),axis=0,return_inverse=True)[1].reshape(-1); E=w_[I]; k=w_.max()+1; cc=CC(CM((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,2]])),(k,k)),False)[1][w_]; t_=np.argmax(P[:,1]); c0=P[cc==cc[t_]].mean(0); R0=.13*float(1); ids=[i for i in np.unique(cc) if np.hypot(*(P[cc==i].mean(0)-c0)[[0,2]])<R0]; I=I[np.isin(cc[I[:,0]],ids)]; u,iv=np.unique(I,return_inverse=True); P,N,UV,I=P[u],N[u],UV[u],iv.reshape(-1,3); print('lấy',len(ids),'mảnh',np.ptp(P,0).round(3))
 if YAW: c,s=math.cos(math.radians(YAW)),math.sin(math.radians(YAW)); Q=np.array([[c,0,s],[0,1,0],[-s,0,c]],'f4'); P,N=P@Q.T,N@Q.T
-lo,hi=P.min(0),P.max(0); K=np.where(DIM>0,DIM/(hi-lo),0); K=np.where(K>0,K,K[K>0].min()); DIM=K*(hi-lo); P=((P-[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])*K).astype('f4'); N=(N/K).astype('f4'); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('kéo theo trục',(K/K.min()).round(3))
+lo,hi=P.min(0),P.max(0); DIM=(hi-lo) if not DIM.any() else DIM; K=np.where(DIM>0,DIM/(hi-lo),0); K=np.where(K>0,K,K[K>0].min()); DIM=K*(hi-lo); P=((P-[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])*K).astype('f4'); N=(N/K).astype('f4'); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('kéo theo trục',(K/K.min()).round(3))
 q=np.round(P*1e5).astype('i8'); _,fi,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); W=P[fi]; F=inv.reshape(-1)[I]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
 if SM:=SMO:      # làm mềm nếp nhăn sâu (Taubin) để đèn không cắt thành vệt đen; pháp tuyến gốc chỉ giữ 35%
     from scipy.sparse import coo_matrix,diags
@@ -47,17 +55,24 @@ for off in(.006,.02):
     ht,ri,lc=HR.intersects_id((X+Nn*off*D).astype('f8'),(-Nn).astype('f8'),multiple_hits=False,return_locations=True); dd=np.linalg.norm(lc-X[ri],axis=1); fn=np.cross(P[I[ht][:,1]]-P[I[ht][:,0]],P[I[ht][:,2]]-P[I[ht][:,0]]); ok=(dd<best[ri])&(dd<off*D*1.5)&((fn*Nn[ri]).sum(1)>0); tri[ri[ok]]=ht[ok]; loc[ri[ok]]=lc[ok]; best[ri[ok]]=dd[ok]
 mi=tri<0; print('bắn trượt',round(mi.mean(),4)); nv=T.query(X[mi])[1]; tof=np.zeros(len(P),'i8'); tof[I.ravel()]=np.repeat(np.arange(len(I)),3); tri[mi]=tof[nv]; loc[mi]=P[nv]
 Tq=I[tri]; w=np.nan_to_num(trimesh.triangles.points_to_barycentric(P[Tq],loc)).clip(0,1); w/=w.sum(1,keepdims=True)+1e-9; hn=(N[Tq]*w[:,:,None]).sum(1); hu=(UV[Tq]*w[:,:,None]).sum(1).astype('f4')
-sam=lambda im:np.concatenate([cv2.remap(im,(hu[i:i+30000,0]*im.shape[1]-.5)[None],(hu[i:i+30000,1]*im.shape[0]-.5)[None],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0] for i in range(0,len(hu),30000)]).astype('f4')
+HM=UV[I[tri][:,0],2].astype(int)
+def sam(ch):
+    r=np.zeros((len(hu),3),'f4')
+    for mi in np.unique(HM):
+        im=MATS[mi][ch]; w_=np.flatnonzero(HM==mi); u_=np.mod(hu[w_,:2],1)
+        for i in range(0,len(w_),30000): r[w_[i:i+30000]]=cv2.remap(im,(u_[i:i+30000,0]*im.shape[1]-.5)[None].astype('f4'),(u_[i:i+30000,1]*im.shape[0]-.5)[None].astype('f4'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)[0].reshape(-1,3)
+    return r
 def frame(p,u,n):      # khung tiếp tuyến giống three.js (đạo hàm), v hướng lên
+    u=u[:,:,:2]
     a,b_=p[:,1]-p[:,0],p[:,2]-p[:,0]; du,dv=u[:,1]-u[:,0],u[:,2]-u[:,0]; det=du[:,0]*dv[:,1]-du[:,1]*dv[:,0]; det=np.where(np.abs(det)<1e-14,1e-14,det)[:,None]; t=(a*dv[:,1:]-b_*du[:,1:])/det; bt=-(b_*du[:,:1]-a*dv[:,:1])/det
     t=t-n*(t*n).sum(1,keepdims=True); bt=bt-n*(bt*n).sum(1,keepdims=True); return t/(np.linalg.norm(t,axis=1,keepdims=True)+1e-9),bt/(np.linalg.norm(bt,axis=1,keepdims=True)+1e-9)
-hn/=np.linalg.norm(hn,axis=1,keepdims=True)+1e-9; t,bt=frame(P[Tq],UV[Tq],hn); d=sam(NT)/127.5-1; wn=t*d[:,:1]+bt*d[:,1:2]+hn*d[:,2:]; wn/=np.linalg.norm(wn,axis=1,keepdims=True)+1e-9
+hn/=np.linalg.norm(hn,axis=1,keepdims=True)+1e-9; t,bt=frame(P[Tq],UV[Tq],hn); d=sam(2)/127.5-1; wn=t*d[:,:1]+bt*d[:,1:2]+hn*d[:,2:]; wn/=np.linalg.norm(wn,axis=1,keepdims=True)+1e-9
 fid=np.full(TX*TX,-1,'i4'); idm=np.full((TX,TX),-1,'i4'); [cv2.fillConvexPoly(idm,np.round((uv[t_]*TX-.5)*16).astype('i4'),i,cv2.LINE_8,4) for i,t_ in enumerate(G2)]; fk=idm.ravel()[k]; fk[fk<0]=0; tl,bl=frame(V2[G2[fk]],uv[G2[fk]],Nn); nt=np.stack([(wn*tl).sum(1),(wn*bl).sum(1),(wn*Nn).sum(1).clip(.15,1)],1); nt/=np.linalg.norm(nt,axis=1,keepdims=True)
 rg=np.random.default_rng(3); h_=np.zeros(len(X),'f4'); SX=X+Nn*.004*D
 for i in range(40):
     d=rg.normal(size=X.shape); d/=np.linalg.norm(d,axis=1,keepdims=True); d+=wn*1.02; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; _,ri,lc=HR.intersects_id(SX,d,multiple_hits=False,return_locations=True); h_[ri]+=np.clip(1-np.linalg.norm(lc-SX[ri],axis=1)/(.16*D),0,1)
 A=np.ones(TX*TX,'f4'); A[k]=1-h_/40; W_=cv2.GaussianBlur(M.reshape(TX,TX).astype('f4'),(0,0),1.5); A=(cv2.GaussianBlur((A*M).reshape(TX,TX),(0,0),1.5)/np.maximum(W_,1e-3)).ravel(); ao=A[k,None]
-col=flat(sam(BC),KEEP) if KEEP<1 else sam(BC); mr=sam(MR); mr[:,1]=np.maximum(mr[:,1],RMIN); out=[np.zeros((TX*TX,3),'f4') for _ in range(3)]; out[0][k]=GAIN*col*(1-AOK+AOK*ao); out[1][k]=(nt*.5+.5)*255; out[2][k]=np.c_[ao*255,mr[:,1:2],mr[:,2:3]]
+col=flat(sam(0),KEEP) if KEEP<1 else sam(0); mr=sam(1); mr[:,1]=np.maximum(mr[:,1],RMIN); out=[np.zeros((TX*TX,3),'f4') for _ in range(3)]; out[0][k]=GAIN*col*(1-AOK+AOK*ao); out[1][k]=(nt*.5+.5)*255; out[2][k]=np.c_[ao*255,mr[:,1:2],mr[:,2:3]]
 mk=M.reshape(TX,TX).astype('f4'); im3=[x.reshape(TX,TX,3) for x in out]
 for _ in range(10):
     w_=cv2.blur(mk,(3,3)); nw=(mk==0)&(w_>0)
