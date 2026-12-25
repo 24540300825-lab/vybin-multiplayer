@@ -135,7 +135,7 @@ uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
 #ifdef HANA_OUT
 // ngoài map: Shader-to-RGB của Diffuse trắng dưới mặt trời + trời / đất + đèn đêm của game (cùng thang giá trị với đèn studio)
-uniform float uFur; uniform vec3 uOExpo; uniform vec4 uORKey, uORRim; uniform float uORHair; uniform vec3 uORKeyC, uORShC, uORRimC; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
+uniform float uFur; uniform vec4 uFuE; uniform vec3 uFuB, uFuH, uFuM, uFuD; uniform vec3 uOExpo; uniform vec4 uORKey, uORRim; uniform float uORHair; uniform vec3 uORKeyC, uORShC, uORRimC; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
 vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   vec3 s = uOSunC * max( dot( Nw, uOSunDir ), 0.0 ) + mix( uOGndC, uOSkyC, 0.5 + 0.5 * Nw.y );
   for ( int i = 0; i < 6; i++ ) { if ( float( i ) >= uOLN ) break; vec3 d = uOLP[ i ].xyz - Pw; float r2 = max( dot( d, d ), 1e-3 );
@@ -688,13 +688,18 @@ void main() {
   #endif
   gl_FragColor = vec4( uNoGrade > 0.5 ? rc : hGrade( rc ), 1.0 );   // grade chỉ cho nhân vật (set: uNoGrade = 1)
   #ifdef HANA_OUT
+  if ( uFur > 0.5 && uFuE.w > 0.0 ) {   // lông / râu / vải trắng ăn ánh sáng như da và đồ (chủ dự án, 25/12): cùng nguồn sáng, cùng ranh bóng của nhân vật; mép mềm theo vải, nếp gấp tối thêm. uFuE.w = 0 → bản cũ
+    vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) ); if ( m > 0.62 ) c *= ( 0.62 + 0.30 * ( 1.0 - exp( -( m - 0.62 ) / 0.45 ) ) ) / m;
+    float fv = bBW( hCaptureB( Nw, vWP ) ) + dot( Nw, uFuB ), fw = max( uFuE.w * 3.0, 0.02 ), fa = smoothstep( uFuE.x - fw, uFuE.x + fw, fv ), fb = smoothstep( uFuE.y - fw, uFuE.y + fw * 1.6, fv ), fc = smoothstep( uFuE.y, uFuE.z + fw * 2.0, fv );
+    gl_FragColor.rgb = c * mix( uFuD, mix( uFuM, mix( vec3( 0.92 ), vec3( 1.06 ), fc ) * uFuH, fb ), fa );
+  }
   if ( uOExpo.x < 0.999 ) {   // ánh sáng quay phim (chỉ chuyến xe Noel; mặc định uOExpo = 1 → bỏ qua, y như cũ): vai sáng mềm cho vải trắng, khối sáng–tối theo đèn chính, viền trời
     vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); if ( uORHair > 0.0 ) { float hx = max( c.r, max( c.g, c.b ) ), hn = min( c.r, min( c.g, c.b ) ), hs = smoothstep( 0.30, 0.62, ( hx - hn ) / max( hx, 1e-4 ) ) * uORHair; c = mix( c, vec3( 1.06, 0.97, 0.90 ) * ( 0.30 * hx + 0.30 * hn ), hs ); }   // tóc đen: vệt loáng theo khối, bỏ sọc cam bão hoà (chỉ khi quay cảnh Secret Santa; mặc định 0)
     float m = max( c.r, max( c.g, c.b ) ); if ( m > 0.55 ) c *= ( 0.55 + 0.38 * ( 1.0 - exp( -( m - 0.55 ) / 0.42 ) ) ) / m;
     vec3 Vr = normalize( cameraPosition - vWP ); float nl = dot( Nw, uORKey.xyz ), lk = smoothstep( -0.28, 0.62, nl ); c *= mix( vec3( 1.0 ), mix( uORShC, uORKeyC, lk ), uORKey.w );
     float fr = pow( 1.0 - max( dot( Nw, Vr ), 0.0 ), 2.4 ) * smoothstep( -0.15, 0.55, dot( Nw, uORRim.xyz ) ); c += uORRimC * uORRim.w * fr * ( 0.16 + 0.9 * c );
     gl_FragColor.rgb = c * uOExpo;
-  } else if ( uFur > 0.5 ) {   // chơi thường, CHỈ lông / râu trắng: bóng xanh bạc và midtone giữ NGUYÊN như bản gốc (chủ dự án, 25/12); chỉ ghìm phần sáng nhất (> 0,82) để quầng chói còn nhẹ, không nhoè
+  } else if ( uFur > 0.5 && uFuE.w <= 0.0 ) {   // chơi thường, CHỈ lông / râu trắng: bóng xanh bạc và midtone giữ NGUYÊN như bản gốc (chủ dự án, 25/12); chỉ ghìm phần sáng nhất (> 0,82) để quầng chói còn nhẹ, không nhoè
     vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) );
     if ( m > 0.82 ) c *= ( 0.82 + 0.40 * ( 1.0 - exp( -( m - 0.82 ) / 0.40 ) ) ) / m; gl_FragColor.rgb = c;
   }
