@@ -12,7 +12,7 @@ import {vurl} from './manifest.js';   // assets/ cache immutable → luôn kèm 
 const PB = 'assets/photobooth/';
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};          // tắt gạch bóng (Pattern A / B) trên da, tóc, mặt — như photobooth
 const EYE_MAT = 'EYE.003';
-const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex.png'};
+const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex_t2.png'};
 const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };   // = bộ nướng
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');
 const src = o => (o.userData && o.userData.sourceName) || o.name;

@@ -68,7 +68,7 @@ const DEPTH_PUSH = {'Retopo_geometry_0.003': 0.012};
 const NO_RECV_SHADOW = new Set(['mesh_node.013', 'CHAR_GEO_Retopo_Object_2.001']);   // râu, ria của Bin
 const EYE_MAT = 'EYE.003';   // vật liệu mắt dùng chung cho Bin + Vy (EYE.004 chỉ khác màu bóng)
 // Blender: ảnh trong graph HANA → file trong hana/
-const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex.png'};
+const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex_t2.png'};
 
 const src = o => (o.userData && (o.userData.sourceName || o.userData.sourceCollection)) || o.name;
 const findSrc = (root, n) => { let f = null; root.traverse(o => { if (!f && src(o) === n) f = o; }); return f; };
