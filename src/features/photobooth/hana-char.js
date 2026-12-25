@@ -135,7 +135,7 @@ uniform vec3 uBLPos[2]; uniform vec3 uBLPow[2]; uniform vec3 uBLSpotDir; uniform
 // = Shader to RGB của Diffuse trắng trong EEVEE với đèn của scene (toạ độ Blender, World đen): Σ P·cosθ/(4π²d²)·màu; Spot: cone + bóng đổ
 #ifdef HANA_OUT
 // ngoài map: Shader-to-RGB của Diffuse trắng dưới mặt trời + trời / đất + đèn đêm của game (cùng thang giá trị với đèn studio)
-uniform vec3 uOExpo; uniform vec4 uORKey, uORRim; uniform float uORHair; uniform vec3 uORKeyC, uORShC, uORRimC; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
+uniform float uFur; uniform vec3 uOExpo; uniform vec4 uORKey, uORRim; uniform float uORHair; uniform vec3 uORKeyC, uORShC, uORRimC; uniform vec3 uOSunDir, uOSunC, uOSkyC, uOGndC; uniform vec4 uOLP[ 6 ]; uniform vec3 uOLC; uniform float uOLN;
 vec3 hCaptureB( vec3 Nw, vec3 Pw ) {
   vec3 s = uOSunC * max( dot( Nw, uOSunDir ), 0.0 ) + mix( uOGndC, uOSkyC, 0.5 + 0.5 * Nw.y );
   for ( int i = 0; i < 6; i++ ) { if ( float( i ) >= uOLN ) break; vec3 d = uOLP[ i ].xyz - Pw; float r2 = max( dot( d, d ), 1e-3 );
@@ -694,9 +694,9 @@ void main() {
     vec3 Vr = normalize( cameraPosition - vWP ); float nl = dot( Nw, uORKey.xyz ), lk = smoothstep( -0.28, 0.62, nl ); c *= mix( vec3( 1.0 ), mix( uORShC, uORKeyC, lk ), uORKey.w );
     float fr = pow( 1.0 - max( dot( Nw, Vr ), 0.0 ), 2.4 ) * smoothstep( -0.15, 0.55, dot( Nw, uORRim.xyz ) ); c += uORRimC * uORRim.w * fr * ( 0.16 + 0.9 * c );
     gl_FragColor.rgb = c * uOExpo;
-  } else {   // chơi thường: lông trắng (sáng + gần như không màu) đi qua vai sáng mềm, trần 0,93 < ngưỡng quầng chói 0,98 → còn thấy nếp lông, không loá nhoè. Đỏ, da, tóc giữ nguyên
-    vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) ), n = min( c.r, min( c.g, c.b ) ), wh = 1.0 - smoothstep( 0.22, 0.48, ( m - n ) / max( m, 1e-4 ) );
-    if ( m > 0.60 ) c *= mix( 1.0, ( 0.60 + 0.33 * ( 1.0 - exp( -( m - 0.60 ) / 0.52 ) ) ) / m, wh ); gl_FragColor.rgb = c;
+  } else if ( uFur > 0.5 ) {   // chơi thường, CHỈ lông / râu trắng: bóng xanh bạc và midtone giữ NGUYÊN như bản gốc (chủ dự án, 25/12); chỉ ghìm phần sáng nhất (> 0,82) để quầng chói còn nhẹ, không nhoè
+    vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) );
+    if ( m > 0.82 ) c *= ( 0.82 + 0.40 * ( 1.0 - exp( -( m - 0.82 ) / 0.40 ) ) ) / m; gl_FragColor.rgb = c;
   }
   #endif
   #include <tonemapping_fragment>
