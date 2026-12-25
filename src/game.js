@@ -359,8 +359,9 @@ ${HANA_COLOR}
 
   // anchors
   // ULTRA ở thời điểm dựng cảnh: chọn trực tiếp 'ultra', preset "Điện ảnh", hoặc 'auto' trên GPU rời (RTX…) — HUD có thể áp preset SAU khi cảnh đã dựng
-  function wantUltra(){if(TP.quality==='ultra')return true;let g='';try{g=JSON.parse(localStorage.getItem('vyGfx')||'""')}catch(e){}if(g==='Điện ảnh')return true;
-    if(TP.quality==='auto'||g==='Tự động'){try{const c=renderer.getContext(),e=c.getExtension('WEBGL_debug_renderer_info');return !!e&&/NVIDIA|GeForce|RTX|Radeon (RX|Pro)|Apple M[2-9]/i.test(c.getParameter(e.UNMASKED_RENDERER_WEBGL))}catch(e){}}return false}
+  // Lúc này TP.quality luôn còn là 'auto' (HUD áp sau) → phải đọc mức người chơi ĐÃ CHỌN; chọn mức nào dựng đúng mức đó. Apple M bản thường (đồ hoạ tích hợp, chung RAM) không xếp chung với card rời; chỉ Pro / Max / Ultra
+  function wantUltra(){if(TP.quality==='ultra')return true;let g='';try{g=JSON.parse(localStorage.getItem('vyGfx')||'""')}catch(e){}if(g==='Điện ảnh')return true;if(g&&g!=='Tự động')return false;
+    if(TP.quality==='auto'||g==='Tự động'){try{const c=renderer.getContext(),e=c.getExtension('WEBGL_debug_renderer_info');return !!e&&/NVIDIA|GeForce|RTX|Radeon (RX|Pro)|Apple M\d+ (Pro|Max|Ultra)/i.test(c.getParameter(e.UNMASKED_RENDERER_WEBGL))}catch(e){}}return false}
   const MAPS=MAP_CONFIGS;
   const MC=MAPS[MAPID]||MAPS.living;const OUTD=!!MC.outdoor;STY.setWallNames(MC.wallMats);if(!OUTD)sun.shadow.mapSize.set(2048,2048);TU.uInHK.value=OUTD?0:1;bindTU(TU);
   if(OUTD){const sp=MC.spawn.vy;controls.target.set(sp[0],A0y(MC)+1,sp[1]);camera.fov=30;camera.updateProjectionMatrix();camera.position.set(sp[0]+7.2,A0y(MC)+9,sp[1]+11.4);controls.minDistance=5;controls.maxDistance=28;controls.update();
@@ -1960,7 +1961,7 @@ ${HANA_COLOR}
       const f=Math.min(1,Math.max(0.05,1.05-d/26));const vis=d<62,sh=d<13;let n=Math.ceil(u.n*f);
       if(c.visible!==vis)c.visible=vis;if(c.count!==n)c.count=n;if(c.castShadow!==sh)c.castShadow=sh}}
   // GPU rời (NVIDIA / AMD Radeon RX / Intel Arc / Apple M) → cho phép mức 'ultra' khi đang dư sức (độ phân giải đã lên trần); có trễ để không nhảy qua lại
-  const DISCRETE=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return !!e&&/NVIDIA|GeForce|RTX|GTX|Radeon (RX|Pro)|Arc|Apple M/i.test(g.getParameter(e.UNMASKED_RENDERER_WEBGL))}catch(e){return false}})();
+  const DISCRETE=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return !!e&&/NVIDIA|GeForce|RTX|GTX|Radeon (RX|Pro)|Arc|Apple M\d+ (Pro|Max|Ultra)/i.test(g.getParameter(e.UNMASKED_RENDERER_WEBGL))}catch(e){return false}})();
   function autoLvl(){return curPR<0.8?'low':curPR<1.1?'medium':(DISCRETE&&curPR>=(curLvl==='ultra'?1.05:1.2))?'ultra':'high'}
   const lvlOf=()=>TP.quality==='auto'?autoLvl():TP.quality;
   let curIn='';

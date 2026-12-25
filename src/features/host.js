@@ -1,5 +1,5 @@
 import {ic} from '../ui/icons.js';
-import {PROTO} from '../version.js';
+import {PROTO, RELOAD_KEY} from '../version.js';
 // Khung "tính năng" (minigame, emote, công cụ…) cắm vào game mà KHÔNG sửa code lõi.
 // Mỗi tính năng là 1 module: export default {id, init(ctx)}. Lỗi trong 1 tính năng không làm sập game hay các tính năng khác.
 // Mạng: ctx.send(kind, data) / ctx.on(kind, fn) — tự gắn nhãn theo id nên các tính năng không đụng nhau; bản cũ chưa có tính năng đó sẽ bỏ qua.
@@ -37,7 +37,7 @@ export function createFeatureHost({sess = null, api = null, slot = null, other =
       },
       on(kind, fn) { (hs[kind] ||= []).push(fn); return () => { hs[kind] = (hs[kind] || []).filter(x => x !== fn); }; },
       /** hai máy khác giao thức (một bên chưa tải lại trang sau khi cập nhật game) → không cho mở trò chung. Trả true nếu đã chặn */
-      stale() { const pv = sess && sess.peer && sess.peer.pv; if (pv == null || pv === PROTO) return false; toast('Hai máy đang chạy hai bản game khác nhau. Cả hai bấm Ctrl + F5 rồi rủ lại nhé', 5000); return true; },
+      stale() { const pv = sess && sess.peer && sess.peer.pv; if (pv == null || pv === PROTO) return false; toast(`Hai máy đang chạy hai bản game khác nhau. Cả hai tải lại trang (máy này: ${RELOAD_KEY}) rồi rủ lại nhé`, 5000); return true; },
       onPeer: fn => sess ? sess.on('peer', fn) : () => {},
       store: {
         get(k, d) { try { const v = localStorage.getItem(key(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },

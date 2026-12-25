@@ -1,5 +1,5 @@
 // Điểm khởi động: cấu hình → (multiplayer) giữ slot BIN/VY → nạp asset của map + nhân vật của mình → dựng game → gắn mạng/chat/voice.
-import {APP_VERSION} from './version.js';
+import {APP_VERSION, RELOAD_KEY} from './version.js';
 import {CONFIG} from './config.js';
 import * as Assets from './assets.js';
 import {MAP_LIST, DEFAULT_MAP, isMap, mapOpen, mapAssets, extAsset, goToMap, prefetchMap, mapReplacedBy} from './maps.js';
@@ -137,7 +137,7 @@ async function boot() {
       if (m.k !== 's' || !m.mp || !isMap(m.mp) || !api.setRemoteVisible) return;
       api.setRemoteVisible(m.mp === mapId);
     });
-    sess.on('version', v => toast(v.mismatch ? '⚠️ Hai máy đang chạy bản game khác nhau — bấm Ctrl+F5 (tải lại) để chơi đồng bộ' : 'Đối phương đang chạy bản game khác — nếu thấy lạ, bấm Ctrl+F5'));
+    sess.on('version', v => toast(v.mismatch ? `⚠️ Hai máy đang chạy bản game khác nhau — bấm ${RELOAD_KEY} (tải lại) để chơi đồng bộ` : `Đối phương đang chạy bản game khác — nếu thấy lạ, bấm ${RELOAD_KEY}`));
     const chat = SH ? SH.chat : new Chat(sess), voice = SH ? SH.voice : new Voice(sess);
     const ui = mountMpUi({sess, chat, voice});
     try { const {mountCallRing} = await import('./ui/call-ring.js'); mountCallRing({voice, sess, toast, other}); } catch (e) { console.warn('call-ring', e); }

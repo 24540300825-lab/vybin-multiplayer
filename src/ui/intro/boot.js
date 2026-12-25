@@ -69,10 +69,14 @@
     if (glow) { an(st, [{filter: 'brightness(1)'}, {filter: 'brightness(1.35)', offset: .4}, {filter: 'brightness(2.6)'}], {duration: T, easing: 'cubic-bezier(.45,0,.75,.6)'});
       an(g, [{opacity: 0, transform: 'scale(.35)'}, {opacity: .85, transform: 'scale(.8)', offset: .5}, {opacity: 1, transform: 'scale(1.9)'}], {duration: T, easing: 'cubic-bezier(.4,0,.6,1)'}) }
     an(f, [{opacity: 0}, {opacity: 1}], {duration: glow ? 750 : T, delay: glow ? T - 750 : 0, easing: 'cubic-bezier(.5,0,.4,1)'});
-    setTimeout(function () { st.remove(); g.remove(); hush(); urls.forEach(function (u) { URL.revokeObjectURL(u) }); okDone();   /* đã trắng hẳn: mới cho game bắt đầu nạp */
+    setTimeout(function () { st.remove(); g.remove(); hush(); urls.forEach(function (u) { URL.revokeObjectURL(u) });
       var t0 = performance.now(); (function wait() { var c = D.getElementById('lcv'), run = c && c.classList.contains('live'), t = performance.now() - t0;
-        if ((run && t > 450) || t > 9000 || (!c && t > 900)) { root.style.pointerEvents = 'none'; root.style.background = 'none'; K.remove(); an(f, [{opacity: 1}, {opacity: 0}], {duration: 950, easing: 'cubic-bezier(.45,0,.35,1)'}).onfinish = function () { root.remove(); if (AC) AC.close().catch(function () {}); off() } }
+        if ((run && t > 350) || t > 4500 || (!c && t > 900)) { root.style.pointerEvents = 'none'; root.style.background = 'none'; K.remove(); fade(f, 1300, function () { root.remove(); if (AC) AC.close().catch(function () {}); off(); okDone() }) }   /* trắng tan HẾT rồi mới cho game nạp: game dồn việc cho card đồ hoạ đúng lúc này thì đoạn tan bị nuốt, nhìn như cắt cảnh */
         else setTimeout(wait, 40) })() }, T + 60) }
+  /* tan theo từng khung thật: khung nào trễ cũng chỉ tính tối đa 34 ms → máy khựng thì tan chậm lại, không bao giờ nhảy cóc. Tab ẩn / quá 6 s: kết thúc luôn, không giữ đường vào game */
+  function fade(el, ms, cb) { var k = 0, p = 0, end = false, s0 = performance.now(), fin = function () { if (end) return; end = true; clearInterval(g); cb() }; el.getAnimations().forEach(function (a) { a.cancel() }); el.style.opacity = 1; el.style.willChange = 'opacity';
+    var g = setInterval(function () { if (D.hidden || performance.now() - s0 > 6000) fin() }, 300);
+    requestAnimationFrame(function f(t) { if (end) return; if (p) k = Math.min(1, k + Math.min(34, t - p) / ms); p = t; el.style.opacity = 1 - k * k * (3 - 2 * k); if (k < 1) requestAnimationFrame(f); else fin() }) }
   /* cứ .25 s: nạp trước đoạn chờ, hiện nút, canh phim đứng */
   wd = setInterval(function () { if (D.hidden) { still = 0; return }
     var v = I.step === 'logo' ? A : M;
