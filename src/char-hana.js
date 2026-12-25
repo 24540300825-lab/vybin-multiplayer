@@ -12,6 +12,17 @@ import {vurl} from './manifest.js';   // assets/ cache immutable → luôn kèm 
 const PB = 'assets/photobooth/';
 const NPR_PATTERN = {G0: [70, 83], G2: [70, 83]};          // tắt gạch bóng (Pattern A / B) trên da, tóc, mặt — như photobooth
 const EYE_MAT = 'EYE.003';
+// LỚP TRANG ĐIỂM TÁCH RIÊNG (bản thử, chủ dự án 25/12). Gốc: má / trán hồng trộn sẵn vào màu da rồi vùng bóng toon NHÂN với màu bóng hồng → đỏ chét.
+// Ở đây shader toon đổ bóng trên da SẠCH (y nguyên ngưỡng, mảng, màu bóng), rồi lớp hồng phủ lên trên, chỉ tối theo độ sáng của bóng nên giữ đúng màu. Không sửa file shader / texture nào: vá chuỗi lúc dựng vật liệu.
+// MAKEUP.value: x = bật (1) / tắt (0, y hệt gốc) · y = độ đậm lớp hồng · z = hồng tối theo bóng bao nhiêu (0 = không tối, 1 = tối bằng da)
+export const MAKEUP = {value: new THREE.Vector3(1, .85, .85)};
+const makeupLayer = (bn, L) => { if (!L || !/^(SKIN\.002|Material\.013)$/.test(bn) || !L.fn.includes('bGI_0 = pt1;') || !L.fn.includes('return t2866;')) return L; return {...L, mk: 1, fn: 'uniform vec3 uMk;\n' + L.fn
+  .replace('bGI_0 = pt1;', `float mkS = ( pt1.r - min( pt1.g, pt1.b ) ) / max( pt1.r, 1e-4 ), mkA = smoothstep( 0.40, 0.60, mkS ) * uMk.x, mkK = min( mkS, 0.40 ) / max( mkS, 1e-4 );
+  vec3 mkC = mix( pt1.rgb, pt1.r + ( pt1.rgb - pt1.r ) * mkK, uMk.x ), mkP = mix( mkC, pt1.rgb, uMk.y );   // mkC = da sạch cùng độ sáng · mkP = màu trang điểm
+  bGI_0 = vec4( mkC, pt1.a );`)
+  .replace('return t2866;', `const vec3 mkW = vec3( 0.2126, 0.7152, 0.0722 ); float mkL = dot( t2866.rgb, mkW ) / max( dot( mkC, mkW ), 1e-4 );
+  mkA *= 1.0 - smoothstep( 1.30, 1.70, mkL );   // mảng sáng nhất: shader gốc phủ trắng lên cả lớp hồng → giữ như gốc
+  return vec4( mix( t2866.rgb, mkP * ( mkL < 1.0 ? pow( max( mkL, 1e-4 ), uMk.z ) : mkL ), mkA ), t2866.a );`)}; };
 const IMG_FILE = {'SKIN.002_tex': 'SKIN.002_tex.png', 'Material.013_tex': 'Material.013_tex_t3.png'};
 const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };   // = bộ nướng
 const hanaName = n => n.replace(/^PBR_(Custom|Metal|Fabric)\./, 'HANA_$1.');
@@ -60,11 +71,12 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
     let bn = hanaName(m.name.replace(/@.*$/, '')), def = BL_MATS[bn]; if (!def || /^FX_/.test(bn)) return;
     if (/^EYE\./.test(bn) && BL_MATS[EYE_MAT]) { bn = EYE_MAT; def = BL_MATS[bn]; }
     // HANA "lite": phần tĩnh của graph đã nướng ra texture (tools/hana-bake), phần ánh sáng / rim / gloss chạy y nguyên
-    const L = LITE_C[bn], lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length);
+    const L = makeupLayer(bn, LITE_C[bn]), lite = L && (o.geometry.attributes._bakeuv || !L.files.pos.length);
     jobs.push(Promise.all([Promise.all(def.images.map(([, img]) => (IMG_FILE[img] ? getTex(IMG_FILE[img]).then(t => [img, t]) : Promise.resolve([img, null])))),
       lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
       const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
       const g = lite ? liteMaterial(bn, L, tx, bk, {outdoor: true, shared: OU}) : graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
+      if (lite && L.mk) g.uniforms.uMk = MAKEUP;
       g.uniforms.uFur = {value: /^HANA_Custom\.0(03|14|15)$/.test(bn) ? 1 : 0};   // lông / râu trắng của bộ Santa: có đường sáng riêng (hana-char.js)
       g.toneMapped = false;   // như View "Standard" của Blender (photobooth) — không qua ACES của map
       g.uniforms.uObjRand.value = lite ? hashStr(o.name) : Math.random(); o.material = g; o.castShadow = true;
