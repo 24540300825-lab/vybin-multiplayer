@@ -26,7 +26,7 @@ class Glb:
             if bad.all(): kill.append(id(p))
             elif bad.any(): J=I[~bad]; p['indices']=s.wr(J.astype('<u2' if J.max()<65535 else '<u4').ravel(),5123 if J.max()<65535 else 5125,'SCALAR',34963)
         me['primitives']=[p for p in me['primitives'] if id(p) not in kill]; print('bỏ',name,n,'tam giác, còn',len(me['primitives']),'phần'); return n
-    def tex(s,im,q,name): d=cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])[1].tobytes(); s.j['images'].append({'name':name,'mimeType':'image/webp','bufferView':s.raw(d)}); s.j['textures'].append({'sampler':s.j['textures'][0].get('sampler',0),'extensions':{'EXT_texture_webp':{'source':len(s.j['images'])-1}}}); return len(s.j['textures'])-1
+    def tex(s,im,q,name): u=s.j.setdefault('extensionsUsed',[]); 'EXT_texture_webp' in u or u.append('EXT_texture_webp'); d=cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])[1].tobytes(); s.j['images'].append({'name':name,'mimeType':'image/webp','bufferView':s.raw(d)}); s.j['textures'].append({'sampler':s.j['textures'][0].get('sampler',0),'extensions':{'EXT_texture_webp':{'source':len(s.j['images'])-1}}}); return len(s.j['textures'])-1
     def prim(s,P,N,U,I,m): P=P.astype('<f4'); return {'attributes':{'POSITION':s.wr(P,5126,'VEC3',34962,min=P.min(0).tolist(),max=P.max(0).tolist()),'NORMAL':s.wr(N.astype('<f4'),5126,'VEC3',34962),'TEXCOORD_0':s.wr(U.astype('<f4'),5126,'VEC2',34962)},'indices':s.wr(I.astype('<u2' if len(P)<65535 else '<u4').ravel(),5123 if len(P)<65535 else 5125,'SCALAR',34963),'material':m}
     def add_node(s,name,prims,parent): s.j['meshes'].append({'name':name,'primitives':prims}); s.j['nodes'].append({'name':name,'mesh':len(s.j['meshes'])-1}); s.j['nodes'][parent].setdefault('children',[]).append(len(s.j['nodes'])-1); s.par[len(s.j['nodes'])-1]=parent
     def save(s,f):
@@ -41,9 +41,10 @@ class Glb:
         while len(s.B)%4: s.B.append(0)
         s.j['buffers'][0]['byteLength']=len(s.B); J=json.dumps(s.j,separators=(',',':')).encode(); J+=b' '*(-len(J)%4); open(f,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(J)+len(s.B))+struct.pack('<I4s',len(J),b'JSON')+J+struct.pack('<I4s',len(s.B),b'BIN\0')+s.B); print(f.split('/')[-1],'KB',len(s.B)>>10)
     def gc(s):     # bỏ vật liệu / ảnh / dữ liệu không ai dùng
-        j=s.j; ms=sorted({p['material'] for m in j['meshes'] for p in m['primitives']}); mp={o:i for i,o in enumerate(ms)}; j['materials']=[j['materials'][o] for o in ms]
+        j=s.j; ms=sorted({p['material'] for m in j['meshes'] for p in m['primitives'] if 'material' in p}); mp={o:i for i,o in enumerate(ms)}; j['materials']=[j['materials'][o] for o in ms]
         for m in j['meshes']:
-            for p in m['primitives']: p['material']=mp[p['material']]
+            for p in m['primitives']:
+                if 'material' in p: p['material']=mp[p['material']]
         def refs(o,f):
             if isinstance(o,dict):
                 for k,v in o.items():
@@ -53,11 +54,14 @@ class Glb:
         u=set(); refs(j['materials'],lambda v:u.add(v['index'])); u=sorted(u); mp={o:i for i,o in enumerate(u)}; refs(j['materials'],lambda v:v.__setitem__('index',mp[v['index']])); j['textures']=[j['textures'][o] for o in u]
         src=lambda t:t['extensions']['EXT_texture_webp'] if 'EXT_texture_webp' in t.get('extensions',{}) else t
         im=sorted({src(t)['source'] for t in j['textures']}); mp={o:i for i,o in enumerate(im)}; [src(t).__setitem__('source',mp[src(t)['source']]) for t in j['textures']]; j['images']=[j['images'][o] for o in im]
-        ac=sorted({a for m in j['meshes'] for p in m['primitives'] for a in [*p['attributes'].values(),p['indices'],*[v for t in p.get('targets',[]) for v in t.values()]]}|{sp[k] for a in j.get('animations',[]) for sp in a['samplers'] for k in('input','output')}); mp={o:i for i,o in enumerate(ac)}
+        ac=sorted({a for m in j['meshes'] for p in m['primitives'] for a in [*p['attributes'].values(),p['indices'],*[v for t in p.get('targets',[]) for v in t.values()]]}|{sp[k] for a in j.get('animations',[]) for sp in a['samplers'] for k in('input','output')}|{v for x in j['nodes'] for v in x.get('extensions',{}).get('EXT_mesh_gpu_instancing',{}).get('attributes',{}).values()}); mp={o:i for i,o in enumerate(ac)}
         for m in j['meshes']:
             for p in m['primitives']: p['attributes']={k:mp[v] for k,v in p['attributes'].items()}; p['indices']=mp[p['indices']]; p.update({'targets':[{k:mp[v] for k,v in t.items()} for t in p['targets']]} if 'targets' in p else {})
         for a in j.get('animations',[]):
             for sp in a['samplers']: sp['input'],sp['output']=mp[sp['input']],mp[sp['output']]
+        for x in j['nodes']:
+            e=x.get('extensions',{}).get('EXT_mesh_gpu_instancing')
+            if e: e['attributes']={k:mp[v] for k,v in e['attributes'].items()}
         j['accessors']=[j['accessors'][o] for o in ac]; bv=sorted({a['bufferView'] for a in j['accessors'] if 'bufferView' in a}|{i['bufferView'] for i in j['images'] if 'bufferView' in i}); mp={o:i for i,o in enumerate(bv)}; nb=bytearray(); nv=[]
         for o in bv:
             v=dict(j['bufferViews'][o]); d=s.B[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']]
@@ -65,7 +69,8 @@ class Glb:
             v['byteOffset']=len(nb); nb.extend(d); nv.append(v)
         for a in j['accessors']: 
             if 'bufferView' in a: a['bufferView']=mp[a['bufferView']]
-        for i in j['images']: i['bufferView']=mp[i['bufferView']]
+        for i in j['images']:
+            if 'bufferView' in i: i['bufferView']=mp[i['bufferView']]
         j['bufferViews']=nv; s.B=nb
 if __name__=='__main__':
     import sys; g=Glb(sys.argv[1])
