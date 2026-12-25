@@ -61,6 +61,12 @@ def kilim(bg,cols,w=600,h=900,border=None):      # thảm dệt hình thoi
     for y in range(6,h,int(m*1.1)): c.set_source_rgb(*H(bg)); [(c.rectangle(x,y,m*.28,m*.5),c.fill()) for x in(m*.35,w-m*.63)]
     for x in range(int(m),int(w-m),int(m*1.1)): [(c.rectangle(x,y,m*.5,m*.28),c.fill()) for y in(m*.35,h-m*.63)]
     return out(s,4)
+def wool(bg,ln,w=600,h=900,k=(.055,.085),lw=(.012,.004)):      # thảm len trơn: một màu, hai đường chỉ viền — nền lặng cho đồ trong phòng nổi lên
+    s,c=cv(w,h,bg); g=np.random.default_rng(3)
+    for y in range(0,h,3): c.set_source_rgba(0,0,0,float(g.uniform(0,.055))); c.rectangle(0,y,w,1.6); c.fill()
+    c.set_source_rgb(*H(ln)); [(c.set_line_width(w*b),c.rectangle(w*a,w*a,w-2*w*a,h-2*w*a),c.stroke()) for a,b in zip(k,lw)]; return out(s,4)
+def disc(bg,ln,w=600):      # thảm len tròn trơn, hai đường chỉ sát mép
+    s,c=cv(w,w,bg); R=w/2; c.set_line_width(1.4); c.set_source_rgba(0,0,0,.05); [(c.arc(R,R,r,0,7),c.stroke()) for r in range(6,int(R),6)]; c.set_source_rgb(*H(ln)); [(c.set_line_width(w*b),c.arc(R,R,R*a,0,7),c.stroke()) for a,b in((.92,.012),(.875,.004))]; return out(s,6)
 def rings(cols,w=600):      # thảm tròn bện
     s,c=cv(w,w,cols[0]); R=w/2; n=14
     for i in range(n): c.set_source_rgb(*H(cols[(0,0,1,0,2,2,0,1,1,0,2,0,1,2)[i]%len(cols)])); c.arc(R,R,R*(1-i/n),0,7); c.fill()

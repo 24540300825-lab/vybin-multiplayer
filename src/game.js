@@ -355,7 +355,7 @@ ${HANA_COLOR}
     if(!tpl)return;o.getWorldPosition(wp);env.worldToLocal(wp);if(Math.abs(wp.x)<0.01&&Math.abs(wp.z)<0.01){o.visible=false;n++}});if(n)console.log('env: ẩn '+n+' mẫu scatter ở gốc toạ độ')}
   const envMeshes=[];let rayWarm=null,rayOk=false;const byName={};
   env.traverse(o=>{byName[o.name]=o;if(o.isMesh){envMeshes.push(o);const m=o.material;const tr=m&&(m.transparent||m.opacity<1);o.userData.glass=tr||/glass/i.test(o.name);
-    if(!tr){o.castShadow=true;}o.receiveShadow=true;}});
+    if(!tr&&!/^Flat_/.test(o.name)){o.castShadow=true;}o.receiveShadow=true;}});
   const isUnder=(o,name)=>{while(o){if(o.name===name)return true;o=o.parent}return false};
   const box=n=>new THREE.Box3().setFromObject(byName[n]);
 

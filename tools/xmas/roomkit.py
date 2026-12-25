@@ -155,8 +155,19 @@ class Room:
         I=np.array(I); P=np.r_[F,Bk]; II=np.r_[I,I[:,::-1]+len(F)]; e=np.cross(P[II[:,1]]-P[II[:,0]],P[II[:,2]]-P[II[:,0]]); N=np.zeros_like(P); [np.add.at(N,II[:,q],e) for q in range(3)]; rim=(T.ravel()<1e-6); m=(N[:len(F)]+N[len(F):])/2; N[:len(F)][rim]=m[rim]; N[len(F):][rim]=m[rim]; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; P,N=rotx(P,tilt),rotx(N,tilt); P,N=roty(P,yaw),roty(N,yaw); P=P-[0,P[:,1].min(),0]
         if y is None: ys,nm=s.down(np.array([[x,z]]),top); y=ys[0]; print(f'gối y={y:.3f} trên {nm[0]}')
         s._add('~gối',P+[x,y-.012,z],N,np.r_[U,U],II,key,False)
+    def softao(s,wall=.22,rest=.6):      # bóng tiếp xúc nướng sẵn là của cách bày CŨ → tường chỉ giữ vệt mờ ở góc, chỗ khác nhạt bớt; ghi ra tệp mới, tệp gốc giữ nguyên
+        import hashlib; A=os.path.dirname(os.path.abspath(__file__))+'/../../'; j=s.G.j
+        for im in j['images']:
+            if not im.get('name','').endswith('_ContactAO') or 'uri' not in im: continue
+            ii=j['images'].index(im); tx=[i for i,t in enumerate(j['textures']) if ii in(t.get('source'),t.get('extensions',{}).get('EXT_texture_webp',{}).get('source'))]; c=cv2.imread(A+im['uri']); H,W=c.shape[:2]; M=np.zeros((H,W),'u1')
+            for x in j['nodes']:
+                if 'mesh' not in x: continue
+                for p in j['meshes'][x['mesh']]['primitives']:
+                    if not(x.get('name','').startswith('Walls') or 'material' in p and 'wall' in j['materials'][p['material']]['name'].lower()) or 'material' not in p or j['materials'][p['material']].get('occlusionTexture',{}).get('index') not in tx or 'TEXCOORD_1' not in p['attributes']: continue
+                    q=j['accessors'][p['attributes']['TEXCOORD_1']]; U=s.G.rd(p['attributes']['TEXCOORD_1']).astype(float); U/={5123:65535,5121:255}.get(q['componentType'],1) if q.get('normalized') else 1; I=s.G.rd(p['indices']).reshape(-1,3).astype(int); [cv2.fillConvexPoly(M,np.round(U[t]*[W,H]).astype('i4'),255) for t in I]
+            M=cv2.dilate(M,np.ones((5,5),'u1')); k=np.where(M>0,wall,rest)[...,None]; c=(255-(255-c.astype('f4'))*k).clip(0,255).astype('u1'); b=cv2.imencode('.webp',c,[cv2.IMWRITE_WEBP_QUALITY,88])[1].tobytes(); f='assets/vl/'+hashlib.sha1(b).hexdigest()[:12]+'.webp'; open(A+f,'wb').write(b); print('AO',im['uri'],'→',f,len(b)>>10,'KB · tường',round((M>0).mean(),2)); im['uri']=f
     def save(s,out,name='Dress_Props',parent=None,W=2048,nq=.5,sat=.86):
-        ks=sorted(s.cells,key=lambda k:-s.cells[k][0].shape[0]); used={i[5] for i in s.items}; ks=[k for k in ks if k in used]; pad=4; x=y=rowh=0; pos={}
+        s.softao(); ks=sorted(s.cells,key=lambda k:-s.cells[k][0].shape[0]); used={i[5] for i in s.items}; ks=[k for k in ks if k in used]; pad=4; x=y=rowh=0; pos={}
         for k in ks:
             h,w=s.cells[k][0].shape[:2]
             if x+w>W: x=0; y+=rowh+0; rowh=0
@@ -167,7 +178,10 @@ class Room:
             for t,a in zip('cnr',s.cells[k]): at[t][Y:Y+a.shape[0],X:X+a.shape[1]]=a
         for n,P,N,U,I,k in s.items: X,Y=pos[k]; h,w=s.cells[k][0].shape[:2]; L.append((P,N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9),np.c_[(U[:,0]*(w-1)+.5+X)/W,(U[:,1]*(h-1)+.5+Y)/H],I))
         h=cv2.cvtColor(at['c'],cv2.COLOR_BGR2HSV).astype('f4'); h[...,1]*=sat; at['c']=cv2.cvtColor(h.astype('u1'),cv2.COLOR_HSV2BGR); P,N,U,I=cat(L); G=s.G; h2=lambda a:cv2.resize(a,None,fx=nq,fy=nq,interpolation=cv2.INTER_AREA); M=len(G.j['materials']); G.j['materials'].append({'name':'DRS_Props','pbrMetallicRoughness':{'baseColorTexture':{'index':G.tex(at['c'],88,'DRS_c')},'metallicRoughnessTexture':{'index':G.tex(h2(at['r']),80,'DRS_r')},'metallicFactor':0.0,'roughnessFactor':1.0},'normalTexture':{'index':G.tex(h2(at['n']),86,'DRS_n'),'scale':.7},'extras':{'noSty':True}})
-        root=s.G.j['scenes'][s.G.j.get('scene',0)]['nodes']; G.j['meshes'].append({'name':name,'primitives':[G.prim(P,N,U,I,M)]}); G.j['nodes'].append({'name':name,'mesh':len(G.j['meshes'])-1}); root.append(len(G.j['nodes'])-1); import collections; q=collections.Counter(); [q.update({i[0]:len(i[4])}) for i in s.items]; print('nặng:',q.most_common(7)); print('TỔNG',len(s.items),'món',len(I),'tam giác · atlas',W,H); cv2.imwrite('/tmp/s/atlas.jpg',at['c'][::2,::2]); G.save(out)
+        root=s.G.j['scenes'][s.G.j.get('scene',0)]['nodes']; fl=[i[0].startswith('tranh') for i in s.items]
+        for nm,LL in((name,[q for q,f in zip(L,fl) if not f]),('Flat_Art',[q for q,f in zip(L,fl) if f])):      # tranh treo sát tường: lưới riêng, không đổ bóng xiên lên tường
+            if LL: G.j['meshes'].append({'name':nm,'primitives':[G.prim(*cat(LL),M)]}); G.j['nodes'].append({'name':nm,'mesh':len(G.j['meshes'])-1}); root.append(len(G.j['nodes'])-1)
+        import collections; q=collections.Counter(); [q.update({i[0]:len(i[4])}) for i in s.items]; print('nặng:',q.most_common(7)); print('TỔNG',len(s.items),'món',len(I),'tam giác · atlas',W,H); cv2.imwrite('/tmp/s/atlas.jpg',at['c'][::2,::2]); G.save(out)
 def pre(src,fn,tag):      # sửa GLB gốc trước (bỏ mảnh rời theo vật liệu / kích thước) rồi mới dựng World
     from glbkit import Glb
     g=Glb(src); fn(g); o=f'/tmp/_pre_{tag}.glb'; g.save(o); return o
