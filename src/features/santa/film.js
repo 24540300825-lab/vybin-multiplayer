@@ -33,8 +33,8 @@ const BASE = {key: [1.0, .80, .57], ki: .92, kr: 3.6, ext: 2.6, kc: [1.14, 1.00,
 const TABL = {...BASE, kp: [4.05, 2.45, -.35], rp: [6.6, 1.25, -5.9], lamps: [[5.70, .83, -2.66, 1.05], [5.70, .70, -6.55, 1.9]]};
 Object.assign(LIGHT, {
   room: {...TABL, ft: [5.7, .7, -3.2], kr: 6.2, ext: 4.6, amb: .62, vig: .44}, two: {...TABL, ft: [5.7, .85, -3.1]},
-  // màn chụp ảnh: y hệt 'two', chỉ thêm viền vàng ấm bên hông (chủ dự án 25/12)
-  photo: {...TABL, ft: [5.7, .85, -3.1], rp: [9.0, 1.2, -3.9], rc: [1.35, .80, .32], rw: 3},
+  // màn chụp ảnh: như 'two' nhưng đèn chính lệch trái + nền thấp cho mặt có bóng, viền vàng ấm bên phải (chủ dự án chọn hướng này 25/12)
+  photo: {...TABL, ft: [5.7, .85, -3.1], kp: [2.6, 2.4, -2.7], kc: [1.06, .93, .78], kv: 1.12, sky: [.31, .28, .33], gnd: [.25, .19, .15], rp: [9.0, 1.2, -3.9], rc: [1.35, .80, .32], rw: 2.2},
   close: {...TABL, kr: 2.6, ext: 1.5, amb: .52, vig: .46}, insert: {...TABL, kp: [4.10, 1.95, -1.75], kr: 2.0, ext: .9, amb: .54, vig: .48}, open: {...TABL, kp: [3.9, 2.1, -1.5]},
   // W01: đèn bàn cạnh cửa sổ là lý do của nguồn ấm; trăng ngoài cửa sổ cho viền lạnh. W02: đèn chao xanh
   bench: {...BASE, kp: [2.05, 2.15, -.35], rp: [-1.2, 1.7, -2.2], rc: [.46, .62, 1.06], rw: 1.0, ki: .84, lk: .55, amb: .54, kr: 3.0, ext: 1.9, lamps: [[.33, 1.16, -2.46, .95], [.20, .92, -.80, .5]]}, desk: {...BASE, kp: [9.55, 2.10, -2.75], rp: [12.4, 1.7, -3.4], rc: [.46, .62, 1.06], rw: 1.0, ki: .84, lk: .55, amb: .54, kr: 3.0, ext: 1.9, lamps: [[11.20, .94, -1.955, .75], [11.13, .82, -1.80, .4]]},
