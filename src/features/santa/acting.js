@@ -2,7 +2,7 @@
 // không sửa mesh, trọng số, clip hay vật liệu nhân vật; mọi xương được trả về nguyên giá trị ở đầu khung sau và khi kết thúc.
 import * as THREE from 'three';
 import {Actor, Springs} from '../noel/actor.js';
-import {placeHand, clearBody} from './grasp.js';
+import {placeHand, clearBody, easeWrist} from './grasp.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
 /** VIỆC ĐANG LÀM (không cần cảnh quay riêng): mỗi việc là một chuỗi động tác có chủ đích, lặp lại sau `loop` giây. 'front' = nhìn xuống chỗ đang làm trước mặt.
     Hai tay luôn có một tay giữ, một tay làm; người nghiêng theo việc, thỉnh thoảng dừng lại ngắm — không quơ, không khói, không nhoè */
@@ -57,7 +57,7 @@ export function createActing({scene, fx}) {
       if (TOP && T.y < TOP) { const fz = (T.x - c.P.pos.x) * sn + (T.z - c.P.pos.z) * cs; if (fz > .10) T.y += (TOP - T.y) * sm((fz - .10) / .06); }   // phía trước là mặt bàn: tay không bao giờ chìm vào gỗ
       { const gb = val('grab'), G = x.gb || (x.gb = {}), z = G[n] || (G[n] = {w: 0, f: null}); if (gb && gb[n]) z.f = gb[n]; z.w = cl(z.w + (gb && gb[n] ? dt / .34 : -dt / .24), 0, 1); if (!H && !(HG && HG.s === n) && z.f && z.w > .001) { const g = z.f(), w = sm(z.w); placeHand(A, c.id, n, g, T, w, [n === 'l' ? 1 : -1, -.55, -.45]); A.grip(n, .12 * w + .22 * (1 - w)); continue; } }   /* áp tay vào một vật đang chuyển động (nắp hộp): grab = {l, r} → điểm áp */
       { const one = HG && HG.s === n, g = one ? HG.at(T, x) : H && H.g > .001 ? H.hand(n) : null, gw = one ? sm(HG.w = cl((HG.w ?? 0) + (HG.end ? -dt / .28 : dt / .32), 0, 1)) : H ? H.g : 0; if (g && gw > .001) { const m = placeHand(A, c.id, n, g, T, gw, [n === 'l' ? 1 : -1, -.55, -.45]); if (H) H.miss = Math.max(H.miss, m); if (one && HG.after) HG.after(g); A.grip(n, (g.grip ?? .12) * gw + (val('grip') ?? .22) * (1 - gw)); continue; } }
-      const pl = HD.pole; if (pl) A.arm(n, T, wAll, [n === 'l' ? pl[0] : -pl[0], pl[1], pl[2]]); else A.arm(n, T, wAll); if (HD.wz) A.hand(n, 0, 0, (n === 'l' ? 1 : -1) * HD.wz * wAll); { const wr = B.to(n + 'w', val('wrist') || 0, dt, 9, .8); if (Math.abs(wr) > .01) A.hand(n, wr * wAll, 0, 0); } if (wAll > .05) clearBody(A, c, n, A.handPos(n, V()), wAll, pl ? [n === 'l' ? pl[0] : -pl[0], pl[1], pl[2]] : undefined); A.grip(n, val('grip') ?? .22); }
+      const pl = HD.pole; if (pl) A.arm(n, T, wAll, [n === 'l' ? pl[0] : -pl[0], pl[1], pl[2]]); else A.arm(n, T, wAll); if (HD.wz) A.hand(n, 0, 0, (n === 'l' ? 1 : -1) * HD.wz * wAll); { const wr = B.to(n + 'w', val('wrist') || 0, dt, 9, .8); if (Math.abs(wr) > .01) A.hand(n, wr * wAll, 0, 0); } if (wAll > .05) clearBody(A, c, n, A.handPos(n, V()), wAll, pl ? [n === 'l' ? pl[0] : -pl[0], pl[1], pl[2]] : undefined); easeWrist(A, n, h === 'edge' || h === 'wide' ? .62 : .36); A.grip(n, val('grip') ?? .22); }
     const f = c.face && c.face(), ex = val('ex') || 'pose'; if (f && f.expr && x.ex !== ex) { x.ex = ex; try { f.expr.set(ex, .16); } catch (e) {} }
     if (x.dur && t0 >= x.dur) { const d = x.done; x.done = null; x.dur = 0; if (d) setTimeout(d, 0); }
   }

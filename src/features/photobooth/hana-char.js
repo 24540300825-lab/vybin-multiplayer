@@ -693,6 +693,8 @@ void main() {
     float m = max( c.r, max( c.g, c.b ) ); if ( m > 0.55 ) c *= ( 0.55 + 0.38 * ( 1.0 - exp( -( m - 0.55 ) / 0.42 ) ) ) / m;
     vec3 Vr = normalize( cameraPosition - vWP ); float nl = dot( Nw, uORKey.xyz ), lk = smoothstep( -0.28, 0.62, nl ); c *= mix( vec3( 1.0 ), mix( uORShC, uORKeyC, lk ), uORKey.w );
     float fr = pow( 1.0 - max( dot( Nw, Vr ), 0.0 ), 2.4 ) * smoothstep( -0.15, 0.55, dot( Nw, uORRim.xyz ) ); c += uORRimC * uORRim.w * fr * ( 0.16 + 0.9 * c );
+    if ( uFur < -0.5 ) {   // DA dưới đèn quay phim (chủ dự án duyệt 25/12, KHÔNG chỉnh thêm màu ở đây): trán, má vẫn ửng hồng nhưng không đỏ lè. Nén độ đậm màu về quanh màu da; độ sáng giữ nguyên
+      float sx = max( c.r, max( c.g, c.b ) ), sn = min( c.r, min( c.g, c.b ) ), s0 = ( sx - sn ) / max( sx, 1e-4 ), st = 0.22 + 0.47 * s0; c = mix( c, sx * vec3( 1.0, 1.0 - mix( 0.66, 0.92, smoothstep( 0.25, 0.75, s0 ) ) * st, 1.0 - st ), 0.92 ); }
     gl_FragColor.rgb = c * uOExpo;
   } else if ( uFur > 0.5 ) {   // chơi thường, CHỈ lông / râu trắng: bóng xanh bạc và midtone giữ NGUYÊN như bản gốc (chủ dự án, 25/12); chỉ ghìm phần sáng nhất (> 0,82) để quầng chói còn nhẹ, không nhoè
     vec3 c = max( gl_FragColor.rgb, vec3( 0.0 ) ); float m = max( c.r, max( c.g, c.b ) );

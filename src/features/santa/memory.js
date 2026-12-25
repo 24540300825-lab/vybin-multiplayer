@@ -18,7 +18,7 @@ export const photos = {
   async rec(id) { const k = await photos.get(id + ':k'), old = k && k.shots && k.shots.length ? null : await photos.get(id); return {design: null, card: null, ...(k || {}), shots: k && k.shots && k.shots.length ? k.shots : old ? [old] : []}; },
   async keep(id, patch) { const k = (await tx('readonly', s => s.get(id + ':k'))) || {}; await tx('readwrite', s => s.put({...k, ...patch}, id + ':k')); }};
 /** chụp đúng khung hình đang thấy (16:9), không có giao diện */
-export async function snap(renderer) { if (window.__composer) window.__composer.render(); const c = renderer.domElement, W = 1600, H = 900, o = document.createElement('canvas'); o.width = W; o.height = H; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; o.getContext('2d', {willReadFrequently: true}).drawImage(c, (W - w) / 2, (H - h) / 2, w, h); return new Promise(r => o.toBlob(r, 'image/webp', .9)); }
+export async function snap(renderer, look = null) { if (window.__composer) window.__composer.render(); const c = renderer.domElement, W = 1600, H = 900, o = document.createElement('canvas'); o.width = W; o.height = H; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; o.getContext('2d', {willReadFrequently: true}).drawImage(c, (W - w) / 2, (H - h) / 2, w, h); let f = o; if (look) try { f = look(o); } catch (e) { console.warn('[santa] chất phim', e); } return new Promise(r => f.toBlob(r, 'image/webp', .92)); }
 
 /** L: danh sách ván đã xong (mới nhất trước). Trả về Promise xong khi đóng */
 export async function openMemory({U, L, me, them, sfx, layout = LAYOUT, at = 0, design = null, toast = () => {}}) {

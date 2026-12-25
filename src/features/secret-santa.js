@@ -19,6 +19,7 @@ import {Card3D} from './santa/card3d.js';
 import {loadFonts, paperCanvas} from './santa/paint.js';
 import {openMemory, photos, snap} from './santa/memory.js';
 import {openBooth, openKeepsake} from './santa/keepsake.js';
+import {filmLook, FILMS, freeFilm} from './santa/filmlook.js';
 import {openGiftDesk, self as GD} from './santa/giftdesk.js';
 import {openCardDesk, self as CD} from './santa/carddesk.js';
 import {openOpenDesk, openedSet, self as OD} from './santa/opendesk.js';
@@ -173,13 +174,25 @@ export default {
     // ================================================================ H: KHÉP LẠI → ẢNH CHUNG → CUỐN KỶ NIỆM → về lại game
     const memory = (L, o = {}) => openMemory({U, L, me, them, sfx, design: r => design(r), toast: t => toast(t, 2600), ...o});
     /** S37: hai người vào dáng nhìn máy. Mỗi dáng một bộ chỗ đứng riêng; tay đã có lớp tránh thân lo */
-    const eyeP = () => V3(5.70, 1.10, -1.2), PB = {
-      smile: [.36, [{hands: 'hips', ex: 'smile', headK: .8}, {ex: 'laugh', tilt: -.09, side: -.04}], [{hands: 'chest', ex: 'smile', headK: .8}, {ex: 'squeal', tilt: .12, side: .04}]],
-      close: [.245, [{hands: 'clasp', ex: 'smile', headK: .8}, {tilt: -.16, side: -.07}], [{hands: 'clasp', ex: 'smile', headK: .8}, {ex: 'shy', tilt: .20, side: .08}]],
-      cheer: [.40, [{hands: 'cheer', ex: 'laugh', headK: .8}, {tilt: .06}], [{hands: 'cheer', ex: 'squeal', headK: .8}, {tilt: -.08}]],
-      shy: [.32, [{hands: 'chin', ex: 'cocky', headK: .8}, {tilt: .10, side: -.03}], [{hands: 'giggle', ex: 'shy', headK: .7}, {tilt: .16, lean: .05}]]};
-    function photoPose(k) { const [dx, b, v] = PB[k] || PB.smile, V0 = {bin: {...W3.self.bin, x: 5.70 - dx, yaw: .12}, vy: {...W3.self.vy, x: 5.70 + dx, yaw: -.12}}; for (const [id, t] of [['bin', b], ['vy', v]]) cine.play(id, [[0, {look: eyeP, ...t[0]}], [.35, t[1]]], V0, false); }
-    const photoCam = () => film.move({p: [5.70, 1.20, -1.02], l: [5.70, .92, -3.35], mm: 40, d: 1.1, e: 'io', foc: cine.headOf(me), ap: .16, light: 'two'});
+    // Vy: tay để lực nhẹ (w < 1 = để clip đứng tự nhiên giữ phần lớn dáng), chủ yếu diễn bằng đầu, vai, mắt. Biểu cảm của dáng không bao giờ nhắm mắt; người chơi tự chọn mặt thì theo người chơi
+    const eyeP = () => V3(5.70, 1.10, -1.2), hd = id => cine.headOf(id), UP = (l, r) => Object.assign([l, r], {pole: [.55, -1, -.25]}), PB = {
+      smile: [.36, [{hands: 'hips', ex: 'squeal'}, {tilt: -.08, side: -.04}], [{hands: 'edge', w: .55, ex: 'squeal'}, {tilt: .11, side: .03}]],
+      close: [.255, [{hands: 'edge', w: .7, ex: 'cocky'}, {tilt: -.13, side: -.06}], [{hands: 'edge', w: .5, ex: 'cat'}, {tilt: .19, side: .07}]],
+      cheer: [.40, [{hands: 'cheer', ex: 'squeal'}, {tilt: .06}], [{hands: UP([.150, -.175, .060], [-.170, .085, .085]), w: .9, ex: 'squeal'}, {tilt: -.09, side: -.03}]],
+      shy: [.32, [{hands: 'hips', ex: 'cocky'}, {tilt: .10, side: -.03}], [{hands: 'edge', w: .45, ex: 'shy', headK: .72}, {tilt: .15, lean: .04}]],
+      lean: [.235, [{hands: 'edge', w: .6, ex: 'smile'}, {tilt: .10, side: .02}], [{hands: 'edge', w: .5, ex: 'cat'}, {tilt: .26, side: .10}]],
+      gaze: [.33, [{hands: 'edge', w: .6, ex: 'squeal', look: hd('vy'), headK: .42}, {tilt: -.06, side: -.03}], [{hands: 'edge', w: .5, ex: 'shy', look: hd('bin'), headK: .66}, {tilt: .10, side: .03}]],
+      peek: [.30, [{hands: 'hips', ex: 'wow', look: hd('vy'), headK: .34}, {tilt: .08}], [{hands: 'edge', w: .5, ex: 'cat'}, {tilt: -.20, side: -.08}]],
+      wave: [.38, [{hands: [[.178, -.158, .088], [-.165, .130, .080]], w: .95, ex: 'squeal'}, {tilt: -.10, side: -.04}], [{hands: UP([.170, .085, .085], [-.150, -.175, .060]), w: .9, ex: 'shy'}, {tilt: .13, side: .04}]],
+      win: [.42, [{hands: 'cheer', ex: 'squeal'}, {tilt: -.08, side: -.03}], [{hands: UP([.170, .085, .085], [-.170, .085, .085]), w: .9, ex: 'cat'}, {tilt: .12, side: .03}]]};
+    /** P = {bin, vy}: dáng của TỪNG người (hoặc một chữ = cả hai cùng dáng) · ex = {bin, vy}: mặt từng người ('' = theo dáng). Chỉ người nào đổi mới diễn lại, người kia đứng yên */
+    const posed = {}; function photoPose(P, ex = {}, force = true) { if (typeof P === 'string') P = {bin: P, vy: P}; for (const id of ['bin', 'vy']) { const k = PB[P[id]] ? P[id] : 'smile', sig = k + '|' + (ex[id] || ''); if (!force && posed[id] === sig) continue; posed[id] = sig; const [dx, b, v] = PB[k], t = id === 'bin' ? b : v, V0 = {[id]: {...W3.self[id], x: 5.70 + (id === 'bin' ? -dx : dx), yaw: id === 'bin' ? .12 : -.12}}; cine.play(id, [[0, {look: eyeP, headK: .8, ...t[0], ...(ex[id] ? {ex: ex[id]} : {})}], [.35, t[1]]], V0, false); } }
+    const photoCam = () => film.move({p: [5.70, 1.20, -1.02], l: [5.70, .92, -3.35], mm: 40, d: 1.1, e: 'io', foc: cine.headOf(me), ap: .24, light: 'photo'});
+    /** bấm máy: đợi cả hai mở mắt (tối đa 0,9 giây, trừ người đang cố ý chọn mặt nhắm mắt), chụp, rồi tráng phim. Giữ cả tấm gốc để đổi phim sau khi chụp */
+    async function shootPhoto(film = 'gold', ex = {}, rim = false) { const wait = c => { const f = c.face && c.face(); return !/^(laugh|kiss|relief)$/.test(ex[c.id] || '') && f && f.eyes && f.eyes.shut; }; for (let i = 0; i < 18 && both().some(wait); i++) await sleep(50); let raw = null; const seed = 1 + Date.now() % 9973, blob = await snap(V.renderer, c => { raw = c; return filmLook(c, film, seed, rim); }); return {blob, raw, seed}; }
+    /** chụp cùng nhau: mỗi máy gửi TRẠNG THÁI của mình (dáng, mặt, lượt chụp đang đếm) mỗi khi đổi và nhắc lại mỗi giây → rơi gói, tới trùng, tới trễ đều tự khớp lại */
+    let boothIn = null, boothId = ''; ctx.on('pb', d => { if (boothIn && d && typeof d === 'object' && d.r === boothId) boothIn(d); });
+    const booth = {free: freeFilm, them, link: {send: o => ctx.send('pb', {r: boothId, ...o}), listen: f => { boothIn = f; return () => { if (boothIn === f) boothIn = null; }; }}, films: FILMS, pose: photoPose, shoot: shootPhoto, look: filmLook, frame: (w, h) => { if (window.__composer) window.__composer.render(); const c = V.renderer.domElement, o = document.createElement('canvas'); o.width = w; o.height = h; const k = Math.max(w / c.width, h / c.height); o.getContext('2d').drawImage(c, (w - c.width * k) / 2, (h - c.height * k) / 2, c.width * k, c.height * k); return o; }};
     async function keep(id, patch) { try { await photos.keep(id, patch); return true; } catch (e) { console.warn('[santa] lưu ảnh', e); return false; } }
     /** bàn làm thiệp cho một ván (dùng ở cảnh kết và từ cuốn kỷ niệm) */
     async function design(r) { const k = await photos.rec(r.id); return openKeepsake({U, sfx, shots: k.shots, design: k.design, round: r, me, them, toast: t => toast(t, 2600), save: async (D, b) => { await photos.keep(r.id, {design: D, card: b}); }}); }
@@ -187,7 +200,7 @@ export default {
       if (S.scene === 'end') return; S.scene = 'end'; const id = T() && T().id, live = () => S.scene === 'end'; U.waiting(null); U.closeAsk(null); await prep().catch(() => {}); const n = C.on ? 0 : freeze0(); if (!C.on) takeCam(); await showItems(); if (!live()) return; setTimeout(() => melt(n, 300), 50); await cine.finaleScene(live); if (!live()) return;
       const v = await U.ask({title: 'Giữ lại buổi tối này', text: 'Chụp vài tấm chung, làm một tấm thiệp tổng kết rồi tải về máy. Mất chừng hai phút.', btns: [['go', 'Chụp ảnh, làm thiệp', 1], ['mem', 'Kỷ niệm'], [0, 'Về phòng']], low: true}); if (!live()) return;
       if (v) { let L = null; try { L = (await N.op('mem')).extra.mem; } catch (e) { toast('Chưa tải được trang kỷ niệm, ảnh vẫn chụp được'); } if (!live()) return; const r = (L && L.find(x => x.id === id)) || {id, at: now(), got: null, sent: null};
-        if (v === 'go') { photoCam(); const b = await openBooth({U, sfx, pose: photoPose, shoot: () => snap(V.renderer)}); if (!live()) return; if (b) { if (b.shots.length && !await keep(id, {shots: b.shots})) toast('Máy này không cho cất ảnh, nhớ bấm tải về nhé', 3200); if (!live()) return; if (b.card) { const k = await openKeepsake({U, sfx, shots: b.shots, round: r, me, them, toast: t => toast(t, 2600), save: (D, q) => photos.keep(id, {design: D, card: q})}); void k; } if (!live()) return; } }
+        if (v === 'go') { photoCam(); boothId = String(id || ''); const b = await openBooth({U, sfx, me, ...booth}); if (!live()) return; if (b) { if (b.shots.length && !await keep(id, {shots: b.shots})) toast('Máy này không cho cất ảnh, nhớ bấm tải về nhé', 3200); if (!live()) return; if (b.card) { const k = await openKeepsake({U, sfx, shots: b.shots, round: r, me, them, toast: t => toast(t, 2600), save: (D, q) => photos.keep(id, {design: D, card: q})}); void k; } if (!live()) return; } }
         if (L && live()) await memory(L, {at: Math.max(0, L.findIndex(x => x.id === id))}); if (!live()) return; }
       const q = giveCam(.8); for (const c of both()) act.release(c); clearBoxes(); cine.clear(); S.scene = null; if (N.live() === false || /^(done|void)$/.test((T() || {}).phase || '')) night(false); await q; paint(); }
 
@@ -222,7 +235,7 @@ export default {
       const a = dk(); if (a && bench && bench.on) { try { a.tick(dt); } catch (e) { if (!S.err) { S.err = 1; console.error('[santa] desk', e); } } } if (!bench || !bench.on) fx.step(dt); const r = remote(); if (r) { const x = act.get(them); const wk = x && x.on && act.KIND[x.kind] && act.KIND[x.kind].work; if (wk && !(bench && bench.on) && !S.scene) { scT -= dt; if (scT <= 0) { scT = .5 + Math.random() * .7; const d = r.char.position.distanceTo(local().char.position); sfx(wk, {v: cl(1 - d / 7, 0, 1) * .45}); } } }
       pT -= dt; if (pT <= 0) { pT = .1; tickClock(); try { paint(); } catch (e) { if (!S.err2) { S.err2 = 1; console.error('[santa] paint', e); } } } else if (S.st && !S.scene && /^(prep|table|open)$/.test(S.phase || '')) paint(); };
     addEventListener('pagehide', () => { tell('stop'); });
-    window.__santa = {onAct, photoPose, photoCam, design, finale, memory, film, cine, eve, night, S, U, N, act, fx, get bench() { return bench; }, prep, desk, take, put, agree, unAgree, openGift, layTable, syncHands, stn, STATIONS, invite, cam, takeCam, giveCam, SHOT, GD, CD, OD, C, get live() { return N.live() && /^(brief|prep|table|open)$/.test(S.phase || ''); }, forceOut, Vo, giftBox, world, HUBP, giftMood, inHands, boxes, opened};
+    window.__santa = {onAct, shootPhoto, booth, photoPose, photoCam, design, finale, memory, film, cine, eve, night, S, U, N, act, fx, get bench() { return bench; }, prep, desk, take, put, agree, unAgree, openGift, layTable, syncHands, stn, STATIONS, invite, cam, takeCam, giveCam, SHOT, GD, CD, OD, C, get live() { return N.live() && /^(brief|prep|table|open)$/.test(S.phase || ''); }, forceOut, Vo, giftBox, world, HUBP, giftMood, inHands, boxes, opened};
     N.first().catch(e => { if (e.code === 'missing') { S.off = true; console.info('[santa] máy chủ chưa có hàm santa_op (migration 016) → ẩn Secret Santa'); } });
   },
 };

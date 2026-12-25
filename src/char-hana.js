@@ -65,7 +65,7 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
       lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
       const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
       const g = lite ? liteMaterial(bn, L, tx, bk, {outdoor: true, shared: OU}) : graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
-      g.uniforms.uFur = {value: /^HANA_Custom\.0(03|14|15)$/.test(bn) ? 1 : 0};   // lông / râu trắng của bộ Santa: có đường sáng riêng (hana-char.js)
+      g.uniforms.uFur = {value: /^HANA_Custom\.0(03|14|15)$/.test(bn) ? 1 : 0}; g.userData.skin = /^(SKIN\.002|Material\.013)$/.test(bn);   // skin: santa/film.js mượn uFur = −1 lúc quay rồi trả lại · 1 = lông / râu trắng của bộ Santa: có đường sáng riêng (hana-char.js)
       g.toneMapped = false;   // như View "Standard" của Blender (photobooth) — không qua ACES của map
       g.uniforms.uObjRand.value = lite ? hashStr(o.name) : Math.random(); o.material = g; o.castShadow = true;
       const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
@@ -106,6 +106,7 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
   // chớp mắt / nhắm mắt của game → thanh Blink của FaceBoard (đúng như kéo trong Blender: mi, mi dưới, lông mi, mắt cùng chạy)
   const eye = {cur: 0, from: 0, to: 0, t: 1, dur: 0.1, blink: 0};
   const eyes = {
+    /** đang giữa một cái chớp mắt (máy ảnh đợi mở mắt rồi mới chụp) */ get shut() { return eye.blink > 0 || eye.cur > .05; },
     close(d = 0.12) { Object.assign(eye, {from: eye.cur, to: 1, t: 0, dur: d, blink: 0}); },
     open(d = 0.15) { Object.assign(eye, {from: eye.cur, to: 0, t: 0, dur: d, blink: 0}); },
     blink(sp = 1) { if (eye.to > 0.5) return; eye.blink = 0.001; eye.bdur = 0.3 / sp; },
