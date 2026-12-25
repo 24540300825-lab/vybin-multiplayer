@@ -34,14 +34,17 @@ export const OUT_LIGHT = {sun: 3.2, sky: 1.0, gnd: 0.55, lamp: 2.5};
 
 // who: 'VY' (char-vy.glb, rig.003) | 'BIN' (char-bin.glb, rig.004 — từ Bin_Personal_FULL, tách hẳn với Bin photobooth)
 export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'assets/', weights = null, url = vurl} = {}) {
+  // MỐC của file (chụp ngay, trước mọi clip): mặt LazyRig phải lấy rest từ dáng gốc trong GLB. Texture tải bất đồng bộ nên lúc dựng mặt thì nhân vật đã chạy clip / nghiêng theo xe → mốc sai, mặt lệch, mắt nhắm
+  const REST0 = []; root.traverse(o => { if (o !== root) REST0.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
   const BIN = who === 'BIN';
   weights = weights || (BIN ? 'char-bin_weights' : 'char-vy_weights');
   const LITE_C = BIN ? (await import('./features/photobooth/hana-lite-bin.js')).LITE : LITE_VY, LZ = assets + (BIN ? 'bin/' : 'vy/');
   if (!OU.uNoise3D.value) makeNoise3D(renderer, OU);
   dequantMorphs(root);
   const T = new THREE.TextureLoader(), texCache = {};
-  const getTex = f => (texCache[f] ||= new Promise(res => T.load(url(PB + 'hana/' + f), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
-  const getBk = f => (texCache['bk:' + f] ||= new Promise(res => T.load(url(assets + 'lite/' + f), t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  // mạng chập chờn: thử lại tới 6 lần (0,6 → 8 s) rồi mới chịu thua. Trước đây hỏng 1 lần là để trống luôn → mắt / da đen cả phiên
+  const loadT = (u, cs) => { let n = 0; return new Promise(res => { const go = () => T.load(u, t => { t.colorSpace = cs; t.flipY = false; t.anisotropy = 4; res(t); }, undefined, () => { if (++n < 6) setTimeout(go, Math.min(8000, 600 * 2 ** (n - 1))); else { console.warn('[hana] không tải được', u); res(null); } }); go(); }); };
+  const getTex = f => (texCache[f] ||= loadT(url(PB + 'hana/' + f), THREE.SRGBColorSpace)), getBk = f => (texCache['bk:' + f] ||= loadT(url(assets + 'lite/' + f), THREE.NoColorSpace));
   const [lzData, lzCtrl, lzDrv, skW, skB] = await Promise.all([
     getJSON(url(LZ + 'LazyRig_Data.json')), getJSON(url(LZ + 'LazyRig_Controls.json')), getJSON(url(LZ + 'LazyRig_ShapeDrivers.json')),
     getJSON(url(assets + weights + '.json')).catch(() => null), fetch(url(assets + weights + '.bin')).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]);
@@ -93,8 +96,10 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
     const mt = o.material; mt.defines = {...(mt.defines || {}), HANA_DQ: 1, HANA_SKIN_K: 4}; mt.uniforms.uDQTex = {value: dqTexture(sk)}; mt.needsUpdate = true;
   });
   // ---- mặt LazyRig (mắt nhìn EyeTarget, chớp qua FaceBoard, atlas + pin miệng, lông mày)
+  const now0 = REST0.map(([o, p, q, k]) => { const c = [o.position.clone(), o.quaternion.clone(), o.scale.clone()]; o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); return c; });   // về dáng gốc đúng lúc dựng mặt…
   root.updateMatrixWorld(true);
   const face = new LazyRigThree(root, lzData, lzCtrl, lzDrv);
+  REST0.forEach(([o], i) => { const c = now0[i]; o.position.copy(c[0]); o.quaternion.copy(c[1]); o.scale.copy(c[2]); }); root.updateMatrixWorld(true);   // …rồi trả lại dáng đang diễn
   face.layerBrows();
   const part = face.parts[who];
   // chớp mắt / nhắm mắt của game → thanh Blink của FaceBoard (đúng như kéo trong Blender: mi, mi dưới, lông mi, mắt cùng chạy)

@@ -109,6 +109,8 @@ export function createSession({sid, role, duo, events, solo = 'helper'}) {
   S.recvRes = d => { if (!d || d.sid !== sid) return drop('sid', d); if (S.authority()) return drop('authority', d); if (!events[d.ev] || !d.out || typeof d.out.A !== 'boolean' || typeof d.out.B !== 'boolean' || !Number.isInteger(d.out.n)) return drop('event', d);
     if (S.out[d.ev]) { if (S.out[d.ev].n !== d.out.n) S.log.push({why: 'desync', d}); return {ok: false, why: 'dup'}; } S.out[d.ev] = {...d.out, by: 'A'}; return {ok: true}; };
   S.peerLost = t => { if (!S.duo) return; S.duo = false; S.helperFrom = t; };
+  /** người kia nối lại được: các mốc chưa mở trả về cho họ, mốc trợ lý đang làm dở thì để trợ lý làm nốt */
+  S.peerBack = () => { if (S.duo) return; S.duo = true; S.helperFrom = Infinity; };
   S.rewind = t => { for (const k of ORDER) if (events[k].end > t) { S.marks.A[k] = []; S.marks.B[k] = []; delete S.out[k]; S.miss[k] = 0; if (S.open === k) S.open = null; } S.hold = null; };
   /** trợ lý (đi một mình): thao tác thật theo luật của vai kia, có độ trễ người; không đụng tới vai của người chơi */
   const helperStep = (k, t) => { const e = events[k], c = e.roles[other], M = S.marks[other][k], x = t - e.q0, at = v => ({at: e.q0 + v}); if (c.type === 'tap' && !M[0] && x >= (c.beat || c.win[0] + .32)) M[0] = at(c.beat || c.win[0] + .32); else if (c.type === 'seq') c.steps.forEach((s, i) => { const v = s.win[0] + .38 + i * .05; if (!M[i] && x >= v) M[i] = at(v); });

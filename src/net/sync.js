@@ -12,7 +12,7 @@ export function bindSync(sess, api, loadChar) {
   let stopBurst = 0, remoteLoading = false, queue = [], snapT = 0, lastInT = 0, seq = 0, goneT = 0, lastDr = '', needNow = false, wasMv = 0;
 
   async function ensureRemote(slot) {
-    if (api.remote && api.remote.id === slot) return;
+    if (api.remote && api.remote.id === slot) { if (api.remoteParked()) sess.send({k: 'hello'}); return; }   // quay lại sau khi rớt mạng: dùng tiếp đúng bản sao cũ, gói vị trí đầu tiên sẽ cho hiện lại
     if (remoteLoading) return; remoteLoading = true;
     try {
       const glb = await loadChar(slot);
@@ -82,7 +82,7 @@ export function bindSync(sess, api, loadChar) {
     clearTimeout(goneT);
     if (!present) peerMp = '';
     if (present) ensureRemote(slot);
-    else goneT = setTimeout(() => { if (!sess.peer) { api.removeRemote(); queue = []; } }, 2500);
+    else goneT = setTimeout(() => { if (!sess.peer) { api.parkRemote(); queue = []; } }, 2500);
     api.peerChanged && api.peerChanged(present, slot);
   });
   sess.on('reconnected', () => { sess.send({k: 'hello'}); snapT = 0; });

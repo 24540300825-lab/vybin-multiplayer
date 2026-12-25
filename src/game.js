@@ -713,7 +713,7 @@ ${HANA_COLOR}
   // Bin từ handoff Bin_Personal_FULL (rig.004) — cùng đường HANA; Bin photobooth là file riêng (studio_chars.glb)
   const HANA_RIG=DEF.id==='vy'?'rig.003':DEF.id==='bin'?'rig.004':null;
   const HANA=!!HANA_RIG&&(()=>{let f=false;char.traverse(o=>{if(o.userData&&o.userData.sourceName===HANA_RIG)f=true});return f})();
-  let hana=null;
+  let hana=null,hanaDone=!HANA;   // hanaDone: đã dựng xong vật liệu + mặt → mới được hiện
   if(HANA){
     // file mới: không có REST / ngủ lặp → đứng = STANDING_IDLE, ngủ = giữ khung cuối của leo lên giường; 2 clip nhảy của Vy (đặt nhầm tên ACT_BIN_*, đã đổi lúc build)
     if(DEF.id==='vy')K={...K,REST:'ACT_NEUTRAL',SLEEP_L:'ACT_SLEEP_HOLD_L',SLEEP_R:'ACT_SLEEP_HOLD_R',JUMP:'ACT_JUMP',DJUMP:'ACT_DOUBLEJUMP'};
@@ -721,7 +721,7 @@ ${HANA_COLOR}
     char.visible=false;
     setupHanaChar(char,renderer,{who:DEF.id==='bin'?'BIN':'VY'}).then(h=>{hana=h;
       if(h.mouth){mouth=h.mouth;MZ.rest=h.mouth.meta.rest??0;MZ.talk=h.mouth.loops&&h.mouth.loops[0]?h.mouth.loops[0].name:null;MZ.n=h.mouth.cells.length}
-      char.visible=true}).catch(e=>{console.warn('[hana char]',e);char.visible=true});
+      hanaDone=true;char.visible=true}).catch(e=>{console.warn('[hana char]',e);hanaDone=true;char.visible=true});
   }
   if(DEF.colors)char.traverse(o=>{if(!(o.isMesh))return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
     const c=DEF.colors[m.name];if(c&&m.color){m.color.set(c);if('metalness' in m){m.metalness=0;m.roughness=1;}}})});
@@ -1325,6 +1325,10 @@ ${HANA_COLOR}
     const seen=new Set();char.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose()}
       const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];ms.forEach(m=>{if(seen.has(m))return;seen.add(m);for(const k in m){const t=m[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);t.dispose()}}m.dispose()})});
   }
+  // đối phương mất kết nối: CẤT bản sao đi (ẩn, nhả chỗ ngồi), không huỷ. Huỷ rồi dựng lại từ cùng file đã dùng làm mất texture mắt, lấy nhầm dáng đang diễn làm mốc của mặt,
+  // và để lại chuyến xe / Secret Santa đang giữ một bản sao đã chết (25/12: mắt đen, mặt loạn, Vy bay lạc khỏi ghế).
+  function park(){NB.length=0;nOff=null;nSeq=-1;net=null;netMis=0;SFX.typing(DEF.id,false);if(P.mode==='ride'||api.rideHold)return;
+    for(const k in occ)if(occ[k]===DEF.id)occ[k]=null;plan=[];busy=null;anchor=null;off.set(0,0,0);offT=1;P.mode='free';P.level=0;P.seat=undefined;P.stand=null;P.sp=0;play(K.REST?'REST':'IDLE',{fade:0})}
   function finish(dt){
     if(offT<1){offT=Math.min(1,offT+dt/offD);off.lerpVectors(offFrom,offTo,offT);}
     char.rotation.y=P.yaw;
@@ -1341,15 +1345,15 @@ ${HANA_COLOR}
       hana.update(dt,ctx)}
   }
   play('REST',{fade:0});
-  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,face:()=>hana&&hana.expr?hana:null,look:(x,y)=>{gaze.tgt.set(clamp(x,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(y,-CFG.eyeBoxY,CFG.eyeBoxY),0);gaze.fast=true;gaze.next=.6},syncSkin:()=>{if(!char.visible)return;char.updateMatrixWorld(true);if(hana&&hana.skin)hana.skin()},hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
-    get plan(){return plan},get cur(){return cur},get busy(){return busy}};
+  return{id:DEF.id,DEF,char,P,K,acts,runMode,logic,finish,play,face:()=>hana&&hana.expr?hana:null,look:(x,y)=>{gaze.tgt.set(clamp(x,-CFG.eyeBoxX,CFG.eyeBoxX),clamp(y,-CFG.eyeBoxY,CFG.eyeBoxY),0);gaze.fast=true;gaze.next=.6},syncSkin:()=>{if(!char.visible)return;char.updateMatrixWorld(true);if(hana&&hana.skin)hana.skin()},hip:()=>HIP,belt:()=>belt,air:()=>air,setNet,netCmd,park,dispose,cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair,cmdWatch,cmdUnwatch,mouthSay,mouth:()=>mouth,blink:()=>{em('blink');blink(clock)},
+    get plan(){return plan},get cur(){return cur},get busy(){return busy},get ready(){return hanaDone}};
   }
   const DEFS={vy:DEF_VY,bin:DEF_BIN};
   const local=makeChar(ctx.localGlb,{...DEFS[ctx.localSlot]});api.local=local;let remote=null;
   const rinp={x:0,z:0,mag:0,run:false,interact:false,air:null};let rinpT=0;
   const runMode=local.runMode,P=local.P,{cmdMove,cmdSleep,cmdSit,cmdWake,cmdOffChair}=local;
   // tách 2 nhân vật không chồng lên nhau
-  function separate(){if(!remote)return;const a=local.P,b=remote.P;if(a.mode!=='free'||b.mode!=='free'||local.busy||remote.busy||a.level!==b.level||local.plan.length||(local.air&&local.air()))return;   // đang đi lộ trình (click/tới giường…) hay đang nhảy: cho đi lướt qua nhau, không chặn đứng giữa đường
+  function separate(){if(!remote||!remote.char.visible)return;const a=local.P,b=remote.P;if(a.mode!=='free'||b.mode!=='free'||local.busy||remote.busy||a.level!==b.level||local.plan.length||(local.air&&local.air()))return;   // đang đi lộ trình (click/tới giường…) hay đang nhảy: cho đi lướt qua nhau, không chặn đứng giữa đường
     const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=0.38;if(d>=m||d<1e-4)return;
     const k=(m-d)/d;a.pos.x-=dx*k;a.pos.z-=dz*k;}      // chỉ đẩy nhân vật CỦA MÌNH (bản sao do máy kia quyết định — đẩy nó làm 2 bên lệch nhau)
   // phím
@@ -2416,10 +2420,12 @@ ${HANA_COLOR}
     return{x:r3(p.pos.x),y:r3(p.pos.y),z:r3(p.pos.z),w:r3(p.yaw),l:p.level,m:p.mode,b:local.busy?local.busy.kind:0,vx:mov?r3(Math.sin(p.yaw)*p.sp):0,vz:mov?r3(Math.cos(p.yaw)*p.sp):0,mv:mv?1:0,mp:MAPID,s:p.mode==='watch'?p.seat:undefined,ts:Math.round(performance.now())}};
   api.toonify=toonify;   // tủ đồ (src/features/wardrobe.js): trang phục gắn vào nhân vật cũng tô toon như nhân vật
   api.addRemote=(slot,glb)=>{if(remote)return;remote=makeChar(glb,{...DEFS[slot],remote:true});api.remote=remote;rinp.mag=0};
-  api.setRemoteVisible=v=>{if(remote&&remote.char.visible!==v)remote.char.visible=v};
+  api.setRemoteVisible=v=>{v=v&&!parked&&!!remote&&remote.ready;if(remote&&remote.char.visible!==v)remote.char.visible=v};
+  let parked=false;api.parkRemote=()=>{if(!remote||parked)return;parked=true;rinp.mag=0;rinp.air=null;remote.park();if(remote.P.mode!=='ride'&&!api.rideHold)remote.char.visible=false};
+  api.remoteParked=()=>parked;
   api.removeRemote=()=>{if(!remote)return;remote.dispose();remote=null;api.remote=null;if(window.__halo)endHalo()};
   api.setRemoteInput=m=>{rinp.x=m.x;rinp.z=m.z;rinp.run=!!m.r;rinp.mag=m.m?1:0;rinpT=clockG};
-  api.applyState=(m,lat)=>{if(remote)remote.setNet({x:m.x,y:m.y,z:m.z,w:m.w,l:m.l,m:m.m,b:m.b,s:m.s,mv:m.mv,vx:m.vx||0,vz:m.vz||0,n:m.n,ts:m.ts,rt:performance.now(),t:performance.now()-(lat||0)*1000})};
+  api.applyState=(m,lat)=>{if(remote&&parked){parked=false;if(remote.P.mode==='free'){remote.P.pos.set(m.x,m.y,m.z);remote.P.yaw=m.w;remote.P.level=m.l}}if(remote)remote.setNet({x:m.x,y:m.y,z:m.z,w:m.w,l:m.l,m:m.m,b:m.b,s:m.s,mv:m.mv,vx:m.vx||0,vz:m.vz||0,n:m.n,ts:m.ts,rt:performance.now(),t:performance.now()-(lat||0)*1000})};
   api.applyCmd=(t,a)=>{if(!remote)return;remote.netCmd();switch(t){
     case 'move':remote.cmdMove(a[0],a[1],a[2],!!a[3]);break;case 'sleep':remote.cmdSleep();break;case 'sit':remote.cmdSit(a||undefined);break;
     case 'wake':remote.cmdWake();break;case 'watch':remote.cmdWatch(a);break;case 'unwatch':remote.cmdUnwatch();break;case 'off':remote.cmdOffChair();break;case 'blink':remote.blink();break;

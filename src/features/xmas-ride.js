@@ -185,7 +185,7 @@ export default {
     function pre(dt) {
       if (!R) return; for (const k of ['A', 'B']) if (cast[k]) cast[k].act.restore();      // trả xương về dáng của clip trước khi mixer chạy khung mới
       if (clk.manual != null) clk.manual += dt * 1000; const now = clk.now();
-      if (!R.duo && R.anchor && now - R.last > 700) R.anchor += now - R.last - 33;        // đi một mình: máy khựng / tab ngủ thì chuyến đứng chờ. Đi đôi: theo giờ chung
+      if (!R.duo && !R.soft && R.anchor && now - R.last > 700) R.anchor += now - R.last - 33;        // đi một mình: máy khựng / tab ngủ thì chuyến đứng chờ. Đi đôi: theo giờ chung
       R.last = now; if (!R.live || R.ending) return; phase(now); if (!R || !R.live) return;
       const c = cueAt(R.seg, R.t); R.cut = R.cue !== c && !(SHOTS[c.id].same && R.cue && SHOTS[c.id].same === R.cue.id); if (R.cue !== c) { R.cue = c; onCue(c); }
       if (R.seg === 'city') events(R.t);
@@ -298,7 +298,10 @@ export default {
     const tNow = () => (R.anchor ? (clk.now() - R.anchor) / 1000 : 0);
     /** ROOF → [đen, tải, cả hai sẵn sàng] → CITY → [đen] → LAND → hết */
     function phase(now) {
-      if (R.wait) { R.t = 0; waitStep(now); return; } R.t = (now - R.anchor) / 1000;
+      if ((R.duo || R.soft) && now - (R.syT || 0) > 2500) { R.syT = now; sync(); }
+      if (R.wait) { R.t = 0; waitStep(now); return; }
+      if (R.slew) { const lim = clamp1(now - (R.slT || now), 100) * .10, k = Math.abs(R.slew) <= lim ? R.slew : Math.sign(R.slew) * lim; R.anchor += k; R.slew -= k; } R.slT = now;   // lệch giờ với máy kia: nắn dần 10%, không nhảy cảnh
+      R.t = (now - R.anchor) / 1000;
       if (R.seg === 'roof' && R.t >= LEN.roof) { R.wait = {from: now, seg: 'city', me: false, peer: !R.duo || !!R.peerEarly}; R.t = LEN.roof - .001; gapIn(); }
       else if (R.seg === 'city' && R.t >= LEN.city) { const at = R.anchor + (LEN.city + .55) * 1000; toLand(); R.anchor = at; R.t = Math.max(0, (now - at) / 1000); R.wait = null; }
       else if (R.seg === 'land' && R.t >= LEN.land) { R.t = LEN.land - .001; end(false); }
@@ -309,7 +312,8 @@ export default {
     }
     function waitStep(now) {
       const w = R.wait; U.fadeTo(1); U.loading(now - w.from > 350 && !(w.me && w.peer && R.anchorNext), w.me ? 1 : .04 + .94 * wK, w.me && !w.peer ? 'Chờ ' + NAME[them] : 'Đang tới Noel Expanse');
-      if (R.seg === 'city' && !w.me) { R.warmN = (R.warmN || 0) + 1; if (R.warmN > 6) { w.me = true; if (R.duo) ctx.send('rdy', {sid: R.sid, seg: 'city'}); } }
+      if (R.seg === 'city' && !w.me) { R.warmN = (R.warmN || 0) + 1; if (R.warmN > 6) { w.me = true; w.rdT = 0; } }
+      if (w.me && R.duo && (!w.peer || (R.role === 'B' && !R.anchorNext)) && now - (w.rdT || 0) > 900) { w.rdT = now; ctx.send('rdy', {sid: R.sid, seg: 'city'}); }   // nhắc lại tới khi máy kia đáp: mất 1 gói không làm kẹt màn đen
       if (w.me && w.peer && !R.anchorNext && (!R.duo || R.role === 'A')) { const at = now + (R.duo ? 650 : 120); R.anchorNext = at; if (R.duo) ctx.send('seg', {sid: R.sid, seg: 'city', at, off: R.off ?? null}); }
       if (!w.me && now - w.from > READY_MS * 1.5) { const r = R; U.note('Mạng chậm quá, quay về sân thượng', 4000); r.fail = true; r.wait = {...w, from: now}; end(true); return; }   // tải treo: thoát có kiểm soát, không để màn đen mãi
       if (w.me && !w.peer && R.duo && now - w.from > READY_MS) { peerLeft(' chưa tải xong, trợ lý đi cùng bạn'); w.peer = true; }
@@ -328,16 +332,24 @@ export default {
     const fadeRun = (to, d) => new Promise(res => { const a = +(U.el.querySelector('.fade').style.opacity || 0), t0 = performance.now(); const go = () => { const k = Math.min(1, (performance.now() - t0) / 1000 / d); U.fadeTo(lerp(a, to, sm(k))); if (k < 1) setTimeout(go, 16); else res(); }; go(); });
     /** kết thúc / huỷ ở bất cứ pha nào: trả nhân vật, máy quay, đèn, cổng, UI đúng như trước khi lên xe */
     async function end(aborted) {
-      const r = R; if (!r || r.ending) return; r.ending = true; A3 && A3.stop(aborted); hold.q = 0; hold('qte', 'ride', false); U.paint(null); U.result(null); await fadeRun(1, aborted ? .22 : .05); if (R !== r) return; U.loading(false);
+      const r = R; if (!r || r.ending) return; r.ending = true; if (!aborted) doneSid = r.sid; A3 && A3.stop(aborted); hold.q = 0; hold('qte', 'ride', false); U.paint(null); U.result(null); await fadeRun(1, aborted ? .22 : .05); if (R !== r) return; U.loading(false);
       const live = r.live; r.live = false; for (const k of ['rideActor', 'rideEnv', 'rideLight', 'rideCam', 'rideScene']) api[k] = null;
       for (const k of ['A', 'B']) { const x = cast[k]; if (!x) continue; x.act.restore(); const c = x.c, f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); const OT = aborted ? OUTP : OUTL, o = OT[k], q = OT[k === 'A' ? 'B' : 'A']; c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(o[0], 0, o[1]); c.P.yaw = !aborted && cast.A && cast.B ? Math.atan2(q[0] - o[0], q[1] - o[1]) : PARK_YAW; c.char.quaternion.identity(); try { c.play('IDLE', {fade: .2}); } catch (e) {} }
-      if (live) { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); stage.end(); } cast.A = cast.B = null; G.reset(); setGate(0); rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(_v.set(0, 1, 0), PARK_YAW); rig.updateMatrixWorld(true); gust = 0;
+      if (live) { stage.leaveCity([rig, G.props, cast.A && cast.A.c.char, cast.B && cast.B.c.char]); stage.end(); } cast.A = cast.B = null; hideGone(); G.reset(); setGate(0); rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(_v.set(0, 1, 0), PARK_YAW); rig.updateMatrixWorld(true); gust = 0;
       if (live) { const p0 = V.local.P.pos; controls.target.set(p0.x, p0.y + .7, p0.z); camera.position.copy(controls.target).add(cam0.off); controls.enabled = cam0.ce !== false; camera.lookAt(controls.target); controls.update(); }
       const fin = r.S && r.S.out && r.S.out.finale, two = !!r.duo; R = null; U.exit(false); U.clear(); hold('cine', 'ride', false); await fadeRun(0, .35);
       if (live && !aborted) dispatchEvent(new CustomEvent('vl:moment', {detail: two ? {type: 'ride_landed_pair', count: fin ? (fin.A ? 1 : 0) + (fin.B ? 1 : 0) : null} : {type: 'ride_landed'}}));   // đáp thật, không phải huỷ → thoại nhân vật (count = số người đúng nhịp ở cây Royal)
     }
-    function quit() { if (!R || R.ending) return; if (R.duo) ctx.send('quit', {sid: R.sid}); end(true); }
-    function peerLeft(why) { if (!R || !R.duo) return; R.duo = false; R.S.peerLost(R.seg === 'city' && !R.wait ? tNow() : -1); const o = R.role === 'A' ? 'B' : 'A', x = cast[o]; if (x) { x.act.restore(); const c = x.c; if (stage.inCity) scene.add(c.char); c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(OUTP[o][0], 0, OUTP[o][1]); c.char.quaternion.identity(); const f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); try { c.play('REST', {fade: .2}); } catch (e) {} } cast[o] = null; if (R.wait) R.wait.peer = true; U.note(NAME[them] + why, 3200); }
+    function quit() { if (!R || R.ending) return; if (R.duo || R.soft) ctx.send('quit', {sid: R.sid}); end(true); }
+    const hideGone = () => { if (api.remoteParked && api.remoteParked() && V.remote) V.remote.char.visible = false; };   // người kia đã rớt mạng hẳn: rời xe thì ẩn bản sao
+    /** giờ chung: A là chuẩn. Gói này còn là nhịp báo "tôi vẫn trong chuyến này"; bên kia không còn trong chuyến thì trả lời quit */
+    let doneSid = null;   // chuyến vừa đáp xong ở máy này: máy kia chậm hơn vài trăm ms, đừng báo rời xe
+    const clamp1 = (x, m) => Math.max(0, Math.min(m, x));
+    function sync() { ctx.send('sy', {sid: R.sid, seg: R.wait ? 'wait' : R.seg, r: R.role, an: R.role === 'A' ? R.anchor : null, off: R.off ?? null}); }
+    /** rớt mạng lâu: giữ nguyên ghế, trợ lý bấm giùm; họ quay lại là đi tiếp cùng nhau */
+    function softLost() { if (!R || !R.duo) return; R.duo = false; R.soft = true; R.S.peerLost(R.seg === 'city' && !R.wait ? tNow() : -1); if (R.wait) R.wait.peer = true; U.note(NAME[them] + ' mất kết nối, trợ lý giúp tới khi ' + NAME[them] + ' quay lại', 3600); }
+    function rejoin() { if (!R) return; if (R.lost) { clearTimeout(R.lost); R.lost = 0; } if (!R.soft) return; R.soft = false; R.duo = true; R.S.peerBack(); U.note(NAME[them] + ' đã quay lại chuyến xe', 2600); sync(); }
+    function peerLeft(why) { if (!R || !(R.duo || R.soft)) return; if (R.lost) { clearTimeout(R.lost); R.lost = 0; } R.soft = false; R.duo = false; R.S.peerLost(R.seg === 'city' && !R.wait ? tNow() : -1); const o = R.role === 'A' ? 'B' : 'A', x = cast[o]; if (x) { x.act.restore(); const c = x.c; if (stage.inCity) scene.add(c.char); c.P.mode = 'free'; c.P.level = 0; c.P.pos.set(OUTP[o][0], 0, OUTP[o][1]); c.char.quaternion.identity(); const f = c.face && c.face(); if (f && f.expr) f.expr.set('pose', .2); try { c.play('REST', {fade: .2}); } catch (e) {} } hideGone(); cast[o] = null; if (R.wait) R.wait.peer = true; U.note(NAME[them] + why, 3200); }
     rig.position.copy(PARK); rig.quaternion.setFromAxisAngle(V3(0, 1, 0), PARK_YAW); api.ridePre = pre; api.rideStep = step;
 
     // ================================================================ GHIM + MỜI (đo lệch đồng hồ trong lúc mời → 'go' mang giờ chung)
@@ -357,14 +369,18 @@ export default {
     ctx.on('cancel', d => { if (!d) return; if (invSid === d.sid) U.closeAsk(null); if (promised === d.sid) { promised = null; U.waiting(null); } });
     ctx.on('ans', d => { if (!d || !pend || pend.sid !== d.sid) return; pend.ck = clockOffset({t0: pend.t0, t1: d.t1, t2: d.t2, t3: clk.now()}); pend.res(!!d.ok); });
     ctx.on('go', d => { if (!d || promised !== d.sid || R) return; promised = null; const at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN, n = clk.now(), ok = at > n - 3000 && at < n + 6000; if (!ok) console.warn('[noel] không đồng bộ được đồng hồ, dùng giờ nhận gói'); start('B', true, d.sid, ok ? at : n + 700, ok ? d.off : null); });
-    ctx.on('rdy', d => { if (!R || !R.duo || !d || d.sid !== R.sid) return; if (R.wait) R.wait.peer = true; else R.peerEarly = true; });
+    ctx.on('rdy', d => { if (!R || !R.duo || !d || d.sid !== R.sid) return; if (R.wait) R.wait.peer = true; else if (R.seg === 'roof') R.peerEarly = true; else if (R.role === 'A') sync(); });
+    ctx.on('sy', d => { if (!d || !d.sid) return; if (!R || R.sid !== d.sid || R.ending) { if ((!R || R.sid !== d.sid) && d.sid !== doneSid && d.sid !== promised) ctx.send('quit', {sid: d.sid}); return; } rejoin();
+      if (R.role !== 'B' || !Number.isFinite(d.an) || !Number.isFinite(d.off)) return; const an = d.an + d.off, n = clk.now();
+      if (R.wait) { if (d.seg === 'city' && R.wait.me && !R.anchorNext && an > n - 200000 && an < n + 5000) { R.wait.peer = true; R.anchorNext = an; } return; }   // lỡ gói xuất phát: vào đúng chỗ máy kia đang tới
+      if (d.seg !== R.seg) return; const e = an - R.anchor; R.slew = Math.abs(e) > 45 && Math.abs(e) < 8000 ? e : 0; });
     ctx.on('seg', d => { if (!R || !R.duo || !d || d.sid !== R.sid || R.role !== 'B' || !R.wait) return; const n = clk.now(), at = Number.isFinite(d.at) && Number.isFinite(d.off) ? d.at + d.off : NaN; R.wait.peer = true; R.anchorNext = at > n - 3000 && at < n + 5000 ? at : n + 300; });
     ctx.on('mark', d => { if (!R || !R.duo || R.seg !== 'city') return; R.S.recvMark(d, tNow()); });
     ctx.on('res', d => { if (!R || !R.duo) return; if (R.S.recvRes(d).ok) resolved(d.ev); });
     ctx.on('quit', d => { if (d && pend && pend.sid === d.sid) pend.res(false); if (d && R && R.sid === d.sid) peerLeft(' đã rời xe'); });
-    ctx.onPeer(p => { if (!R || !R.duo) return; const r = R; if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } return; } if (r.lost) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { if (R === r) peerLeft(' mất kết nối, trợ lý đi cùng bạn'); }, 4000); });
+    ctx.onPeer(p => { if (!R || !(R.duo || R.soft)) return; const r = R; if (p && p.present) { if (r.lost) { clearTimeout(r.lost); r.lost = 0; U.note(NAME[them] + ' đã kết nối lại'); } sync(); return; } if (r.lost || r.soft) return; U.note(NAME[them] + ' mất kết nối, đang chờ', 0); r.lost = setTimeout(() => { r.lost = 0; if (R === r) softLost(); }, 4000); });
     const prev = window.__vySpot; window.__vySpot = (id, d) => { if (id === 'xmas_reindeer') { setTimeout(fromPin, 450); return true; } return prev ? prev(id, d) : false; };
-    addEventListener('pagehide', () => { if (R && R.duo) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
+    addEventListener('pagehide', () => { if (R && (R.duo || R.soft)) ctx.send('quit', {sid: R.sid}); if (pend) ctx.send('cancel', {sid: pend.sid}); });
     /* R3-15: đứng gần xe tuần lộc là tải thành phố trước (một lần), để phần mở đầu trên sân thượng không phải vừa quay vừa tải */
     { const near = setInterval(() => { if (wLoad || W) return clearInterval(near); if (R || document.hidden || !V.local || !V.local.char) return; const p = V.local.char.position; if (Math.hypot(p.x - PARK.x, p.z - PARK.z) < 16 && Math.abs(p.y - PARK.y) < 3) prep().catch(() => {}); }, 1000); }
     api.rideLock = () => !!R;   /* trong chuyến xe: bộ tự co chỉ được hạ độ phân giải, KHÔNG tắt hậu kỳ giữa phim (tắt = dựng lại 29 shader trong một khung, máy đo đứng 9 giây) */
