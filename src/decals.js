@@ -6,6 +6,7 @@
 // Mỗi loại 1 lượt vẽ (InstancedMesh): dải cỏ + 3 dáng cây.
 import * as THREE from 'three';
 import {FU} from './foliage.js';
+import {FAR_GRADE} from './toon.js';
 import {HU, HUE_SYNC} from './hana.js';
 export const DEC_VER = 4;
 const META = {"grass":{"w":8.932,"h":2.076,"bh":1.977},"pine":{"w":4.16,"h":9.424,"bh":9.239},"round1":{"w":5.165,"h":8.369,"bh":8.205},"round2":{"w":5.734,"h":8.293,"bh":8.131},"round3":{"w":3.942,"h":9.797,"bh":9.605},"round4":{"w":2.532,"h":9.003,"bh":8.827},"round5":{"w":3.519,"h":10.237,"bh":10.036}};   // assets/decal/meta.json (tools/bake/pack.py)
@@ -44,7 +45,7 @@ export function patchDecal(sh, m) {
       diffuseColor.a*=_da.a;`)
     .replace('#include <normal_fragment_maps>', tree ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
       normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);   // nhận sáng y hệt mặt thảm (pháp tuyến hướng lên) → không tối/đậm khi nghiêng góc`)
-    .replace('#include <fog_fragment>', `#include <fog_fragment>
+    .replace('#include <fog_fragment>', FAR_GRADE + `#include <fog_fragment>
       #ifdef USE_FOG
       {float dd=distance(vWP.xz,cameraPosition.xz);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(uM0,uM1,dd)*uMist);}   // mist: xa → phủ màu sương (theo giờ / thời tiết)
       #endif`);

@@ -25,13 +25,14 @@ export function terrainY(r, a) {
 }
 
 const COMMON = `
-uniform vec3 uSunC,uAmbS,uFogC,uSunD;uniform float uWindT,uGlowK;varying vec3 vW;varying float vD;
+uniform vec3 uSunC,uAmbS,uFogC,uSunD;uniform vec2 uFogR;uniform float uWindT,uGlowK;varying vec3 vW;varying float vD;
 float nightK(){float l=dot(uSunC,vec3(0.299,0.587,0.114));return 1.0-smoothstep(0.12,0.55,l);}
 float h1(float x){return fract(sin(x*91.345)*47453.5453);}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-// không khí: xa → bớt bão hoà, bớt tương phản, ngả màu trời; đáy thung lũng có lớp sương mỏng. Không bao giờ thành một mảng trắng
-vec3 air(vec3 c,float k){float d=smoothstep(240.,1050.,vD);float low=smoothstep(26.,-30.,vW.y)*smoothstep(230.,420.,vD);float f=clamp((d*.66+low*.20)*k,0.,.86);vec3 sky=mix(uFogC*mix(vec3(.96,.98,1.02),vec3(.80,.88,1.05),nightK()),uFogC*mix(vec3(1.),vec3(.80,1.04,1.08),nightK()),d);float g=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(g),d*.28*k);return mix(c,sky*mix(1.,mix(.62,1.75,smoothstep(560.,1300.,vD)),nightK()),f);}
+// không khí: nối tiếp ĐÚNG đường sương của vườn (scene.fog: smoothstep near → far) tại mép R0 rồi dày dần tới núi; màu ở mép = đúng màu sương vườn, càng xa càng ngả màu trời. Đáy thung lũng có lớp sương mỏng
+float hz(float D){float b=smoothstep(uFogR.x,uFogR.y,min(D,${R0}.0));return b+max(0.,.86-b)*(1.-exp(-max(0.,D-${R0}.0)/430.));}
+vec3 air(vec3 c,float k){float d=smoothstep(${R0}.0,1050.,vD),nk=nightK();float low=smoothstep(26.,-30.,vW.y)*smoothstep(230.,420.,vD);float f=hz(vD);f=clamp(1.-pow(1.-f,k),0.,.95);f+=(1.-f)*low*.12;vec3 sky=uFogC*mix(vec3(1.),mix(vec3(1.,1.,1.02),vec3(.80,1.04,1.08),nk),d);float g=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(g),d*.28*k);return mix(c,sky*mix(1.,mix(1.,1.55,smoothstep(560.,1300.,vD)),nk),f);}
 `;
 
 /** city = độ "trung tâm" theo hướng: 1 ở hướng xe bay (+x), giảm dần ra sau nhà nhưng không về 0 */
@@ -40,8 +41,8 @@ const cityK = a => { const d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); r
 export function buildCity({scene, center, groundY, TU, fog, sun}) {
   const G = new THREE.Group(); G.name = 'XMAS_CITY'; G.position.set(center.x, groundY, center.z); scene.add(G);
   const sunD = {value: new THREE.Vector3(0.4, 0.8, 0.3)}, treeLit = {value: 0};
-  const U = {uSunC: TU.uSunC, uAmbS: TU.uAmbS, uWindT: TU.uWindT, uGlowK: TU.uGlowK || {value: 1}, uFogC: {value: fog ? fog.color : new THREE.Color(0.8, 0.85, 0.9)}, uSunD: sunD, uTreeLit: treeLit};
-  const tmp = new THREE.Vector3(), upd = () => { if (sun) { tmp.copy(sun.position).sub(sun.target.position).normalize(); sunD.value.copy(tmp); } };
+  const U = {uSunC: TU.uSunC, uAmbS: TU.uAmbS, uWindT: TU.uWindT, uGlowK: TU.uGlowK || {value: 1}, uFogC: {value: fog ? fog.color : new THREE.Color(0.8, 0.85, 0.9)}, uSunD: sunD, uTreeLit: treeLit, uFogR: {value: new THREE.Vector2(70, 300)}};
+  const tmp = new THREE.Vector3(), upd = () => { if (fog && fog.near != null) U.uFogR.value.set(fog.near, fog.far); if (sun) { tmp.copy(sun.position).sub(sun.target.position).normalize(); sunD.value.copy(tmp); } };
   const out = {group: G, R0, houses: 0, treeLit, dispose() { G.removeFromParent(); }};
 
   // ---------- địa hình R0 → R1 + dãy núi xa (vẽ sau cùng về độ sâu: không bao giờ bị cắt bởi far) ----------
@@ -77,7 +78,7 @@ export function buildCity({scene, center, groundY, TU, fog, sun}) {
       const C = cityK(a), n = vnoise(Math.cos(a) * r * .013 + 4, Math.sin(a) * r * .013 + 8), edge = sm(340, 372, r) * (1 - .55 * sm(640, 694, r)), av = Math.abs(((a * 9.55 + .22 * Math.sin(r * .011 + a * 3)) % 1 + 1) % 1 - .5) < .018 + 2.2 / r;   // đại lộ dọc sườn
       const hi = C * sm(385, 470, r) * (1 - .45 * sm(600, 690, r)), u = rnd(), id = u < .16 + .30 * hi && hi > .30 ? big[rnd() * 6 | 0] : u < .30 + .62 * hi ? mid[rnd() * 12 | 0] : low[rnd() * 6 | 0], s = by[id][rnd() * by[id].length | 0], sc = .92 + rnd() * .24, w = s.m[0] * sc, da = (w * .86 + (rnd() < .13 ? 6 + rnd() * 5 : .4 + rnd() * 2.6)) / r;
       a += da * .5; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!av && rnd() < edge * (.60 + .40 * C) * (n > .30 - .16 * C ? 1 : .34) && free(x, z, w)) { put(IT, s, r + (rnd() - .5) * 4, a, sc, {yaw: (rnd() - .5) * .16}); if (rnd() < .20) LP.push([r - 5, a + da * .5]); } else if (rnd() < .5) put(TR, by['t' + (rnd() * 4 | 0)][0], r + (rnd() - .5) * 8, a, 1.3 + rnd() * .9); if (av && rnd() < .55) LP.push([r, a]); a += da * .5; } }
-    for (let i = 0; i < 2300; i++) { const r = 244 + Math.pow(rnd(), .8) * 108, a = rnd() * Math.PI * 2; put(TR, by['t' + (rnd() * 4 | 0)][0], r, a, 1.25 + rnd() * 1.15); }       // bìa rừng: che chân phố, nối rừng quanh nhà với thành phố
+    for (let i = 0; i < 2300; i++) { const r = 206 + Math.pow(rnd(), .85) * 146, a = rnd() * Math.PI * 2; put(TR, by['t' + (rnd() * 4 | 0)][0], r, a, 1.25 + rnd() * 1.15); }       // bìa rừng: che chân phố, nối rừng quanh nhà với thành phố
     for (let i = 0; i < 2400; i++) { const r = 672 + Math.pow(rnd(), 1.5) * 118, a = rnd() * Math.PI * 2; put(TR, by['t' + (rnd() * 4 | 0)][0], r, a, 1.3 + rnd() * 1.2); }            // rừng phía trên phố
     const card = (L, order, name, tree) => { L.sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z)); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const n = L.length, A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 4);
       L.forEach((q, i) => { A.set([q.x, q.y, q.z, q.a], i * 4); B.set(q.s.u, i * 4); C.set([q.s.m[0] * q.sc, q.s.m[1] * q.sc, q.seed, q.k], i * 4); }); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 4)); g.instanceCount = n;
@@ -87,7 +88,7 @@ export function buildCity({scene, center, groundY, TU, fog, sun}) {
         fragmentShader: COMMON + `uniform sampler2D uA,uE;uniform float uTreeLit;uniform vec2 uPxT;varying vec2 vU,vM,vS;varying vec4 vC;
           void main(){vec4 t=texture2D(uA,vU);vec2 px=fwidth(vU)*uPxT;float lod=max(0.,log2(max(px.x,px.y)));if(t.a*(1.+lod*.22)<.5)discard;float nk=nightK();vec3 a=pow(t.rgb,vec3(1.));
             vec3 c=a*(uAmbS*.95+uSunC*.62);{float g=dot(c,vec3(.299,.587,.114));c=mix(c,mix(vec3(g)*vec3(.80,.92,1.18),c,.50)*.46,nk);}
-            ${tree ? 'c*=mix(.80,1.12,h1(vC.z*77.));' : `
+            ${tree ? `{vec3 lt=uAmbS*.95+uSunC*.62;float lg=dot(lt,vec3(.299,.587,.114));vec3 l2=mix(mix(lt,vec3(lg),.5),vec3(lg)*vec3(.94,1.02,1.02),.35);float ed=1.-smoothstep(250.,520.,vD);vec3 ct=a*l2;ct*=mix(1.,mix(.52,1.05,ed),nk);c=mix(c,ct,mix(.6,1.,ed));}c*=mix(.80,1.12,h1(vC.z*77.));`   /* cây rìa vườn nhận sáng như cây trong vườn (ít ngả hồng / tím), càng vào phố càng theo tông phố */ : `
             // chân nhà: tuyết đắp, không lộ nền
             float foot=1.-smoothstep(.2,1.5,vM.y+.5*vn(vW.xz*.6));c=mix(c,vec3(.84,.89,.96)*(uAmbS*.72+uSunC*.4)*mix(1.,.62,nk),foot);
             // cửa sổ: từng nhà, từng ô sáng khác nhau; có nhà đã ngủ

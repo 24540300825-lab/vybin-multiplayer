@@ -29,7 +29,13 @@
       .then(function (b) { var o = URL.createObjectURL(b); urls.push(o); return o }, function () { return u })
       .then(function (o) { return new Promise(function (ok, no) { v.oncanplaythrough = ok; v.onerror = function () { no(v.error) }; v.src = o; v.load() }) })
       .catch(function (e) { if (av1 && !h264) return pull(v, n, true, prog); throw e }) }
-  I.pack = function (s, t) { if (dead) return; var d = $('.vi-d'), on = s.state === 'run' || s.state === 'fail'; d.classList.toggle('on', on || (s.state === 'done' && d.classList.contains('on'))); if (on) d.firstChild.textContent = t; else if (s.state === 'done') d.firstChild.textContent = 'Đã tải xong gói dữ liệu'; d.querySelector('u').style.transform = 'scaleX(' + (s.got / s.total) + ')' };   /* gói dữ liệu game tải ngay trong lúc xem mở đầu */
+  /* gói dữ liệu game: có dữ liệu mới thì tải NGAY ở đây, xong mới hiện nút Play (chủ dự án, 25/12). Mạng đứng / lỗi / máy hết chỗ → nhả nút, màn loading lo tiếp, không nhốt người chơi */
+  var locked = false, want = false, lockT = 0;
+  I.lock = function (on) { locked = !!on; if (on) { clearTimeout(lockT); lockT = setTimeout(function () { if (!I.seen) I.lock(false) }, 45000) } else { clearTimeout(lockT); if (want) show() } };   /* 45 s mà bộ tải chưa khởi động được: nhả */
+  I.pack = function (s, t) { if (dead) return; I.seen = true; var d = $('.vi-d'), stuck = s.state === 'fail' || s.state === 'quota' || s.state === 'off' || s.still > 12000, on = s.state === 'run' || s.state === 'fail';
+    if (on) root.classList.add('got'); d.classList.toggle('on', on || (s.state === 'done' && d.classList.contains('on')));
+    if (on) d.firstChild.textContent = (locked && !stuck ? 'Có dữ liệu mới. ' : '') + t; else if (s.state === 'done') d.firstChild.textContent = 'Đã tải xong dữ liệu'; d.querySelector('u').style.transform = 'scaleX(' + (s.got / s.total) + ')';
+    if (s.state === 'done' || stuck) I.lock(false) };
   A.src = DIR + 'logo.v1.mp4';
   var ready = pull(M, 'intro', false, function (k) { pct = k; if (I.step === 'wait') W.textContent = 'Đang tải đoạn mở đầu ' + Math.round(k * 100) + '%' }), okMain = false, okHold = false;
   ready.then(function () { okMain = true; return pull(H, 'hold') }).then(function () { okHold = true; idle() }).catch(function (e) { console.warn('[intro] phim', e); idle() });
@@ -57,10 +63,10 @@
   function main() { if (I.step !== 'logo' || dead) return; I.step = 'wait'; black(true); setTimeout(function () { if (I.step === 'wait' && !dead) root.classList.add('wait') }, 900);
     Promise.all([ready, new Promise(function (r) { setTimeout(r, 420) })]).then(function () { if (dead) return; root.classList.remove('wait'); A.pause(); A.classList.add('off'); I.step = 'main'; last = -1; still = 0;
       return play(M).then(function () { black(false); sync(true) }) }).catch(function () { finish() }) }
-  function hold() { if (I.step !== 'main' || dead) return; show(); I.step = 'hold';
+  function hold() { if (I.step !== 'main' || dead) return; I.step = 'hold'; show();
     var on = function () { H.classList.add('on') }; play(H).then(function () { H.requestVideoFrameCallback ? H.requestVideoFrameCallback(on) : setTimeout(on, 60) }).catch(function () {}) }   /* hỏng đoạn lặp: đứng yên ở khung cuối, nút vẫn bấm được */
   M.onended = hold; M.addEventListener('seeked', function () { sync(true) });
-  function show() { if (I.play) return; I.play = true; root.classList.add('ready'); P.tabIndex = 0; place() }
+  function show() { want = true; if (I.play || locked) return; I.play = true; root.classList.add('ready'); P.tabIndex = 0; place() }
   /* Bấm Play: ánh sáng dâng lên từ logo → trắng hẳn → chờ Bin & Vy ĐANG CHẠY trên màn loading → trắng tan dần. Không chồng mờ hai hình lên nhau ở bất kỳ lúc nào. */
   function finish() { if (dead) return; dead = true; var glow = I.step === 'main' || I.step === 'hold'; I.step = 'done'; clearInterval(wd); okIdle(); root.classList.remove('wait', 'mute'); root.classList.add('go');
     R.classList.remove('vlintro'); D.dispatchEvent(new Event('vlintro:done'));   /* sân khấu loading khởi động ngay phía sau màn trắng */

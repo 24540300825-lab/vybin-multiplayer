@@ -91,3 +91,6 @@ export function applyToon(save=true){
   document.getElementById('bToon').onclick=()=>tp.classList.toggle('on');
   window.__tpSync=sync;window.TPX=TP;window.__applyToon=applyToon;window.TOON_PRESETS=TOON_PRESETS;window.TOON_DEF=TOON_DEF;
 })();
+// Tuyết trong vườn ngả dần sang tông tuyết của thành phố theo khoảng cách (chủ dự án, 25/12): dưới 48 m giữ nguyên trắng bạc, tới mép vườn thì cùng tông xanh + tối dần như xmas-city.js.
+// Chỉ chèn vào mặt đất / cỏ / decal cây của vườn, ngay TRƯỚC sương; chỉ chạy khi có thành phố (uGrClip.z > 0). Không đụng nhân vật.
+export const FAR_GRADE = '{float gd=distance(vWP.xz,cameraPosition.xz);if(uGrClip.z>0.0&&gd>48.0){const vec3 LW=vec3(.299,.587,.114);float gk=smoothstep(48.0,205.0,gd),nk=1.0-smoothstep(0.12,0.55,dot(uSunC,LW));vec3 tc=vec3(.84,.89,.96)*(uAmbS*.72+uSunC*.5);tc/=max(dot(tc,LW),1e-3);float g=dot(gl_FragColor.rgb,LW);gl_FragColor.rgb=mix(gl_FragColor.rgb,g*tc*mix(1.0,.6,nk),gk*mix(.45,.92,nk));}}\n';

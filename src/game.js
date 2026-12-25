@@ -12,7 +12,7 @@ import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 
 import {$,sstep,clamp,K,CFG,angDiff} from './shared.js';
 import {MAP_CONFIGS} from './map-configs.js';
-import {TU,applyToon,patchLeafMask,hexV,TP,DEPTH_LEAF} from './toon.js';
+import {TU,applyToon,patchLeafMask,hexV,TP,DEPTH_LEAF,FAR_GRADE} from './toon.js';
 import {Perf} from './perf.js';
 import {FU,vertFol2,FRAG_PARS,FRAG_COLOR,OCC_GLSL,makeDepthMat,bindTU,HANA_SWAY_FN} from './foliage.js';
 import {NAV_KEEP} from './nav-l1l2.js';
@@ -311,7 +311,7 @@ ${HANA_COLOR}
          outgoingLight=min(outgoingLight,vec3(0.78))+(1.0-exp(-max(outgoingLight-0.78,0.0)/0.18))*0.18;
          #endif
          }
-        #include <opaque_fragment>`);if(HN&&(HN.sil||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',HANA_CUT+'#include <clipping_planes_fragment>');if(HN&&(HN.ground||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\n{float hmd=distance(vWP.xz,cameraPosition.xz);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(uHMist.x,uHMist.y,hmd)*uHMist.z);}\n#endif');if(STY&&!HN)STY.patch(sh,m);if(m.userData.vyDec)patchDecal(sh,m)};
+        #include <opaque_fragment>`);if(HN&&(HN.sil||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',HANA_CUT+'#include <clipping_planes_fragment>');if(HN&&(HN.ground||HN.card))sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',FAR_GRADE+'#include <fog_fragment>\n#ifdef USE_FOG\n{float hmd=distance(vWP.xz,cameraPosition.xz);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(uHMist.x,uHMist.y,hmd)*uHMist.z);}\n#endif');if(STY&&!HN)STY.patch(sh,m);if(m.userData.vyDec)patchDecal(sh,m)};
       m.customProgramCacheKey=()=>'vytoon16'+(m.userData.hana?'H'+m.userData.hana.kind+(m.userData.hana.sil?'s':'')+(m.userData.hana.dmap?'d':'')+(m.userData.hana.dattr?'a':'')+(m.userData.hana.ground?'g':'')+(m.userData.hana.card?'c':''):'')+(isGlow(m)?'Y':'')+(twinkle(m)?'t':'')+(m.userData.noSty&&!m.userData.hana?'B':'')+(snowUp(m)?'u':'')+(/^M_Glass/.test(m.name||'')?'w':'')+(aoOn(m)?'A':'')+(STY?STY.key(m):'')+(m.userData.vyDec?'D'+m.userData.vyDec:'')+(m.userData.occW?'W':(m.userData.occF?'X':''))+(m.userData.fol2?'F':'')+(m.userData.stemR?'R':'')+(m.userData.tsway?'T':'')+(m.userData.grass?'G':'')+(m.userData.cloudV?'c':'')+(m.userData.squash||m.userData.grass?'q':'')+(m.userData.occ?'o':'')+(m.userData.leafMask?'L':'')+((/Wind/i.test(m.name||'')||m.userData.sway||/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||''))?'s':'')+(((/PolyFoliage|Leaves|Plant_|Fern/i.test(m.name||'')||m.userData.leaf)&&!m.userData.noLeaf)?'f':'')+((m.userData.ground||/Stylized Grass/i.test(m.name||''))?'g':'');m.needsUpdate=true;}
 
   // mái ngói cánh Vy/Bin: GLB ngoại cảnh chỉ có mái cánh phòng khách (Roof_Living) → nhân bản sang 2 cánh kia
@@ -2233,6 +2233,8 @@ ${HANA_COLOR}
     HU.uHMist.value.z=0.5*Math.min(1,Math.max(0,(300-WC.ff)/225));   // sương xa của nền + cỏ xa HANA theo thời tiết (= sương riêng của decal cây: trời quang 0 → sương mù 0.5) → cây và thảm cỏ xa cùng chìm vào sương
     // ám màu sương theo thời tiết, giữ độ sáng theo giờscene.fog.near=WC.fn*(OUTD?0.8:1);scene.fog.far=WC.ff*(OUTD?0.55:1);
     // grade
+    // mùa Noel: vườn → rừng → thành phố → núi chung MỘT đường sương. Trước đây vườn đặc sương ở 140 m (map vườn: 77 m) rồi thành phố ở 240 m lại trong → nhìn như hai tấm hình dán vào nhau
+    if(window.__city){scene.fog.near=WC.fn*1.2;scene.fog.far=Math.min(600,WC.ff*3);HU.uHMist.value.z=0;const X=EXT||EXTV;X&&X.setOneFog&&X.setOneFog(true)}
     GU.uExpo.value=TP.expo*(1-(1-WC.dim)*0.3);GU.uCon.value=TP.con*(OUTD?0.97:1);GU.uSat.value=TP.sat*(1-WC.des*0.35)*(OUTD?0.9:1);GU.uCon.value*=WL.gC;GU.uTemp.value=TP.temp+k.gt+WL.gT;GU.uVig.value=TP.vig+WL.gV;GU.uLift.value.copy(WL.gL).multiplyScalar(0.5+0.5*k.day);GU.uGrain.value=WL.gG;GU.uMid.value=0;GU.uTintAmt.value=TP.tintAmt;GU.uFlash.value=flash*0.6;
     const hs=h=>{const v=hexV(h);return new THREE.Vector3(v.x,v.y,v.z)};GU.uTintSh.value.copy(hexV(TP.tintSh));GU.uTintHi.value.copy(hexV(TP.tintHi));
     HU.uHG.value.set(GU.uExpo.value,GU.uCon.value,GU.uSat.value,GU.uTemp.value);HU.uHTSh.value.copy(GU.uTintSh.value);HU.uHTHi.value.copy(GU.uTintHi.value);HU.uHTAmt.value=GU.uTintAmt.value;HU.uHGLift.value.copy(GU.uLift.value);   // HANA bù ngược hậu kỳ (src/hana.js)
@@ -2279,7 +2281,7 @@ ${HANA_COLOR}
   applyToon(false);window.__composer=composer;
 
   // prewarm: biên dịch trước mọi shader (mưa, tia nắng...) để không giật khi bật
-  {const vis=[...beams.map(b=>b.m),motes,rain,ripples,snow,bokeh].map(o=>[o,o.visible]);vis.forEach(([o])=>o.visible=true);try{renderer.compile(scene,camera)}catch(e){}vis.forEach(([o,v])=>o.visible=v)}
+  api.fxWarm=[...beams.map(b=>b.m),motes,rain,ripples,snow,bokeh];   // hiệu ứng thời tiết: warm() biên dịch đúng đích. Trước đây renderer.compile(cả cảnh) ở đây chạy cho đích MÀN HÌNH → ~60 shader làm ra không bao giờ dùng, lại đụng cả nhân vật
   const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),R=new THREE.Clock();let clockG=0,tickN=0,rf=0,chkN=0,envAcc=0,ftEma=0.0167,adaptCool=120,badWin=0,goodWin=0,rawDt=0.0167;
   if(postLevel>=2)TP.post=false;
   function blackFrac(){const gl=renderer.getContext();const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;gl.bindFramebuffer(gl.FRAMEBUFFER,null);const px=new Uint8Array(4);let bad=0,n=0;
@@ -2397,7 +2399,8 @@ ${HANA_COLOR}
   // cửa sổ game không được chọn (đang dùng app/cửa sổ khác bên cạnh) → 30 fps. Tab ẩn thì trình duyệt tự dừng.
   let media=false,uiFocus=false,mediaN=0,rIv=16.7,lastRaf=0,lastDraw=0,focusN=0,hasFoc=true,throttled=false;
   const topFocus=()=>{try{return (window.top||window).document.hasFocus()}catch(e){return document.hasFocus()}};
-  function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t=t||performance.now();   // tab ẩn: không vẽ (logic do onHiddenTick lo)
+  var held=!!ctx.hold;   // đang loading: chưa vẽ (main.js gọi api.release khi làm nóng xong)
+  function loop(t){requestAnimationFrame(loop);if(held||document.hidden)return;t=t||performance.now();   // tab ẩn: không vẽ (logic do onHiddenTick lo)
 
     if(window.__vyHold){if((window.__vyHoldN=(window.__vyHoldN|0)+1)%6)return;let a=Math.min(R.getDelta(),0.25);while(a>0){tick(Math.min(a,0.05),false);a-=0.05}return}   // photobooth studio đang mở: game chỉ chạy logic (nhân vật, mạng), KHÔNG vẽ cảnh phía sau (mỗi lần vẽ là một lần studio khựng)
     if(lastRaf){const iv=t-lastRaf;if(iv>3&&iv<40)rIv+=(iv-rIv)*0.04}lastRaf=t;
@@ -2416,10 +2419,10 @@ ${HANA_COLOR}
     if(api.benchPre)api.benchPre();Perf.begin();if(api.theater){theaterAcc+=rawDt;const draw=theaterAcc>1;if(draw)theaterAcc=0;tick(acc,draw)}else tick(acc);Perf.end();Perf.draw(performance.now());if(api.benchPost)api.benchPost();}
   let theaterAcc=0;
   Perf.context(()=>({map:MAPID,q:TP.quality,pr:+curPR.toFixed(2)}));
-  if(!TEST)loop();
+  if(!TEST){tick(1/60,false);loop()}
   // TAB ẨN: rAF dừng hẳn → vẫn chạy LOGIC (nhân vật, mạng, hoạt ảnh) 10 lần/giây bằng đồng hồ Web Worker, không vẽ 3D.
   // Quay lại tab: loop() vẽ tiếp ngay, không nhảy vọt (resumeN).
-  if(!TEST)import('./bg-tick.js').then(({onHiddenTick})=>onHiddenTick(()=>{if(!document.hidden)return;let dt=R.getDelta();dt=Math.min(dt,0.5);while(dt>0.0501){tick(0.05,false);dt-=0.05}if(dt>0)tick(dt,false)}));
+  if(!TEST)import('./bg-tick.js').then(({onHiddenTick})=>onHiddenTick(()=>{if(held||!document.hidden)return;let dt=R.getDelta();dt=Math.min(dt,0.5);while(dt>0.0501){tick(0.05,false);dt-=0.05}if(dt>0)tick(dt,false)}));
   // ===== API cho lớp mạng =====
   api.snapshot=()=>{const p=local.P,mv=p.sp>0.05||!!local.busy||local.plan.length>0,mov=p.sp>0.05&&p.mode==='free'&&!local.busy;
     return{x:r3(p.pos.x),y:r3(p.pos.y),z:r3(p.pos.z),w:r3(p.yaw),l:p.level,m:p.mode,b:local.busy?local.busy.kind:0,vx:mov?r3(Math.sin(p.yaw)*p.sp):0,vz:mov?r3(Math.cos(p.yaw)*p.sp):0,mv:mv?1:0,mp:MAPID,s:p.mode==='watch'?p.seat:undefined,ts:Math.round(performance.now())}};
@@ -2450,17 +2453,26 @@ ${HANA_COLOR}
   // shader nhân vật được hoàn thiện sau khi thêm vào cảnh, biên dịch sớm từng làm nhân vật biến dạng (20/12). Nhân vật biên dịch ở khung
   // vẽ thật đầu tiên như trước giờ. Đích biên dịch = render target của EffectComposer (đúng khoá chương trình game dùng khi vẽ).
   // Không bật/tắt visible, không đổi trạng thái gì của vật; chỉ tắt frustum culling của vật CẢNH để tải buffer lên GPU.
-  api.warm=()=>{const roots=[env,extG,XG&&XG.root,api.xIn,...scene.children.filter(o=>o.userData&&o.userData.merged)].filter(Boolean);
-    const seen=new Set();roots.forEach(r=>r.traverseVisible(o=>{[].concat(o.material||[]).forEach(m=>{if(!m)return;for(const k in m){const t=m[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);try{renderer.initTexture(t)}catch(e){}}}})}));
-    const tgt=TP.post&&composer?composer.renderTarget1:null,T0=performance.now();let ps=[];
-    try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(tgt);
-      ps=roots.map(r=>renderer.compileAsync?renderer.compileAsync(r,camera,scene).catch(()=>{}):Promise.resolve(renderer.compile(r,camera,scene)));renderer.setRenderTarget(prev)}catch(e){ps=[]}
-    return Promise.all(ps).then(()=>{const t1=performance.now(),cull=[];
-      roots.forEach(r=>r.traverse(o=>{if((o.isMesh||o.isPoints)&&o.frustumCulled&&!o.isSkinnedMesh){o.frustumCulled=false;cull.push(o)}}));
-      try{renderer.shadowMap.needsUpdate=true;if(tgt)composer.render();else renderer.render(scene,camera)}catch(e){console.warn('[warm] frame',e)}
-      cull.forEach(o=>o.frustumCulled=true);
-      console.log('[warm] '+renderer.info.programs.length+' shader · biên dịch '+Math.round(t1-T0)+' ms · khung làm nóng '+Math.round(performance.now()-t1)+' ms');
-      adaptCool=Math.max(adaptCool,90);badWin=0;goodWin=0;ftEma=0.0167})};
+  // 25/12 (máy Vy đứng rất lâu ở 75%): khung đầu trong init() từng bắt trình duyệt biên dịch hết shader + đẩy hết ảnh trong MỘT lần, cả trang đứng im.
+  // Nay init() không vẽ (held); warm() làm từng mẻ nhỏ, giữa các mẻ trả máy cho trình duyệt: (1) ảnh → card, (2) shader biên dịch song song, (3) vẽ nháp từng nhóm vật CẢNH bằng layer riêng, chưa hiện ra màn hình.
+  api.warm=async(prog=()=>{},alive=()=>true)=>{const roots=[env,extG,XG&&XG.root,api.xIn,...scene.children.filter(o=>(o.userData&&o.userData.merged)||/^(EXT_CELLS|FOLIAGE_DECALS|GARDEN|XMAS_CITY|GLASS_|MERGED_)/.test(o.name))].filter((o,i,a)=>o&&a.indexOf(o)===i),T0=performance.now(),D={};
+    const rest=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>setTimeout(r,0);c.port2.postMessage(0)});let sl=performance.now();const pause=async ms=>{if(performance.now()-sl>ms){await rest();sl=performance.now()}};
+    syncHanaLight({sun,TU});
+    const tex=new Set();roots.forEach(r=>r.traverseVisible(o=>{[].concat(o.material||[]).forEach(m=>{if(!m)return;for(const k in m){const t=m[k];if(t&&t.isTexture)tex.add(t)}})}));
+    let n=0;for(const t of tex){if(!alive())return;try{renderer.initTexture(t)}catch(e){}prog(.25*++n/tex.size,'ảnh');await pause(24)}D.anh=performance.now()-T0;
+    const tgt=TP.post&&composer?composer.renderTarget1:null,parts=[];for(const r of roots){if(r.children.length>1&&!r.isMesh)parts.push(...r.children);else parts.push(r)}parts.push(...api.fxWarm);
+    const t1=performance.now();let ok=0;const ps=[];for(const r of parts){if(!alive())return;let has=false;r.traverse(o=>{if(o.material)has=true});if(!has)continue;const prev=renderer.getRenderTarget();renderer.setRenderTarget(tgt);try{ps.push((renderer.compileAsync?renderer.compileAsync(r,camera,scene).catch(()=>{}):Promise.resolve(renderer.compile(r,camera,scene))).then(()=>{ok++;prog(.25+.45*ok/Math.max(ps.length,1),'shader')}))}catch(e){}renderer.setRenderTarget(prev);await pause(24)}
+    await Promise.all(ps);D.shader=performance.now()-t1;if(!alive())return;
+    const t2=performance.now(),LY=30,list=[],lights=[];scene.traverseVisible(o=>{if(o.isLight){lights.push([o,o.layers.mask]);o.layers.enable(LY)}});
+    roots.forEach(r=>r.traverseVisible(o=>{if((o.isMesh||o.isPoints)&&!o.isSkinnedMesh)list.push(o)}));const cm=camera.layers.mask,bg=scene.background,cam=camera;scene.background=null;
+    try{for(let i=0;i<list.length&&alive();){const batch=[],mt=new Set();while(i<list.length&&mt.size<6&&batch.length<60){const o=list[i++];batch.push([o,o.frustumCulled]);[].concat(o.material).forEach(m=>mt.add(m));o.frustumCulled=false;o.layers.enable(LY)}
+        const prev=renderer.getRenderTarget(),am=scene.matrixWorldAutoUpdate;cam.layers.set(LY);renderer.setRenderTarget(tgt);renderer.shadowMap.needsUpdate=true;try{renderer.render(scene,cam)}catch(e){console.warn('[warm] mẻ',e)}renderer.setRenderTarget(prev);cam.layers.mask=cm;
+        batch.forEach(([o,f])=>{o.frustumCulled=f;o.layers.disable(LY)});prog(.7+.3*i/list.length,'vẽ nháp');await pause(24)}}
+    finally{cam.layers.mask=cm;scene.background=bg;lights.forEach(([o,m])=>{o.layers.mask=m});renderer.shadowMap.needsUpdate=true}
+    D.nhap=performance.now()-t2;D.so=renderer.info.programs.length;console.log('[warm] '+D.so+' shader · ảnh '+Math.round(D.anh)+' ms · biên dịch '+Math.round(D.shader)+' ms · vẽ nháp '+Math.round(D.nhap)+' ms');
+    adaptCool=Math.max(adaptCool,90);badWin=0;goodWin=0;ftEma=0.0167;return D};
+  /** hết loading: từ đây vòng lặp mới vẽ (nhân vật biên dịch ở khung thật đầu tiên như trước giờ) */
+  api.release=()=>{if(!held)return;held=false;R.getDelta();resumeN=6;adaptCool=Math.max(adaptCool,240);badWin=0;goodWin=0;ftEma=0.0167;renderer.shadowMap.needsUpdate=true};
   api.dispose=()=>{try{remote&&remote.dispose();local.dispose()}catch(e){}renderer.dispose()};
   {const getM=()=>{const l=envMeshes.slice();const pf=scene.getObjectByName('PlacedFurniture');if(pf)pf.traverse(o=>{if(o.isMesh)l.push(o)});return l};
    const ao=makeAO(TU,{getMeshes:getM,groundY:OUTD?ground.position.y:null});api.ao=ao;ao.setStrength(TP.ao==null?0.7:TP.ao);

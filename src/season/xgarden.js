@@ -24,7 +24,11 @@ const LIGHT = {WG_01_Grand_Christmas_Fir: [1.7, 4.6, 2], WG_04_Twin_Lantern_Post
 const DECK = [[14.55, 2.5, -3.0, 4.6, 2], [4.05, 2.9, -6.2, 4.4, 2], [14.6, 1.2, -.2, 3.6, 1], [3, 1.3, -4.6, 3.4, 1], [10.4, 2.6, -3.7, 3.4, 1], [18.8, 2.6, -3.7, 3.4, 1],
   [23.0, 1.95, -4.65, 3.4, 1.4], [28.4, 1.95, -4.65, 3.4, 1.2], [23.0, 1.95, -12.9, 3.4, 1.2], [28.4, 1.95, -12.9, 3.4, 1.2], [30.1, 3.4, -10.9, 4.2, 1.7], [30.1, 3.4, -6.7, 4.2, 1.7], [21.0, 1.6, -8.6, 3.0, 1]];
 
+/** nạp + giải nén sớm, trước khi có renderer của game: chỉ cần biết card hỗ trợ kiểu nén nào */
+let shim = null;
+const probe = () => shim ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 1; const gl = c.getContext('webgl2'); const r = {capabilities: {isWebGL2: true}, extensions: {has: n => !!gl && !!gl.getExtension(n)}}; return r; })();
 export async function loadXGarden(renderer, kit = 'kit') {
+  renderer = renderer || probe();
   const ktx = new KTX2Loader().setTranscoderPath(BASIS).detectSupport(renderer); ktx.setWorkerLimit(2);
   try { const g = await new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchBuf(vurl('assets/xmas-garden/' + kit + '.glb')), ''); return g; } finally { ktx.dispose(); }
 }

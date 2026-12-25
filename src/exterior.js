@@ -590,6 +590,9 @@ export function setupExterior(c) {
   const IB = [-0.3, 10.3, -8.3, 0.6];   // hộp nội thất (khung camera chỉ pan trong đây) — ngoại cảnh chỉ cần cho vùng nhìn ra từ hộp này
   if (INDOOR) DEC.U.tree.uBox.value.set(IB[0], IB[1], IB[2], IB[3]);
   let level = 'medium', lv = LEVELS.medium;
+  // MỘT LỚP SƯƠNG (mùa Noel có thành phố ở chân trời): tắt vòng sương thấp + sương riêng của decal cây, mọi thứ chỉ còn theo scene.fog — thành phố nối tiếp đúng đường cong đó (xmas-city.js air)
+  let oneFog = false; const mist0 = {};
+  function setOneFog(on) { if (on === oneFog) return; oneFog = on; for (const k of ['tree', 'bush']) { const u = DEC.U[k].uMist; if (mist0[k] == null) mist0[k] = u.value; u.value = on ? 0 : mist0[k]; } hazes.forEach((h, i) => h.visible = !on && i < lv.haze); }
   // ULTRA: thảm cỏ thật phủ kín trong hàng rào (src/meadow.js) — dựng lần đầu bật ultra; cỏ LOD cũ + decal cỏ trong hàng rào nhường chỗ
   let MEAD = null, meadOn = false;
   const inFence = (x, z) => x > R0[0] && x < R0[1] && z > R0[2] && z < R0[3];
@@ -599,7 +602,7 @@ export function setupExterior(c) {
     meadOn = !!(on && MEAD); if (MEAD) MEAD.setOn(meadOn);
     const G = DEC.U.grass; if (G.uFenK) { G.uFenK.value = meadOn ? 1 : 0; G.uFen.value.set(R0[0] + 0.6, R0[1] - 0.6, R0[2] + 0.6, R0[3] - 0.6); }
   }
-  function setLevel(q) { if (!LEVELS[q]) return; level = q; lv = LEVELS[q]; hazes.forEach((h, i) => h.visible = i < lv.haze);
+  function setLevel(q) { if (!LEVELS[q]) return; level = q; lv = LEVELS[q]; hazes.forEach((h, i) => h.visible = !oneFog && i < lv.haze);
     setMeadow(q === 'ultra' || q === 'indoorUltra');
     // decal bắt đầu đúng chỗ cây cỏ 3D hết (theo chất lượng)
     const tr = CLASS.tree.maxD * lv.dist, gr = CLASS.grass.maxD * lv.dist; DEC.U.tree.uR0.value = tr - 7; DEC.U.tree.uR1.value = tr - 1.5; DEC.U.grass.uR0.value = gr - 4.5; DEC.U.grass.uR1.value = gr - 0.5;
@@ -646,7 +649,7 @@ export function setupExterior(c) {
     if ([].concat(o.material).some(m => m && !m.userData.hana && /^(Poly(Foliage|Shader)|Plant_01|ROCK$)/.test(m.name || ''))) { o.visible = false; nOld++; } });
     if (nOld) console.log('exterior: HANA — ẩn ' + nOld + ' cây cỏ/đá cũ đặt lẻ'); }
   if (PS) PS.meshes.forEach(o => { o.visible = false; });     // đá dẫn lối cũ: đã thay bằng đá phẳng HANA (ẩn sau khi đo độ cao mặt đi)
-  return {decals: DEC, meadow: () => MEAD, tintMats, colliders, update, setLevel, getLevel: () => level, cells, hazes, group, depthMat, walkHeight: WH, pathStones: PS, setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
+  return {decals: DEC, meadow: () => MEAD, tintMats, colliders, update, setLevel, setOneFog, getLevel: () => level, cells, hazes, group, depthMat, walkHeight: WH, pathStones: PS, setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
 }
 
 // ---- độ cao mặt đi được (hiên / bục thềm / bậc) -------------------------------------------------------------
