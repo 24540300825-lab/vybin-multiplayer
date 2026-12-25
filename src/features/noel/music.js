@@ -8,13 +8,15 @@ export function rideMusic(M, LEN, {now = () => performance.now() / 1000, log = (
   const cl = (x, a, b) => Math.max(a, Math.min(b, x)), len = LEN.roof;
   const play = k => { const e = M[k]; if (!e.paused || e.ended || now() < tries[k]) return; tries[k] = now() + .6; const p = e.play(); if (p && p.catch) p.catch(() => {}); };
   const seek = (k, t) => { try { M[k].currentTime = Math.max(0, t); } catch (e) {} };
-  function reset() { cur = ''; rate = 1; rT = -9; hand = held = 0; tries = {roof: 0, city: 0}; }
+  /** chuyến mới = nghe lại TỪ ĐẦU bản phối: trả cả hai đầu phát về giây 0 (thoát giữa chừng rồi vào lại, kể cả khi bài cũ còn đang nhỏ dần) */
+  function reset() { cur = ''; rate = 1; rT = -9; hand = held = 0; tries = {roof: 0, city: 0}; for (const k in M) { const e = M[k]; e.volume = 0; if (!e.paused) e.pause(); e.playbackRate = 1; e._al = 0; if (e.currentTime > 0) seek(k, 0); } }
   /** s: 'roof' | 'city' | 'land' · t: giây của cảnh · wait: đang ở màn đen chờ người kia · V: âm lượng cuối (0..1) · tail: 1 → 0 khi nhường bài kết */
   function step(s, t, wait, V, dt) {
     if (s === 'land' || !(s in M)) { for (const k in M) { const e = M[k]; if (e.paused) continue; e.volume = Math.max(0, e.volume - dt * V / 1.6 - .0005); if (e.volume <= .002) { e.pause(); e.playbackRate = 1; } } return; }
     if (t < 0) return;
     if (V <= 0) { for (const k in M) if (!M[k].paused) M[k].pause(); if (cur) hand = 0; return; }
-    if (!cur) { cur = s; startT = now(); if (t > .1) seek(s, t); log('vào', s, t); }
+    if (s === 'roof' && cur === 'city' && !wait && t < len - 2) reset();      // quay lại đầu chuyến mà không qua stop()
+    if (!cur) { cur = s; startT = now(); if (Math.abs(M[s].currentTime - t) > .1) seek(s, t); log('vào', s, t); }
     let e = M[cur];
     if (cur === 'roof') {
       const c = e.currentTime;

@@ -1,7 +1,7 @@
 // ===== NHẠC NỀN GAME (BGM) =====
 // Sống ở trang VỎ (src/shell.js) → đổi map / nạp lại iframe game KHÔNG cắt nhạc. Game gọi window.__vyBgm('walk' | 'ptb' | 'off').
 //   walk : MỖI LÚC CHỈ 1 BÀI WALKTHROUGH — vào game chọn ngẫu nhiên 1 bài, hết bài đổi sang bài khác (chuyển mượt 2 s, không lặp bài vừa nghe)
-//   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, ra lại nghe tiếp đúng chỗ bài walk đang dở
+//   ptb  : PHOTOBOOTH (lặp) khi vào chế độ chụp ảnh — chuyển cảnh crossfade 1.8 s, mỗi lần vào nghe từ đầu bài; ra lại nghe tiếp đúng chỗ bài walk đang dở
 //   end:<giây> : NHẠC KẾT chuyến xe Noel (assets/noel-audio/ride-end.m4a) — vào ở đoạn bay về, phát tiếp tới HẾT BÀI khi đã xuống xe / đổi map, rồi mới về danh sách walk
 //   santa: SECRET SANTA (lặp, tự nối đuôi vào đầu bằng crossfade) từ lúc nhận nhiệm vụ tới lúc về lại game
 //   ride / unride : khoá nhạc khi đang trên chuyến xe Noel (chuyến xe tự phát nhạc của nó)
@@ -56,7 +56,7 @@ export function createBgm({userMusic = () => false} = {}) {
     raf = 0; let busy = false; const now = performance.now(), dt = Math.min(0.25, (now - lastT) / 1000); lastT = now; if (endTick(dt)) busy = true;
     for (const name in decks) {
       const d = decks[name], want = scene === name ? 1 : 0;
-      d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? 1.6 : 2.2)); if (Math.abs(want - d.cur) < 0.01) d.cur = want;   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS)
+      d.cur += (want - d.cur) * Math.min(1, dt * (want > d.cur ? (name === 'walk' ? 1.6 : 7) : 2.2)); if (Math.abs(want - d.cur) < 0.01) d.cur = want;   // vào ~1.8 s, ra ~1.3 s (theo thời gian, không theo FPS)
       let xa = 1, xb = 0;
       if (d.xf) { const u = Math.min(1, (now - d.xf) / (d.xfDur * 1000)); xa = Math.cos(u * Math.PI / 2); xb = Math.sin(u * Math.PI / 2); if (u >= 1) { const f = d[d.from]; f.pause(); f.removeAttribute('src'); f.load(); d.xf = 0; } else busy = true; }
       const L = level() * d.cur, act = d[d.act];
@@ -98,7 +98,8 @@ export function createBgm({userMusic = () => false} = {}) {
     if (/^end:/.test(s)) { if (rideT) rideT = performance.now(); return endStart(parseFloat(s.slice(4))); }
     if (E && E.on) { if (s === 'walk') return; endStop(1); }
     s = TRACKS[s] ? s : null; if (s === scene) return; scene = s; setTimeout(emit, 0);
-    if (s === 'santa' && decks.santa && !decks.santa.cur) { const d = decks.santa, x = d[d.act]; try { x.currentTime = 0; } catch (e) {} }   // ván mới: nghe từ đầu bài
+    // Secret Santa / Photobooth: mỗi lần vào là nghe từ ĐẦU bản phối, kể cả khi vừa thoát ra và bài cũ còn đang nhỏ dần (chủ dự án, 25/12). Chỉ nhạc đi dạo mới nghe tiếp chỗ đang dở
+    if ((s === 'santa' || s === 'ptb') && decks[s]) { const d = decks[s], x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; o.volume = x.volume = 0; if (!o.paused) o.pause(); d.xf = 0; d.cur = 0; try { x.currentTime = 0; } catch (e) {} }
     if (s) { const d = deck(s), x = d[d.act], o = d[d.act === 'a' ? 'b' : 'a']; if (!d.xf && !o.paused) o.pause(); if (unlocked && x.paused) x.play().catch(() => {}); }
     kick();
   }

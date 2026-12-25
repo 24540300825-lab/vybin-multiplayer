@@ -11,4 +11,9 @@ for (const [name, wait, hit, every, lag, okSil] of [['đi đều, chờ 0,2 s', 
     if (w >= 0) { w += dt + h; if (w >= wait) { w = -1; seg = 'city'; t = 0; } } else { t += dt + h; if (seg === 'roof' && t >= LEN.roof) { w = 0; t = seg === 'roof' ? LEN.roof - .001 : t; } }
     if (seg === 'city' && t > 150) break; U.step(w > .05 ? 'city' : seg, w >= 0 ? (w > .05 ? 0 : t) : t, w >= 0, .5, dt); if (seg === 'city' && t > 120) late = Math.max(late, Math.abs(M.city._t - t)); }
   const ok = rep < .1 && maxSil < okSil; if (!ok) bad++; console.log(ok ? 'ĐẠT ' : 'HỎNG', name, '· nghe lại', rep.toFixed(2), 's · im dài nhất', maxSil.toFixed(2), 's · đổi tốc độ', M.roof.rates + M.city.rates, 'lần · tua', M.roof.seeks + M.city.seeks, '· lệch sau giây 120:', late.toFixed(2), 's'); }
+// thoát giữa chừng rồi vào lại: phải nghe từ giây 0
+for (const [name, at, gap] of [['thoát ở giây 12, vào lại ngay', 12, .1], ['thoát ở giây 12, vào lại sau 5 s', 12, 5], ['thoát ở giữa thành phố, vào lại', 60, 1]]) {
+  NOW = 0; const M = {roof: new El('roof', .05), city: new El('city', .05)}, U = rideMusic(M, LEN, {now: () => NOW}), dt = 1 / 60; const go = t => { for (const k in M) M[k].run(dt); NOW += dt; t < LEN.roof ? U.step('roof', t, false, .5, dt) : U.step('city', t - LEN.roof, false, .5, dt); };
+  for (let t = 0; t < at; t += dt) go(t); if (gap > 1) for (const k in M) M[k].pause(); for (let t = 0; t < gap; t += dt) { for (const k in M) M[k].run(dt); NOW += dt; }
+  U.reset(); for (let t = 0; t < 2; t += dt) go(t); const p = M.roof._t, ok = Math.abs(p - 2) < .3 && M.city.paused && U.state.cur === 'roof'; if (!ok) bad++; console.log(ok ? 'ĐẠT ' : 'HỎNG', name, '· sau 2 giây nhạc ở giây', p.toFixed(2)); }
 process.exit(bad ? 1 : 0);
