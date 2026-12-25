@@ -16,7 +16,14 @@ const EYE_MAT = 'EYE.003';
 // Ở đây shader toon đổ bóng trên da SẠCH (y nguyên ngưỡng, mảng, màu bóng), rồi lớp hồng phủ lên trên, chỉ tối theo độ sáng của bóng nên giữ đúng màu. Không sửa file shader / texture nào: vá chuỗi lúc dựng vật liệu.
 // MAKEUP.value: x = bật (1) / tắt (0, y hệt gốc) · y = độ đậm lớp hồng · z = hồng tối theo bóng bao nhiêu (0 = không tối, 1 = tối bằng da)
 export const MAKEUP = {value: new THREE.Vector3(1, .85, .85)};
-const makeupLayer = (bn, L) => { if (!L || !/^(SKIN\.002|Material\.013)$/.test(bn) || !L.fn.includes('bGI_0 = pt1;') || !L.fn.includes('return t2866;')) return L; return {...L, mk: 1, fn: 'uniform vec3 uMk;\n' + L.fn
+// NGƯỠNG BÓNG CỦA DA (bản thử, chủ dự án 25/12): đèn trong game sáng hơn thang của Blender nhiều lần nên mặt không bao giờ xuống tới ngưỡng bóng. Đèn giữ nguyên, nâng NGƯỠNG BÓNG theo khoảng sáng thật đang rơi lên đầu nhân vật:
+// ranh bóng nằm ở q phần quãng từ chỗ tối nhất tới chỗ sáng nhất của mặt. Chỉ nâng, không bao giờ hạ; cảnh quay (Santa, tuần lộc) giữ ngưỡng gốc. SKIN_THR.on = 0 → y hệt gốc
+export const SKIN_THR = {on: 1, q: .45};
+const _hp = new THREE.Vector3(), _dn = new THREE.Vector3(), _bd = new THREE.Vector3(), lightAt = (N, P) => { const S = OU.uOSunC.value, K = OU.uOSkyC.value, G = OU.uOGndC.value, LP = OU.uOLP.value; let v = S.x * Math.max(0, N.dot(OU.uOSunDir.value)) + G.x + (K.x - G.x) * (.5 + .5 * N.y); for (let i = 0; i < OU.uOLN.value; i++) { const l = LP[i], x = l.x - P.x, y = l.y - P.y, z = l.z - P.z, r2 = Math.max(1e-3, x * x + y * y + z * z); v += OU.uOLC.value.x * l.w * Math.max(0, (N.x * x + N.y * y + N.z * z) / Math.sqrt(r2)) / r2; } return v; };
+function skinThr(o, g) { if (!SKIN_THR.on || OU.uORKey.value.w > 0) return 1; _hp.setFromMatrixPosition(o.matrixWorld); _hp.y += .95; let hi = -1; const t = (x, y, z) => { _dn.set(x, y * .5, z).normalize(); const v = lightAt(_dn, _hp); if (v > hi) { hi = v; _bd.copy(_dn); } };   // y * .5: mặt chỉ nhận phần đèn ngang tầm, không tính đỉnh đầu
+  const D = OU.uOSunDir.value; t(D.x, D.y, D.z); for (let i = 0; i < OU.uOLN.value; i++) { const l = OU.uOLP.value[i]; t(l.x - _hp.x, l.y - _hp.y, l.z - _hp.z); } _bd.multiplyScalar(-1); const lo = lightAt(_bd, _hp); return Math.max(1, (lo + (hi - lo) * SKIN_THR.q) * g / .213); }
+const makeupLayer = (bn, L) => { if (!L || !/^(SKIN\.002|Material\.013)$/.test(bn) || !L.fn.includes('bGI_0 = pt1;') || !L.fn.includes('return t2866;')) return L; return {...L, mk: 1, fn: 'uniform vec3 uMk; uniform float uSkT;\n' + L.fn
+  .replace(/float t60 = bMapSmooth\(t57,t58,t59,/, 'float t60 = bMapSmooth(t10+t56,t58*uSkT,t59*uSkT,').replace(/float t897 = bMapSmooth\(t57,t894,t896,/, 'float t897 = bMapSmooth(t10+t56,t894*uSkT,t896*uSkT,')
   .replace('bGI_0 = pt1;', `float mkS = ( pt1.r - min( pt1.g, pt1.b ) ) / max( pt1.r, 1e-4 ), mkA = smoothstep( 0.40, 0.60, mkS ) * uMk.x, mkK = min( mkS, 0.40 ) / max( mkS, 1e-4 );
   vec3 mkC = mix( pt1.rgb, pt1.r + ( pt1.rgb - pt1.r ) * mkK, uMk.x ), mkP = mix( mkC, pt1.rgb, uMk.y );   // mkC = da sạch cùng độ sáng · mkP = màu trang điểm
   bGI_0 = vec4( mkC, pt1.a );`)
@@ -76,11 +83,11 @@ export async function setupHanaChar(root, renderer, {who = 'VY', assets = 'asset
       lite ? Promise.all([...L.files.pos, ...L.files.uv].map(getBk)) : null]).then(([list, bk]) => {
       const tx = Object.fromEntries(list); tx.eye = tx.eye || m.map || null;
       const g = lite ? liteMaterial(bn, L, tx, bk, {outdoor: true, shared: OU}) : graphMaterial(bn, tx, {bake: true, outdoor: true, shared: OU, zero: NPR_PATTERN[def.group]}); if (!g) return;
-      if (lite && L.mk) g.uniforms.uMk = MAKEUP;
+      if (lite && L.mk) { g.uniforms.uMk = MAKEUP; g.uniforms.uSkT = {value: 1}; }
       g.uniforms.uFur = {value: /^HANA_Custom\.0(03|14|15)$/.test(bn) ? 1 : 0};   // lông / râu trắng của bộ Santa: có đường sáng riêng (hana-char.js)
       g.toneMapped = false;   // như View "Standard" của Blender (photobooth) — không qua ACES của map
       g.uniforms.uObjRand.value = lite ? hashStr(o.name) : Math.random(); o.material = g; o.castShadow = true;
-      const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (prev) prev.apply(o, a); };
+      const prev = o.onBeforeRender; o.onBeforeRender = (...a) => { g.uniforms.uModel.value.copy(o.matrixWorld); if (g.uniforms.uSkT) { g.uniforms.uSkT.value = skinThr(root, /^SKIN/.test(bn) ? .758 : .644); g.uniformsNeedUpdate = true; } if (prev) prev.apply(o, a); };
     }));
   });
   await Promise.all(jobs);
