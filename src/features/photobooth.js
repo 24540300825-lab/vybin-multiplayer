@@ -65,7 +65,7 @@ export default {
       if (!live() || !d || d.sid !== sidOf()) return;
       ctx.send('hbe', {t: d.t});
       lastSeen = performance.now(); if ((d.tap ?? null) !== peerTap) { peerTap = d.tap ?? null; taps.them = peerTap; if (ui && ui._paintPoses) ui._paintPoses(); }
-      if (peerLost) { peerLost = false; netChip(); if (ui) toast(NAME[them] + ' đã kết nối lại'); if (session.host) sendSnap(); }
+      if (peerLost) { peerLost = false; netChip(); if (ui) toast(NAME[them] + ' đã kết nối lại'); if (session.host) sendSnap(); if (studio) rsend('emo', {who: me, id: studio.emote(me)}); }
       // người kia vẫn đang chờ vào cảnh trong khi mình đã vào → mời vào ngay
       if (session.host && d.ph === 'ready' && phase !== 'load' && phase !== 'ready') { rsend('go', {}); sendSnap(); }
     });
@@ -397,7 +397,7 @@ export default {
       const emo = el('div', 'glass emo fade' + (live() ? ' duo' : ''), EMOTES.map(e => `<button data-e="${e.id}" title="${e.name}"><span>${e.ico}</span></button>`).join(''));
       ui.appendChild(emo);
       const emoPaint = () => { const cur = studio.emote(me); emo.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.e === cur)); };
-      emo.querySelectorAll('button').forEach(b => b.onclick = () => { if (shooting === true) return; studio.setEmote(me, b.dataset.e); if (live()) rsend('emo', {who: me, id: b.dataset.e}); emoPaint(); });
+      emo.querySelectorAll('button').forEach(b => b.onclick = () => { if (!studio) return; studio.setEmote(me, b.dataset.e); if (live()) rsend('emo', {who: me, id: b.dataset.e}); emoPaint(); });
       emoPaint();
       const cd = el('div', 'cd'); ui.appendChild(cd);
       let si = 0;
@@ -502,7 +502,7 @@ export default {
       pickSync = d => { if (!P.isConnected) return; if (Array.isArray(d.pick) && d.pick.length === nSlots) d.pick.forEach((v, k) => { pick[k] = v != null && v < shots.length ? v : null; });
         if (Array.isArray(d.tr) && d.tr.length === nSlots) d.tr.forEach((t, k) => { tr[k] = {s: +t.s || 1, x: +t.x || 0, y: +t.y || 0}; });
         if (d.filter && FILTERS.some(f => f.id === d.filter)) filter = d.filter; render(); };
-      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="hint">Kéo để căn · cuộn để phóng</div><button class="btn livebt" title="Live photo: ô ảnh chạy lại lúc chụp" style="position:absolute;right:14px;top:14px;z-index:3">Ảnh tĩnh</button></div>
+      const P = el('div', 'pick fade', `<div class="prev"><div class="stage"></div><div class="under"><div class="hint">Kéo để căn · cuộn để phóng</div><div class="livebt" role="group" aria-label="Kiểu xem ảnh"><button data-l="1" title="Ô ảnh chạy lại lúc chụp">Ảnh động</button><button data-l="0" title="Đúng như bản PNG, PDF sẽ lưu">Ảnh tĩnh</button></div></div></div>
         <aside class="glass col">
           <header><h1 class="serif">Chọn ảnh</h1><p>${live() ? 'Chọn chung với ' + NAME[them] + ' — ai chỉnh cũng thấy ngay' : 'Chọn ô rồi chạm ảnh để đặt vào'}</p></header>
           <section><div class="lbl">Ô trong khung</div><div class="slots"></div></section>
@@ -580,7 +580,8 @@ export default {
       P.querySelector('.leave').onclick = requestExit;
       const lb = P.querySelector('.livebt'), mp4 = P.querySelector('.mp4');
       if (!liveOn) { lb.style.display = 'none'; mp4.style.display = 'none'; }
-      lb.onclick = () => { liveOn = !liveOn; lb.textContent = liveOn ? 'Ảnh tĩnh' : 'Ảnh động'; if (liveOn) { liveT0 = performance.now(); prepLive(); } else { clearTimeout(liveTimer); render(); } };
+      const lbPaint = () => lb.querySelectorAll('button').forEach(b => { const on = (b.dataset.l === '1') === liveOn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); lbPaint();
+      lb.onclick = e => { const b = e.target.closest('button'); if (!b || (b.dataset.l === '1') === liveOn) return; liveOn = !liveOn; lbPaint(); if (liveOn) { liveT0 = performance.now(); prepLive(); } else { clearTimeout(liveTimer); render(); } };
       // video dọc 9:16 (1080×1920, ~9 s, không tiếng): nền = bản in làm mờ, khung ở giữa, các ô chạy đoạn ghi lệch nhịp rồi dừng ở bản in hoàn chỉnh
       mp4.onclick = async () => {
         if (mp4.disabled) return; mp4.disabled = true; const label = mp4.textContent;

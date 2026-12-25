@@ -242,7 +242,6 @@ export const CSS = `
 #pbUI .emo button:hover{background:rgba(255,245,230,.12)}#pbUI .emo button:hover span{transform:scale(1.15)}
 #pbUI .emo button:active{transform:scale(.9)}
 #pbUI .emo button.on{background:rgba(233,201,143,.22);border-color:var(--g);box-shadow:0 0 14px rgba(233,201,143,.45)}
-#pbUI.shooting .emo{opacity:.25;pointer-events:none}
 #pbUI .dock .duohint{position:absolute;left:50%;bottom:100%;translate:-50% -8px;white-space:nowrap;font-size:12px;padding:5px 12px;border-radius:99px;background:rgba(20,14,18,.62);color:rgba(255,240,220,.9);pointer-events:none}
 #pbUI .ask{position:absolute;left:50%;top:84px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:12px 14px 16px 18px;z-index:3}
 #pbUI .ask .q{font-size:14px;margin-right:6px}
@@ -360,6 +359,13 @@ export const CSS = `
 
 /* R02: lưu xong → dấu check vẽ nét 1 lần (280 ms); đếm ngược 1 nhịp mỗi giây; chớp chụp 130 ms */
 #pbUI .toast.ok{display:flex;align-items:center;gap:8px}
+/* hàng dưới ảnh xem trước: ngoài vùng ảnh nên khung không bao giờ che được */
+#pbUI .pick .under{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-top:12px;min-height:44px}
+#pbUI .pick .under .hint{grid-column:1/4;grid-row:1;padding:0}#pbUI .pick .under .livebt{grid-column:3;grid-row:1;justify-self:end}
+#pbUI .livebt{display:flex;padding:2px;border-radius:6px;background:rgba(10,30,33,.92);border:1px solid rgba(244,247,243,.22)}
+#pbUI .livebt button{height:28px;padding:0 12px;border-radius:4px;border:0;background:none;color:#F4F7F3;font:500 12px/16px 'Inter',sans-serif;cursor:pointer}
+#pbUI .livebt button:hover{background:rgba(255,255,255,.08)}#pbUI .livebt button.on{background:#F4F7F3;color:#123236}#pbUI .livebt button:focus-visible{outline:2px solid #B9E7D8;outline-offset:1px}
+#pbUI .toast{pointer-events:none}
 #pbUI .toast .ck{width:16px;height:16px;flex:none;fill:none;stroke:#B9E7D8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;animation:pbCk .28s cubic-bezier(.16,1,.3,1) .08s forwards}
 @keyframes pbCk{to{stroke-dashoffset:0}}
 #pbUI .flash.go{animation-duration:.13s!important}
