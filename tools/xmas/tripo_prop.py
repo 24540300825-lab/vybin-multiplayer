@@ -1,9 +1,9 @@
 """GLB Tripo (đã giải nén bằng tools/noel/r3/tripo_dec.mjs) → đồ nội thất nhẹ cho map trong nhà: lưới thưa + UV mới + màu trung tính (gỡ sáng tối vẽ sẵn, gần như không nướng AO) / pháp tuyến tiếp tuyến / nhám-kim loại nướng từ lưới gốc.
-python3 tripo_prop.py <in.glb> <out.npz> <rộng,cao,sâu mét> <số tam giác> <px> [sofa3] [gain=1.2] [soft=120] [rmin=250: vải lì] [yaw độ]
+python3 tripo_prop.py <in.glb> <out.npz> <rộng,cao,sâu mét; 0 = theo tỉ lệ gốc> <số tam giác> <px> [sofa3] [gain=1.2] [keep=.14: phần sáng tối gốc giữ lại; vải ca-rô / đồ Tripo đã gỡ sáng dùng .8–1] [soft=120] [rmin=250: vải lì] [yaw độ]
 sofa3: sofa 2 chỗ → 3 chỗ (chèn đệm giữa ghép từ nửa đệm sát khe, đối xứng nên hai mép khớp tuyệt đối)"""
 import sys,json,struct,ctypes,math,numpy as np,cv2,xatlas,fast_simplification as fs,trimesh
 from scipy.spatial import cKDTree; import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../noel/r3'); from neutral import flat
-SRC,OUT,DIM,TC,TX=sys.argv[1:6]; DIM=np.array([float(v) for v in DIM.split(',')]); TC,TX=int(TC),int(TX); S3='sofa3' in sys.argv; AOK=.06; KEEP=.14; RMIN=next((float(a[5:]) for a in sys.argv if a[:5]=='rmin='),0); SMO=next((int(a[5:]) for a in sys.argv if a[:5]=='soft='),0); GAIN=next((float(a[5:]) for a in sys.argv if a[:5]=='gain='),1.); YAW=float(sys.argv[-1]) if sys.argv[-1].lstrip('-').isdigit() and len(sys.argv)>6 else 0
+SRC,OUT,DIM,TC,TX=sys.argv[1:6]; DIM=np.array([float(v) for v in DIM.split(',')]); TC,TX=int(TC),int(TX); S3='sofa3' in sys.argv; AOK=.06; KEEP=next((float(a[5:]) for a in sys.argv if a[:5]=='keep='),.14); RMIN=next((float(a[5:]) for a in sys.argv if a[:5]=='rmin='),0); SMO=next((int(a[5:]) for a in sys.argv if a[:5]=='soft='),0); GAIN=next((float(a[5:]) for a in sys.argv if a[:5]=='gain='),1.); YAW=float(sys.argv[-1]) if sys.argv[-1].lstrip('-').isdigit() and len(sys.argv)>6 else 0
 b=open(SRC,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); o=28+n
 def acc(i): a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; c={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]; return np.frombuffer(b,{5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']],a['count']*c,o+v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
 im=lambda t:cv2.imdecode(np.frombuffer(b,'u1',j['bufferViews'][(q:=j['images'][j['textures'][t['index']]['source']])['bufferView']]['byteLength'],o+j['bufferViews'][q['bufferView']].get('byteOffset',0)),1)[:,:,::-1]
@@ -22,8 +22,11 @@ if S3:
     parts=[sh(L,-h),sh(mir(Mi),-h),sh(Mi,h),sh(R,h)]; k=0; A=[[],[],[],[]]
     for p,q,u,f in parts: A[0].append(p); A[1].append(q); A[2].append(u); A[3].append(f+k); k+=len(p)
     P,N,UV,I=map(np.concatenate,A)
+if 'tallest' in sys.argv:      # chỉ lấy món cao nhất trong bộ (ấm trà)
+    from scipy.sparse import coo_matrix as CM; from scipy.sparse.csgraph import connected_components as CC
+    w_=np.unique(P.round(5),axis=0,return_inverse=True)[1].reshape(-1); E=w_[I]; k=w_.max()+1; cc=CC(CM((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,2]])),(k,k)),False)[1][w_]; t_=np.argmax(P[:,1]); c0=P[cc==cc[t_]].mean(0); R0=.13*float(1); ids=[i for i in np.unique(cc) if np.hypot(*(P[cc==i].mean(0)-c0)[[0,2]])<R0]; I=I[np.isin(cc[I[:,0]],ids)]; u,iv=np.unique(I,return_inverse=True); P,N,UV,I=P[u],N[u],UV[u],iv.reshape(-1,3); print('lấy',len(ids),'mảnh',np.ptp(P,0).round(3))
 if YAW: c,s=math.cos(math.radians(YAW)),math.sin(math.radians(YAW)); Q=np.array([[c,0,s],[0,1,0],[-s,0,c]],'f4'); P,N=P@Q.T,N@Q.T
-lo,hi=P.min(0),P.max(0); K=DIM/(hi-lo); P=((P-[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])*K).astype('f4'); N=(N/K).astype('f4'); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('kéo theo trục',(K/K.min()).round(3))
+lo,hi=P.min(0),P.max(0); K=np.where(DIM>0,DIM/(hi-lo),0); K=np.where(K>0,K,K[K>0].min()); DIM=K*(hi-lo); P=((P-[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])*K).astype('f4'); N=(N/K).astype('f4'); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; print('kéo theo trục',(K/K.min()).round(3))
 q=np.round(P*1e5).astype('i8'); _,fi,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); W=P[fi]; F=inv.reshape(-1)[I]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
 if SM:=SMO:      # làm mềm nếp nhăn sâu (Taubin) để đèn không cắt thành vệt đen; pháp tuyến gốc chỉ giữ 35%
     from scipy.sparse import coo_matrix,diags
@@ -54,7 +57,7 @@ rg=np.random.default_rng(3); h_=np.zeros(len(X),'f4'); SX=X+Nn*.004*D
 for i in range(40):
     d=rg.normal(size=X.shape); d/=np.linalg.norm(d,axis=1,keepdims=True); d+=wn*1.02; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; _,ri,lc=HR.intersects_id(SX,d,multiple_hits=False,return_locations=True); h_[ri]+=np.clip(1-np.linalg.norm(lc-SX[ri],axis=1)/(.16*D),0,1)
 A=np.ones(TX*TX,'f4'); A[k]=1-h_/40; W_=cv2.GaussianBlur(M.reshape(TX,TX).astype('f4'),(0,0),1.5); A=(cv2.GaussianBlur((A*M).reshape(TX,TX),(0,0),1.5)/np.maximum(W_,1e-3)).ravel(); ao=A[k,None]
-col=flat(sam(BC),KEEP); mr=sam(MR); mr[:,1]=np.maximum(mr[:,1],RMIN); out=[np.zeros((TX*TX,3),'f4') for _ in range(3)]; out[0][k]=GAIN*col*(1-AOK+AOK*ao); out[1][k]=(nt*.5+.5)*255; out[2][k]=np.c_[ao*255,mr[:,1:2],mr[:,2:3]]
+col=flat(sam(BC),KEEP) if KEEP<1 else sam(BC); mr=sam(MR); mr[:,1]=np.maximum(mr[:,1],RMIN); out=[np.zeros((TX*TX,3),'f4') for _ in range(3)]; out[0][k]=GAIN*col*(1-AOK+AOK*ao); out[1][k]=(nt*.5+.5)*255; out[2][k]=np.c_[ao*255,mr[:,1:2],mr[:,2:3]]
 mk=M.reshape(TX,TX).astype('f4'); im3=[x.reshape(TX,TX,3) for x in out]
 for _ in range(10):
     w_=cv2.blur(mk,(3,3)); nw=(mk==0)&(w_>0)
