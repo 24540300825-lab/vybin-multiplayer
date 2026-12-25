@@ -72,16 +72,22 @@ export class Progress {
   // ---- túi đồ & kho nhà (hạng mục 05) ----
   async bag() { const b = await this._rpc('game_bag'); if (b) setItems(b.items); return b; }
   async transfer(item, n, toHouse) {
-    const r = await this._rpc('game_transfer', {p_item: item, p_n: n, p_to_house: !!toHouse, p_idem: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
+    const r = await this._once('game_transfer', {p_item: item, p_n: n, p_to_house: !!toHouse});
     this._poke(); return r;
   }
   // ---- cửa hàng, bán, chế tạo (hạng mục 06) ----
   _id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  /** một ý định mua / bán / chế tạo = một mã chống trùng. Mất trả lời (mạng rớt sau khi máy chủ đã ghi) thì giữ NGUYÊN mã: tự hỏi lại, và bấm lại cũng chỉ tính một lần. Máy chủ trả lời rõ (được hoặc từ chối) mới đổi mã */
+  async _once(fn, args) {
+    const key = fn + JSON.stringify(args), P = this._pend ||= new Map(), old = P.get(key), id = old && Date.now() - old.t < 600000 ? old.id : this._id(); P.set(key, {id, t: Date.now()});
+    const run = P.get(key).run = (old && old.run && old.id === id ? old.run : (async () => { for (let i = 0; ; i++) { try { const r = await this._rpc(fn, {...args, p_idem: id}); P.delete(key); return r; } catch (e) { const c = e.raw && e.raw.code; if (c) { P.delete(key); throw e; } if (i >= 2) { const q = P.get(key); if (q) q.run = null; throw e; } await new Promise(z => setTimeout(z, 700 * (i + 1))); } } })());
+    return run;
+  }
   async shop() { return this._rpc('game_shop'); }
   async recipes() { const r = await this._rpc('game_recipes'); if (r) setItems(r.items); return r; }
-  async buy(item, n, toHouse) { const r = await this._rpc('game_buy', {p_item: item, p_n: n, p_to_house: !!toHouse, p_idem: this._id()}); this._poke(); this.refresh(); return r; }
-  async sell(item, n) { const r = await this._rpc('game_sell', {p_item: item, p_n: n, p_idem: this._id()}); this.refresh(); return r; }
-  async craft(recipe, n, toHouse) { const r = await this._rpc('game_craft', {p_recipe: recipe, p_n: n, p_to_house: !!toHouse, p_idem: this._id()}); if (toHouse) this._poke(); this.refresh(); return r; }
+  async buy(item, n, toHouse) { const r = await this._once('game_buy', {p_item: item, p_n: n, p_to_house: !!toHouse}); this._poke(); this.refresh(); return r; }
+  async sell(item, n) { const r = await this._once('game_sell', {p_item: item, p_n: n}); this.refresh(); return r; }
+  async craft(recipe, n, toHouse) { const r = await this._once('game_craft', {p_recipe: recipe, p_n: n, p_to_house: !!toHouse}); if (toHouse) this._poke(); this.refresh(); return r; }
   async save({settings = null, tasks = null, title = null, flags = null} = {}) {
     await this._rpc('game_save', {p_settings: settings, p_tasks: tasks, p_title: title, p_flags: flags});
   }

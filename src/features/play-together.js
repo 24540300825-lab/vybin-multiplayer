@@ -37,7 +37,7 @@ export default {
     let joinStop = null, peerAt = 0; ctx.on('at', () => { peerAt = Date.now(); });
     // ---- mời
     function invite(g) {
-      if (!ok(g)) return void ctx.toast('Trò này chỉ mở trong mùa Giáng sinh'); if (!online()) return void ctx.toast(`${NAME[them]} chưa online. Khi ${NAME[them]} vào game thì rủ lại nhé`, 3200); if (out) return;
+      if (!ok(g)) return void ctx.toast('Trò này chỉ mở trong mùa Giáng sinh'); if (!online()) return void ctx.toast(`${NAME[them]} chưa online. Khi ${NAME[them]} vào game thì rủ lại nhé`, 3200); if (out || ctx.stale()) return;
       const id = Math.random().toString(36).slice(2, 9), G = GAMES[g]; const send = () => ctx.send('inv', {id, g}); out = {id, g, tm: setInterval(send, 2500), end: setTimeout(() => endOut(`${NAME[them]} chưa trả lời, rủ lại sau nhé`, true), TTL)}; send();
       show(`Đang rủ ${NAME[them]} ${G.verb}`, `${NAME[them]} đồng ý thì cả hai tới ${G.place}`, [['Huỷ', () => endOut('', true)]], true);
     }

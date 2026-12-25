@@ -5,7 +5,7 @@
 // Không đổi vật liệu, mesh hay shader nhân vật: chỉ đặt giá trị uniform ánh sáng có sẵn (OU, TU, GU) SAU khi game tính xong mỗi khung.
 import * as THREE from 'three';
 import {Pass, FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
-import {OU} from '../../char-hana.js';
+import {OU, SKIN} from '../../char-hana.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k;
 export const fovOf = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 /** đường tốc độ: drift = trôi đều (cắt vào đang chạy, cắt ra đang chạy); settle = vào nhanh rồi lắng; push = lấy đà rồi lao; io = hai đầu mềm */
@@ -50,10 +50,10 @@ export function createFilm({V: G, api}) {
   let hairC = null; const hairM = [], MU = []; S.fk = 1;
   const self = {
     S, lamps: null, hook, unhook, get on() { return on; }, get dof() { return dof; },
-    begin(list) { S.fk = 1; if (list) self.cast(list); if (on) return; on = true; hook(); const q = window.__L && window.__L.sun; if (q) { const c = q.shadow.camera; sv = {q, b: q.shadow.bias, n: q.shadow.normalBias, c: [c.left, c.right, c.top, c.bottom, c.near, c.far]}; } }, end() { if (!on) return; on = false; unhook(); if (sv) { const c = sv.q.shadow.camera; [c.left, c.right, c.top, c.bottom, c.near, c.far] = sv.c; c.updateProjectionMatrix(); sv.q.shadow.bias = sv.b; sv.q.shadow.normalBias = sv.n; sv = null; } if (S.u) S.u.TU.uKeyP.value.w = 0; S.L = null; S.a = null; S.ap = 0; uncast(); OU.uOExpo.value.set(1, 1, 1); OU.uORKey.value.w = 0; OU.uORRim.value.w = 0; if (window.__envApply) window.__envApply(0); },
+    begin(list) { S.fk = 1; if (list) self.cast(list); if (on) return; on = true; hook(); const q = window.__L && window.__L.sun; if (q) { const c = q.shadow.camera; sv = {q, b: q.shadow.bias, n: q.shadow.normalBias, c: [c.left, c.right, c.top, c.bottom, c.near, c.far]}; } }, end() { if (!on) return; on = false; unhook(); if (sv) { const c = sv.q.shadow.camera; [c.left, c.right, c.top, c.bottom, c.near, c.far] = sv.c; c.updateProjectionMatrix(); sv.q.shadow.bias = sv.b; sv.q.shadow.normalBias = sv.n; sv = null; } if (S.u) S.u.TU.uKeyP.value.w = 0; S.L = null; S.a = null; S.ap = 0; SKIN.lift = 0; uncast(); OU.uOExpo.value.set(1, 1, 1); OU.uORKey.value.w = 0; OU.uORRim.value.w = 0; if (window.__envApply) window.__envApply(0); },
     blurOff() { if (dof) dof.enabled = false; },
     /** đặt ánh sáng: tên trong LIGHT hoặc đối tượng; cut = đổi ngay tại chỗ cắt */
-    light(x) { S.L = typeof x === 'string' ? LIGHT[x] : x; if (typeof S.L !== 'function') S.now = S.L; },
+    light(x) { S.L = typeof x === 'string' ? LIGHT[x] : x; SKIN.lift = x === 'photo' ? .46 : x ? .28 : 0; if (typeof S.L !== 'function') S.now = S.L; },
     /** một cú máy: {p:[đầu, cuối], l:[đầu, cuối], mm:[đầu, cuối] | số, d, e, foc, ap, light} — luôn là một chỗ CẮT (đặt ngay ở đầu ray) */
     shot(s) { const two = (v, i) => (Array.isArray(v[0]) ? v[Math.min(i, v.length - 1)] : v), mm = i => (Array.isArray(s.mm) ? s.mm[Math.min(i, s.mm.length - 1)] : s.mm || 45); S.a = {t: 0, d: s.d || 0, e: EASE[s.e || 'drift'], p0: V(...two(s.p, 0)), p1: V(...two(s.p, 1)), l0: V(...two(s.l, 0)), l1: V(...two(s.l, 1)), f0: fovOf(mm(0)), f1: fovOf(mm(1)), pc: s.pc ? V(...s.pc) : null}; S.foc = s.foc || null; S.foc2 = s.rack || null; S.ap = s.ap ?? 0; if (s.light) self.light(s.light); S.p.copy(S.a.p0); S.l.copy(S.a.l0); S.f = S.a.f0; S.fd = -1; self.step(0); },
     /** đi tiếp tới một chỗ khác, không cắt (vận tốc đầu = 0) */

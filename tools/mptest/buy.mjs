@@ -1,0 +1,7 @@
+// Mua đồ: máy chủ đã trừ tiền nhưng mất trả lời → tự hỏi lại / bấm lại chỉ tính MỘT lần
+import {Progress} from '../../src/net/progress.js'; let ok = 0, bad = 0; const T = (n, v) => { v ? ok++ : bad++; console.log(v ? 'ĐẠT ' : 'HỎNG', n); };
+const mk = drop => { const seen = new Map(), S = {coin: 100, n: 0}; return {S, sb: {rpc: async (f, a) => { if (f === 'game_me') return {data: null}; S.n++; if (!seen.has(a.p_idem)) { if (S.coin < 60) return {error: {message: 'poor', code: 'P0001'}}; S.coin -= 60; seen.set(a.p_idem, {ok: true}); } if (drop-- > 0) return {error: {message: 'Failed to fetch'}}; return {data: seen.get(a.p_idem)}; }}}; };
+{ const x = mk(1), p = new Progress(x.sb, null); const r = await p.buy('wood', 1, false); T('mất trả lời 1 lần: tự hỏi lại, trừ 1 lần', r.ok && x.S.coin === 40); }
+{ const x = mk(3), p = new Progress(x.sb, null); let e = 0; await p.buy('wood', 1, false).catch(() => e++); const r = await p.buy('wood', 1, false); T('mất trả lời lâu, người chơi bấm lại: vẫn trừ 1 lần', e === 1 && r.ok && x.S.coin === 40); }
+{ const x = mk(0), p = new Progress(x.sb, null); await Promise.all([p.buy('wood', 1, false), p.buy('wood', 1, false)]); T('bấm đúp: trừ 1 lần', x.S.coin === 40); let c = ''; await p.buy('wood', 1, false).catch(e => { c = e.raw.code; }); T('lần mua mới sau đó: mã mới, máy chủ từ chối vì thiếu tiền', c === 'P0001'); }
+console.log(`${ok}/${ok + bad}`); process.exit(bad ? 1 : 0);

@@ -72,7 +72,7 @@ export function clockOffset({t0, t1, t2, t3}) { if (![t0, t1, t2, t3].every(Numb
 // A (người mời) là trọng tài: chốt mỗi sự kiện một lần và phát 'res'. Mỗi dấu (mark) = một thao tác ĐÚNG luật, mang giờ bấm; người kia kiểm lại trước khi nhận.
 export function createSession({sid, role, duo, events, solo = 'helper'}) {
   const other = role === 'A' ? 'B' : 'A';
-  const S = {sid, role, peer: other, duo: !!duo, events, marks: {A: {}, B: {}}, out: {}, open: null, seqOut: 0, seqIn: 0, log: [], hold: null, miss: {}, helperFrom: duo ? Infinity : -Infinity, solo};
+  const S = {sid, role, peer: other, duo: !!duo, events, marks: {A: {}, B: {}}, out: {}, open: null, seqOut: 0, log: [], hold: null, miss: {}, helperFrom: duo ? Infinity : -Infinity, solo};
   for (const k of ORDER) { S.marks.A[k] = []; S.marks.B[k] = []; S.miss[k] = 0; }
   const drop = (why, d) => { S.log.push({why, d}); if (S.log.length > 80) S.log.shift(); return {ok: false, why}; };
   S.authority = () => !S.duo || role === 'A'; S.helper = k => events[k].q0 >= S.helperFrom;
@@ -81,9 +81,11 @@ export function createSession({sid, role, duo, events, solo = 'helper'}) {
   /** dấu thứ i có hợp luật ở thời điểm at (giây CITY)? up = lúc nhả với loại giữ */
   S.valid = (r, k, i, at, dn) => { const e = events[k], c = e.roles[r], x = at - e.q0; if (!Number.isInteger(i) || i < 0 || i >= needOf(c) || !Number.isFinite(at) || at < e.q0 - 1e-6 || at >= e.q1) return false;
     if (c.type === 'tap') return x >= c.win[0] && x < c.win[1]; if (c.type === 'seq') return x >= c.steps[i].win[0] && x < c.steps[i].win[1]; if (c.type === 'beats') return Math.abs(x - c.at[i]) <= c.tol + 1e-6;
-    if (c.type === 'mash') { const f = S.marks[r][k][0]; return i === 0 || (!!f && at - f.at <= c.within + 1e-6 && at - S.marks[r][k][i - 1].at >= c.gap - 1e-6); }
+    if (c.type === 'mash') { const f = S.marks[r][k][0]; const p = S.marks[r][k][i - 1]; return i === 0 || (!!f && !!p && at - f.at <= c.within + 1e-6 && at - p.at >= c.gap - 1e-6); }
     if (!Number.isFinite(dn) || dn < e.q0 - 1e-6) return false; const h = at - dn; if (c.type === 'hold') return h >= c.need - 1e-6 && h <= c.need + c.slack + 1e-6; return h >= c.need - 1e-6 && Math.abs(x - c.beat) <= c.tol + 1e-6; };
-  const put = (k, i, at, dn) => { S.marks[role][k][i] = {at, dn}; return {sid, ev: k, r: role, i, at: +at.toFixed(3), dn: dn == null ? null : +dn.toFixed(3), seq: ++S.seqOut}; };
+  // mỗi gói mang MỌI dấu của nhịp đang mở (all) + số lượt (seq): gói mới nhất thắng, nên mất hoặc đảo thứ tự gói nào cũng tự khớp; nhắc lại tới khi nhịp được chốt (xem advance → 'again')
+  const f3 = v => (v == null ? null : v), pack = k => ({sid, ev: k, r: role, all: Array.from(S.marks[role][k], m => (m ? [f3(m.at), f3(m.dn)] : null)), seq: ++S.seqOut}); S.sent = {}; S.inSeq = {}; S.resT = {};
+  const put = (k, i, at, dn, t = at) => { S.marks[role][k][i] = {at, dn}; S.sent[k] = t; return pack(k); };
   const cur = t => ORDER.find(k => t >= events[k].q0 && t < events[k].q1);
   /** phím xuống / lên. Trả {hit: gói gửi đi | null, fb: 'ok' | 'start' | 'early' | 'wrong' | 'short' | null} */
   S.down = (code, t, repeat) => {
@@ -103,24 +105,26 @@ export function createSession({sid, role, duo, events, solo = 'helper'}) {
   S.holdK = t => { if (!S.hold) return 0; const c = events[S.hold.k].roles[role]; return Math.max(0, Math.min(1, (t - S.hold.t) / c.need)); };
   S.recvMark = (d, t) => {
     if (!d || d.sid !== sid) return drop('sid', d); if (!S.duo) return drop('solo', d); if (!events[d.ev]) return drop('event', d); if (d.r !== other) return drop('role', d);
-    if (!Number.isInteger(d.seq) || d.seq <= S.seqIn) return drop('seq', d); if (!Number.isFinite(d.at) || d.at > t + 0.5) return drop('future', d); if (S.out[d.ev]) return drop('late', d);
-    const M = S.marks[other][d.ev]; if (events[d.ev].roles[other].type === 'mash' && d.i === 0) M.length = 0; if (M[d.i]) return drop('dup', d); if (!S.valid(other, d.ev, d.i, d.at, d.dn ?? undefined)) return drop('window', d); S.seqIn = d.seq; M[d.i] = {at: d.at, dn: d.dn}; return {ok: true}; };
+    if (!Number.isInteger(d.seq) || d.seq <= (S.inSeq[d.ev] || 0)) return drop('seq', d); if (S.out[d.ev]) return drop('late', d);
+    const c = events[d.ev].roles[other], L = d.all; if (!Array.isArray(L) || L.length > needOf(c)) return drop('event', d); const old = S.marks[other][d.ev]; S.marks[other][d.ev] = [];
+    for (let i = 0; i < L.length; i++) { const m = L[i]; if (!m) continue; if (!Array.isArray(m) || !Number.isFinite(m[0]) || m[0] > t + 0.5) { S.marks[other][d.ev] = old; return drop('future', d); } if (!S.valid(other, d.ev, i, m[0], m[1] ?? undefined)) { S.marks[other][d.ev] = old; return drop('window', d); } S.marks[other][d.ev][i] = {at: m[0], dn: m[1]}; }
+    S.inSeq[d.ev] = d.seq; return {ok: true}; };
   const result = k => { const e = events[k]; if (e.roles.A.type === 'beats') { let m = 0; const p = [], n = needOf(e.roles.A); for (let i = 0; i < n; i++) { const ok = !!(S.marks.A[k][i] && S.marks.B[k][i]); p.push(ok); m += ok; } return {A: S.marks.A[k].filter(Boolean).length === n, B: S.marks.B[k].filter(Boolean).length === n, pairs: p, n: m, of: n}; } const A = full('A', k), B = full('B', k); return {A, B, n: +A + +B, of: 2}; };
   S.recvRes = d => { if (!d || d.sid !== sid) return drop('sid', d); if (S.authority()) return drop('authority', d); if (!events[d.ev] || !d.out || typeof d.out.A !== 'boolean' || typeof d.out.B !== 'boolean' || !Number.isInteger(d.out.n)) return drop('event', d);
-    if (S.out[d.ev]) { if (S.out[d.ev].n !== d.out.n) S.log.push({why: 'desync', d}); return {ok: false, why: 'dup'}; } S.out[d.ev] = {...d.out, by: 'A'}; return {ok: true}; };
+    if (S.out[d.ev]) { const o = S.out[d.ev]; if (o.by === 'local') S.out[d.ev] = {...d.out, by: 'A'}; else if (o.n !== d.out.n) S.log.push({why: 'desync', d}); return {ok: false, why: 'dup'}; }   /* máy B đã tạm tự chốt: lấy lại đúng kết quả của A */ S.out[d.ev] = {...d.out, by: 'A'}; return {ok: true}; };
   S.peerLost = t => { if (!S.duo) return; S.duo = false; S.helperFrom = t; };
   /** người kia nối lại được: các mốc chưa mở trả về cho họ, mốc trợ lý đang làm dở thì để trợ lý làm nốt */
   S.peerBack = () => { if (S.duo) return; S.duo = true; S.helperFrom = Infinity; };
-  S.rewind = t => { for (const k of ORDER) if (events[k].end > t) { S.marks.A[k] = []; S.marks.B[k] = []; delete S.out[k]; S.miss[k] = 0; if (S.open === k) S.open = null; } S.hold = null; };
+  S.rewind = t => { for (const k of ORDER) if (events[k].end > t) { S.marks.A[k] = []; S.marks.B[k] = []; delete S.out[k]; delete S.resT[k]; delete S.sent[k]; S.miss[k] = 0; if (S.open === k) S.open = null; } S.hold = null; };
   /** trợ lý (đi một mình): thao tác thật theo luật của vai kia, có độ trễ người; không đụng tới vai của người chơi */
   const helperStep = (k, t) => { const e = events[k], c = e.roles[other], M = S.marks[other][k], x = t - e.q0, at = v => ({at: e.q0 + v}); if (c.type === 'tap' && !M[0] && x >= (c.beat || c.win[0] + .32)) M[0] = at(c.beat || c.win[0] + .32); else if (c.type === 'seq') c.steps.forEach((s, i) => { const v = s.win[0] + .38 + i * .05; if (!M[i] && x >= v) M[i] = at(v); });
     else if (c.type === 'mash') { const v = .55 + M.length * .52; if (M.length < c.n && x >= v) M.push(at(v)); } else if (c.type === 'beats') c.at.forEach((b, i) => { if (!M[i] && x >= b + .03) M[i] = at(b + .03); }); else if (c.type === 'hold' && !M[0] && x >= .35 + c.need + .2) M[0] = {at: e.q0 + .35 + c.need + .2, dn: e.q0 + .35}; else if (c.type === 'holdBeat' && !M[0] && x >= c.beat) M[0] = {at: e.q0 + c.beat, dn: e.q0 + c.beat - c.need - .15}; };
   /** gọi mỗi khung với t CITY; xử lý mọi mốc theo thứ tự kể cả khi khung bị rớt. late = số giây B chờ thêm kết quả của A trước khi tự chốt */
-  S.advance = (t, late = 0.6) => { const acts = []; for (const k of ORDER) { const e = events[k]; if (t < e.q0 || (S.out[k] && S.open !== k)) continue;
+  S.advance = (t, late = 0.6) => { const acts = []; if (S.duo) for (const k of ORDER) { if (S.marks[role][k].length && !S.out[k] && t >= events[k].q0 && t - (S.sent[k] ?? -9) > .25) { S.sent[k] = t; acts.push({type: 'again', kind: 'mark', packet: pack(k)}); } const z = S.resT[k]; if (z && z.n < 6 && t >= z.t) { z.n++; z.t = t + .35 * z.n; acts.push({type: 'again', kind: 'res', packet: {sid, ev: k, out: S.out[k]}}); } } for (const k of ORDER) { const e = events[k]; if (t < e.q0 || (S.out[k] && S.open !== k)) continue;
     if (S.open !== k && !S.out[k] && t < e.q1) { S.open = k; acts.push({type: 'open', ev: k}); }
     if (!S.duo && S.helper(k) && !S.out[k]) helperStep(k, Math.min(t, e.q1 - .001));
     if (t >= e.q1 && S.open === k) { S.open = null; if (S.hold && S.hold.k === k) S.hold = null; acts.push({type: 'close', ev: k}); }
-    if (!S.out[k] && t >= e.q1 + (S.duo ? GRACE : 0) + (S.authority() ? 0 : late)) { if (!S.authority()) S.log.push({why: 'no-res', d: {k, t}}); S.out[k] = {...result(k), by: S.authority() ? 'A' : 'local'}; acts.push({type: 'resolve', ev: k, out: S.out[k], packet: S.duo && role === 'A' ? {sid, ev: k, out: S.out[k]} : null}); } } return acts; };
+    if (!S.out[k] && t >= e.q1 + (S.duo ? GRACE : 0) + (S.authority() ? 0 : late)) { if (!S.authority()) S.log.push({why: 'no-res', d: {k, t}}); S.out[k] = {...result(k), by: S.authority() ? 'A' : 'local'}; if (S.duo && role === 'A') S.resT[k] = {n: 0, t: t + .3}; acts.push({type: 'resolve', ev: k, out: S.out[k], packet: S.duo && role === 'A' ? {sid, ev: k, out: S.out[k]} : null}); } } return acts; };
   /** tổng kết thật theo từng vai */
   S.total = () => { let a = 0, b = 0, sum = 0, of = 0, pts = 0; for (const k of ORDER) { const o = S.out[k]; if (!o) continue; a += o.A ? 1 : 0; b += o.B ? 1 : 0; sum += o.n; of += o.of; pts += S.grade(k); } return {A: a, B: b, events: ORDER.length, sum, of, pts, stars: starsOf(pts)}; };
   /** 0..4 điểm của một sự kiện (hai vai cộng lại) */
