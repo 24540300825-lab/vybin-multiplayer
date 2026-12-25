@@ -16,7 +16,7 @@
   R.classList.add('vlintro');
   var root = D.createElement('div'); root.id = 'vlIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mở đầu VIBE LAB');
   root.innerHTML = '<div class="vi-st"><video class="vi-a" playsinline preload="auto" disablepictureinpicture></video><video class="vi-m" playsinline muted preload="auto" disablepictureinpicture></video><video class="vi-h" playsinline muted loop preload="auto" disablepictureinpicture></video></div><i class="vi-k"></i><i class="vi-g"></i><i class="vi-f"></i>' +
-    '<button type="button" class="vi-p" tabindex="-1"><kbd>Enter</kbd><span>Click to Play</span></button><button type="button" class="vi-s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5zM22 9l-6 6M16 9l6 6"/></svg>Bấm để bật tiếng</button><span class="vi-w" role="status"></span>';
+    '<button type="button" class="vi-p" tabindex="-1"><kbd>Enter</kbd><span>Click to Play</span></button><button type="button" class="vi-s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5zM22 9l-6 6M16 9l6 6"/></svg>Bấm để bật tiếng</button><span class="vi-w" role="status"></span><span class="vi-d"><b></b><i><u></u></i></span>';
   D.body.appendChild(root);
   var $ = function (s) { return root.querySelector(s) }, A = $('.vi-a'), M = $('.vi-m'), H = $('.vi-h'), K = $('.vi-k'), P = $('.vi-p'), S = $('.vi-s'), W = $('.vi-w');
   /* AV1 10 bit nhẹ hơn cùng chất lượng; máy không giải mã được thì dùng H.264 */
@@ -29,6 +29,7 @@
       .then(function (b) { var o = URL.createObjectURL(b); urls.push(o); return o }, function () { return u })
       .then(function (o) { return new Promise(function (ok, no) { v.oncanplaythrough = ok; v.onerror = function () { no(v.error) }; v.src = o; v.load() }) })
       .catch(function (e) { if (av1 && !h264) return pull(v, n, true, prog); throw e }) }
+  I.pack = function (s, t) { if (dead) return; var d = $('.vi-d'), on = s.state === 'run' || s.state === 'fail'; d.classList.toggle('on', on || (s.state === 'done' && d.classList.contains('on'))); if (on) d.firstChild.textContent = t; else if (s.state === 'done') d.firstChild.textContent = 'Đã tải xong gói dữ liệu'; d.querySelector('u').style.transform = 'scaleX(' + (s.got / s.total) + ')' };   /* gói dữ liệu game tải ngay trong lúc xem mở đầu */
   A.src = DIR + 'logo.v1.mp4';
   var ready = pull(M, 'intro', false, function (k) { pct = k; if (I.step === 'wait') W.textContent = 'Đang tải đoạn mở đầu ' + Math.round(k * 100) + '%' }), okMain = false, okHold = false;
   ready.then(function () { okMain = true; return pull(H, 'hold') }).then(function () { okHold = true; idle() }).catch(function (e) { console.warn('[intro] phim', e); idle() });

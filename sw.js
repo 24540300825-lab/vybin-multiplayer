@@ -1,7 +1,7 @@
 // Service worker của VIBE LAB: (1) đọc dữ liệu game đã TẢI SẴN trong máy (src/preload.js ghi vào kho 'vl-data'), (2) thông báo hệ thống.
 // (1) chỉ đụng file /assets/…?v=<mã nội dung>: đổi nội dung là đổi địa chỉ nên không bao giờ trả bản cũ. Không có trong kho / có lỗi → ra mạng như thường. Code (/src, index.html) không bao giờ giữ lại.
 self.addEventListener('fetch', e => {
-  const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return;
+  const q = e.request; if (q.method !== 'GET' || q.headers.has('range') || q.headers.has('x-pack')) return;   // x-pack: chính bộ tải gói đang lấy file → ra mạng thẳng, huỷ là huỷ ngay (qua service worker thì kết nối đứng không huỷ được, chiếm hết 6 đường)
   const u = new URL(q.url); if (u.origin !== self.location.origin || !u.pathname.includes('/assets/') || !(u.searchParams.has('v') || u.pathname.includes('/assets/vl/'))) return;   // vl/ = tên file chính là mã nội dung
   e.respondWith(caches.open('vl-data').then(c => c.match(u.href)).catch(() => null).then(r => r || fetch(q)));
 });

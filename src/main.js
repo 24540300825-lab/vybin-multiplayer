@@ -269,5 +269,5 @@ setInterval(()=>{if(hid)return;const age=Date.now()-last;if(age>5000&&!hung){hun
   setTimeout(() => { const t = (MAP_CONFIGS[mapId] || {}).doorTo; if (t) prefetchMap(t); }, 1200);
 }
 const IN = window.__intro;   // logo + intro (src/ui/intro/boot.js): game khởi động khi người chơi bấm Play; trong lúc xem chỉ tải trước dữ liệu
-if (!SH && window.parent === window && !CONFIG.noshell) { if (IN) IN.idle.then(() => import('./shell.js')).then(m => m.prefetchFirst()).catch(() => {}); Promise.resolve(IN && IN.done).then(() => import('./shell.js')).then(m => m.bootShell()).catch(fail); }
+if (!SH && window.parent === window && !CONFIG.noshell) { if (IN) IN.idle.then(() => import('./shell.js')).then(m => { const P = m.packEarly(); IN.pack && P.on(() => IN.pack(P.state, P.text())); }).catch(() => {}); Promise.resolve(IN && IN.done).then(() => import('./shell.js')).then(m => m.bootShell()).catch(fail); }
 else boot().catch(e => { fail(e); try { SH && SH.fail(String(e && e.message || e)); } catch (x) {} });

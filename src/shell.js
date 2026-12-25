@@ -12,6 +12,7 @@ import {MAP_LIST, isMap, mapOpen, mapAssets} from './maps.js';
 import {FILES} from './manifest.js';
 import {connectStep} from './boot-session.js';
 import {APP_NAME} from './version.js';
+import {getPreload} from './preload.js';
 
 const $ = id => document.getElementById(id);
 const LB = (p, t) => { const b = $('lb'); if (b) b.style.width = Math.round(p) + '%'; const n = $('lpct'); if (n) n.textContent = Math.round(p) + '%'; if (t) $('lmsg').textContent = t; };
@@ -27,15 +28,25 @@ export function prefetchFirst() {
   ids.forEach(a => { const f = FILES[a]; if (f) fetch(`assets/${f.file}?v=${f.v}`, {priority: 'low'}).then(r => r.arrayBuffer()).catch(() => {}); });
 }
 
+/** máy này đã từng đăng nhập (hoặc bản thử không cần đăng nhập) → được tải gói ngay trong lúc xem mở đầu. Khách lạ ở màn đăng nhập thì không tải */
+export const packWanted = () => /[?&]pack=1/.test(location.search) || !(/[?&](nopack|bench|ride|uiOnly)\b/.test(location.search) || (CONFIG.mock && !CONFIG.review));   // bản chạy thử tự động (?mock) không tải gói
+export const knownUser = () => { try { return !!(CONFIG.review || CONFIG.mock || !CONFIG.multiplayer || localStorage.getItem('vybin-auth') || /access_token=|[?&]code=/.test(location.hash + location.search)); } catch (e) { return false; } };
+export function packEarly() { if (packWanted() && knownUser()) getPreload().start(); return getPreload(); }
+
 export async function bootShell() {
   document.documentElement.classList.add('shell');
-  prefetchFirst();
+  if (!packWanted()) prefetchFirst();   // có gói thì gói lo hết, không tải trùng
   const {mountGate, toast: ownToast} = await import('./ui/mp-ui.js');
   const gate = mountGate();
+  // GÓI DỮ LIỆU: đã có tài khoản trên máy → tải trọn trước khi giữ chỗ trong phòng (người kia không thấy mình "online" mà gọi không ai thưa). Máy mới: đăng nhập xong rồi tải.
+  const pack = async () => { if (!packWanted()) return; const P = getPreload(), L = $('load'); let box = null; const clear = () => { if (box) { box.remove(); box = null; } }; document.documentElement.classList.add('packing');
+    await P.gate({lb: (p, t) => LB(p, t), clear, offer: list => { clear(); box = document.createElement('div'); box.id = 'lpk'; list.forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; box.append(b); }); L.append(box); }}); document.documentElement.classList.remove('packing'); LB(0, 'Đang vào game...'); };
+  const early = knownUser(); if (early) await pack(); else if (packWanted()) prefetchFirst();
   const hide = () => { $('load').classList.add('out'); setTimeout(() => $('load').style.display = 'none', 750); };
   const r = await connectStep({gate, hide, LB});
   if (!r) return;
   const {sess, slot} = r; let mapId = r.mapId;
+  if (!early) await pack();
 
   const SH = window.VYSHELL = {sess, slot, mapId, chat: null, voice: null, ytm: null, Lofi: null, first: true, vol: 0.5, frame: null};
   // toast: hiện trong trang game đang chạy (cùng chỗ với toast của game), chưa có game thì hiện ở vỏ
@@ -140,6 +151,6 @@ export async function bootShell() {
     const l = $('load'); if (!l || l.style.display === 'none') return;
     l.classList.add('black'); setTimeout(() => { l.classList.add('out'); setTimeout(() => l.style.display = 'none', 450); }, 280);
   };
-  import('./preload.js').then(m => { SH.preload = m.createPreload(); const go = () => SH.preload.auto(), l = $('load'); if (l.style.display === 'none') return go(); const o = new MutationObserver(() => { if (l.style.display === 'none') { o.disconnect(); setTimeout(go, 3000); } }); o.observe(l, {attributes: true}); }).catch(e => console.warn('[preload]', e));   // tải sẵn dữ liệu game vào máy (sống ở vỏ → đổi phòng không đứt)
+  SH.preload = getPreload();   // gói dữ liệu (sống ở vỏ → đổi phòng không đứt)
   SH.fail = msg => { const m = $('lmsg'); if (m) { m.textContent = 'LỖI: ' + msg; m.style.color = '#ff8080'; } };
 }
