@@ -1,0 +1,3 @@
+import {NodeIO,VertexLayout} from '@gltf-transform/core'; import {EXTMeshoptCompression,KHRMeshQuantization} from '@gltf-transform/extensions'; import {dequantize} from '@gltf-transform/functions'; import {MeshoptDecoder} from 'meshoptimizer';
+await MeshoptDecoder.ready; const io=new NodeIO().registerExtensions([EXTMeshoptCompression,KHRMeshQuantization]).registerDependencies({'meshopt.decoder':MeshoptDecoder}).setVertexLayout(VertexLayout.SEPARATE);
+for(const n of process.argv.slice(2)){const d=await io.read(n); await d.transform(dequantize()); for(const e of d.getRoot().listExtensionsUsed()) e.dispose(); for(const no of d.getRoot().listNodes()) 0; await io.write(n.replace(/\.glb$/, "_dec.glb"),d)}
