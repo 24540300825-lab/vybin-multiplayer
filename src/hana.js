@@ -85,7 +85,7 @@ export const HANA_CUT = `
 #ifdef HANA_CARD
  // tấm cỏ xa: hình cọng từ mặt nạ bake (a), hiện dần (dither) từ chỗ cỏ 3D hết
  vec4 hCm = texture2D( uHCard, vHUv ); if ( hCm.a < 0.5 ) discard;
- if ( texture2D( uXgM, ( vWP.xz - uXgB.xy ) * uXgB.zw ).r * step( 0.0001, uXgB.z ) > 0.4 ) discard;   // không mọc đè lên đường dạo / chỗ dọn tuyết
+ if ( texture2D( uXgM, ( vWP.xz - uXgB.xy ) * uXgB.zw ).r * step( 0.0001, uXgB.z ) * step( vWP.y, uXgY + 1.0 ) > 0.4 ) discard;   // không mọc đè lên đường dạo / chỗ dọn tuyết
  { float hcd = distance( vWP.xz, uHTgt.xz ), hth = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) );
    if ( smoothstep( uHCardR.x, uHCardR.y, hcd ) * ( 1.0 - smoothstep( uHCardR.y + 75.0, uHCardR.y + 90.0, hcd ) ) <= hth * 0.98 + 0.01 ) discard; }
 #endif

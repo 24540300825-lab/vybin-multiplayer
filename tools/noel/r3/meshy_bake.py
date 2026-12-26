@@ -4,7 +4,7 @@ python3 meshy_bake.py <in.glb> <out dir> <tên> <tri0,tri1> <tex0,tex1> <px tấ
 import sys,json,struct,ctypes,time,numpy as np,cv2,xatlas,fast_simplification as fs,trimesh
 from scipy.spatial import cKDTree
 SRC,OUT,NAME=sys.argv[1:4]; TRI=[int(v) for v in sys.argv[4].split(',')]; TEX=[int(v) for v in sys.argv[5].split(',')]; IPX=int(sys.argv[6]); EM=int(sys.argv[7]) if len(sys.argv)>7 else 1; t0=time.time()
-import os; from neutral import flat; AOK,KEEP=(.08,.45) if NAME in('fence','phonebooth') or os.environ.get('TRIPO') else (.58,1)   # đồ mới: màu trung tính, gần như không nướng bóng
+import os; from neutral import flat; AOK,KEEP=(.08,.45) if NAME in('fence','phonebooth') or os.environ.get('TRIPO') else (.58,1); KEEP=float(os.environ.get('KEEP',KEEP))   # đồ mới: màu trung tính, gần như không nướng bóng
 b=open(SRC,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); o=20+n+8
 def acc(i): a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; c={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]; return np.frombuffer(b,{5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']],a['count']*c,o+v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
 im=[cv2.imdecode(np.frombuffer(b,'u1',j['bufferViews'][i['bufferView']]['byteLength'],o+j['bufferViews'][i['bufferView']].get('byteOffset',0)),1)[:,:,::-1] for i in j['images']]; m=j['materials'][0]; base=im[j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']] if len(im)>1 else im[0]

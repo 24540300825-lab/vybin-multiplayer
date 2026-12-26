@@ -323,7 +323,6 @@ export function setupExterior(c) {
 
   function makeCells(set, cls, arr, far) {
     let garden = false;
-    if (cls === 'flower') [].concat(set).forEach(p => { if (p && p.material) p.material.userData.squash = true; });      // hoa dại: rạp xuống ở mặt đường / chỗ dọn tuyết như cỏ
     if (cls === 'tree' && GF) {     // tách ô: cây trong vườn / ngoài vườn không chung ô (ô trong vườn luôn hiện)
       const gIn = arr.filter(mm => { V3.setFromMatrixPosition(mm); return inGard(V3.x, V3.z); });
       if (gIn.length && gIn.length < arr.length) { makeCells(set, cls, gIn, far); makeCells(set, cls, arr.filter(mm => !gIn.includes(mm)), far); return; }
@@ -652,7 +651,7 @@ export function setupExterior(c) {
     if (nOld) console.log('exterior: HANA — ẩn ' + nOld + ' cây cỏ/đá cũ đặt lẻ'); }
   if (PS) PS.meshes.forEach(o => { o.visible = false; });     // đá dẫn lối cũ: đã thay bằng đá phẳng HANA (ẩn sau khi đo độ cao mặt đi)
   return {decals: DEC, meadow: () => MEAD, tintMats, colliders, update, setLevel, setOneFog, getLevel: () => level, cells, hazes, group, depthMat, walkHeight: WH, pathStones: PS, hideStones: paved => { noStones = true;      // paved(x, z): mặt đường / quảng trường → hoa dại, đá vụn mọc ở đó thu về 0
-    if (paved) { const m = new THREE.Matrix4(); group.traverse(o => { if (!o.isInstancedMesh || [].concat(o.material).some(q => q && q.userData.grass)) return; let ch = false; o.geometry.boundingBox || o.geometry.computeBoundingBox(); const gh = o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y; for (let i = 0, n = o.instanceMatrix.count; i < n; i++) { o.getMatrixAt(i, m); if (gh * Math.hypot(m.elements[4], m.elements[5], m.elements[6]) < 1.6 && paved(m.elements[12], m.elements[14])) { m.elements.fill(0, 0, 11); o.setMatrixAt(i, m); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; }); } }, setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
+    if (paved) { const m = new THREE.Matrix4(); group.traverse(o => { if (!o.isInstancedMesh || [].concat(o.material).some(q => q && q.userData.grass)) return; let ch = false; o.geometry.boundingBox || o.geometry.computeBoundingBox(); const gh = o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y; for (let i = 0, n = o.instanceMatrix.count; i < n; i++) { o.getMatrixAt(i, m); if (gh * Math.hypot(m.elements[4], m.elements[5], m.elements[6]) < 1.6 && paved(m.elements[12], m.elements[14], m.elements[13])) { m.elements.fill(0, 0, 11); o.setMatrixAt(i, m); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; }); } }, setUser, removeUser, userKeys, userMeshes, indoor: INDOOR};
 }
 
 // ---- độ cao mặt đi được (hiên / bục thềm / bậc) -------------------------------------------------------------

@@ -63,7 +63,7 @@ function clearMask(TU, off, park) {
     d[(j * W + i) * 4] = m * m * (3 - 2 * m) * 255; }
   if (park) for (const [pts, w] of PATHS) { const r = w / 2 + .1, R = Math.ceil((r + .4) / c);      // dọc đường đi: đóng dấu từng điểm (nhanh hơn duyệt cả bản đồ)
     for (const [px, pz] of pts) { const a = Math.round((px - x0) / c - .5), b = Math.round((pz - z0) / c - .5); for (let j = Math.max(0, b - R); j <= Math.min(H - 1, b + R); j++) for (let i = Math.max(0, a - R); i <= Math.min(W - 1, a + R); i++) { const q = Math.hypot(x0 + (i + .5) * c - px, z0 + (j + .5) * c - pz), m = Math.min(1, Math.max(0, (r + .35 - q) / .3)), k = (j * W + i) * 4; d[k] = Math.max(d[k], m * m * (3 - 2 * m) * 255); } } }
-  const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; TU.uXgM.value = t; TU.uXgB.value.set(x0 + off.dx, z0 + off.dz, 1 / (W * c), 1 / (H * c));
+  const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; TU.uXgM.value = t; TU.uXgY.value = off.dy + 1.5; TU.uXgB.value.set(x0 + off.dx, z0 + off.dz, 1 / (W * c), 1 / (H * c));
 }
 
 export function mountXGarden({scene, gltf, house = null, park = null, hideStones = null, on = null, TU, toonMat, off = {dx: 0, dy: 0, dz: 0}, terrace = true, deck = false, indoor = false, front = null}) {
@@ -91,7 +91,7 @@ export function mountXGarden({scene, gltf, house = null, park = null, hideStones
 
   // mặt đường + quảng trường: 1 lưới, 1 lượt vẽ; đá lót cũ nằm dưới → ẩn
   const pm = park && park.scene.getObjectByName('PARK_Path');
-  if (pm) { const g = pm.geometry, m = pm.material; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = 8; toonMat(m); const q = new THREE.Mesh(g, m); q.name = 'PARK_Path'; q.matrixAutoUpdate = false; q.matrix.makeTranslation(off.dx, off.dy, off.dz).multiply(pm.matrixWorld); q.receiveShadow = true; q.castShadow = false; root.add(q); hideStones && hideStones((x, z) => { x -= off.dx; z -= off.dz; if (x < -21.5 || x > 31.5 || z < -21.5 || z > 14.5) return false; for (const [a, b, r] of PLAZAS) if (Math.hypot(x - a, z - b) < r + .12) return true;
+  if (pm) { const g = pm.geometry, m = pm.material; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = 8; toonMat(m); const q = new THREE.Mesh(g, m); q.name = 'PARK_Path'; q.matrixAutoUpdate = false; q.matrix.makeTranslation(off.dx, off.dy, off.dz).multiply(pm.matrixWorld); q.receiveShadow = true; q.castShadow = false; root.add(q); hideStones && hideStones((x, z, y) => { if (y - off.dy > 1.5) return false; x -= off.dx; z -= off.dz; if (x < -21.5 || x > 31.5 || z < -21.5 || z > 14.5) return false; for (const [a, b, r] of PLAZAS) if (Math.hypot(x - a, z - b) < r + .12) return true;
       for (const q of PARK) if (q[0] === 'PK_Hedge' && Math.hypot(x - q[1], z - q[3]) < 1.15) return true;
       for (const [pts, w] of PATHS) for (const [a, b] of pts) if (Math.abs(x - a) < 1.7 && Math.hypot(x - a, z - b) < w / 2 + .12) return true; return false; }); }
   const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), m = new THREE.Matrix4(), c = new THREE.Vector3(), sp = new THREE.Sphere(), lastP = new THREE.Vector3(1e9, 0, 0), lastQ = new THREE.Quaternion(); let acc = 1e9, last = '';

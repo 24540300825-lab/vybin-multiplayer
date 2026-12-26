@@ -15,7 +15,7 @@ const LM = [-480, -200, 960, 4400];                                             
 export const U = {
   ...AUR,
   uCam: {value: new THREE.Vector3()}, uTime: {value: 0}, uMoonC: {value: new THREE.Vector3(0.205, 0.285, 0.50)}, uSkyC: {value: new THREE.Vector3(0.060, 0.088, 0.180)}, uGndC: {value: new THREE.Vector3(0.026, 0.031, 0.058)},
-  uWarmC: {value: new THREE.Vector3(1.0, 0.50, 0.20)}, uWarmK: {value: 0.30}, uEmK: {value: 0.62}, uFogC: {value: new THREE.Vector3(0.036, 0.050, 0.104)}, uFogD: {value: 0.00040}, uMoonD: {value: MOON}, uLM: {value: null},
+  uWarmC: {value: new THREE.Vector3(1.0, 0.50, 0.20)}, uWarmK: {value: 0.30}, uEmK: {value: 0.62}, uFogC: {value: new THREE.Vector3(0.026, 0.038, 0.084)}, uFogD: {value: 0.00040}, uMoonD: {value: MOON}, uLM: {value: null},
   uMat: {value: []}, uEm: {value: []}, uAtlas: {value: null}, uAtlasE: {value: null},
   uDis: {value: new THREE.Vector4(0, 0, 0, 0)}, uDisB: {value: new THREE.Vector4(2360, 3020, 0, 2560)},   // R3-13 KHU PHỐ TỐI: x = độ tối · y = bán kính sóng đã thắp (m) · z = gờ sáng ở đầu sóng | dải y0…y1, tâm sóng (x, y)
   uPulse: {value: new THREE.Vector4(0, 0, 1, 0)}, uPulseC: {value: new THREE.Vector3(1, 0.72, 0.36)},      // E4: vòng sáng lan trên phố (tâm x,y · bán kính · độ mạnh)
@@ -29,8 +29,8 @@ ${AURFN}
 uniform vec3 uCam,uMoonC,uSkyC,uGndC,uWarmC,uFogC,uMoonD,uPulseC;uniform float uTime,uWarmK,uEmK,uFogD,uTreeL,uCk,uWv,uMoonI;uniform vec4 uLm[6];uniform vec3 uLmC;uniform sampler2D uLM;uniform vec4 uPulse,uDis,uDisB;
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
-vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.078,.070,.128),m=vec3(.024,.034,.084),z=vec3(.006,.011,.034);vec3 c=mix(h,m,smoothstep(0.,.20,t));c=mix(c,z,smoothstep(.16,.85,t));
-  float mo=max(dot(d,uMoonD),0.);c+=vec3(.06,.08,.14)*pow(mo,14.)+vec3(.018,.024,.040)*pow(mo,3.);return c;}
+vec3 skyCol(vec3 d){float t=clamp(d.z,0.,1.);vec3 h=vec3(.050,.050,.100),m=vec3(.0165,.0250,.067),z=vec3(.0042,.0080,.0272);vec3 c=mix(h,m,smoothstep(0.,.20,t));c=mix(c,z,smoothstep(.16,.85,t));
+  float mo=max(dot(d,uMoonD),0.);c+=vec3(.045,.062,.112)*pow(mo,18.)+vec3(.007,.010,.019)*pow(mo,4.);return c;}
 vec3 fogIt(vec3 c,vec3 p){if(!(c.r+c.g+c.b>=0.))c=vec3(.02);vec3 d=p-uCam;float l=length(d);float f=1.-exp(-pow(l*uFogD,1.15));vec3 v=d/max(l,.01);vec3 fc=mix(uFogC,skyCol(vec3(v.xy,abs(v.z)*.5+.01)),.55);return mix(c,fc,f);}
 vec4 lmAt(vec2 p){vec2 uv=(p-vec2(${LM[0]}.,${LM[1]}.))/vec2(${LM[2]}.,${LM[3]}.);vec2 e=smoothstep(vec2(0.),vec2(.03,.008),uv)*smoothstep(vec2(0.),vec2(.03,.008),1.-uv);vec4 t=texture2D(uLM,uv);return vec4(t.rgb,e.x*e.y);}
 // ánh sáng thành phố tại p (pháp tuyến n): trăng có bóng, trời bị nhà che, vũng đèn ấm hắt từ mặt phố lên

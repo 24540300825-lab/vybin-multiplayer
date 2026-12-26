@@ -8,7 +8,7 @@ export const MAP_CONFIGS = {
   //      hide = các mảng vỏ nhà của CHÍNH cánh đang đứng (bị cắt để nhìn vào), roofX = tâm mái cánh đó (mái dựng bằng instancing).
   // triCol: va chạm theo tam giác thật (đồ đạc gộp khối). tv: {node, mat?, inset} mặt màn TV (inset = khoảng viền đen chừa quanh mặt sáng); sofa: {node, seatY} sofa liền khối → tự chia 2 chỗ ngồi.
   // doors: ghim chuyển map {node, to, label}; spawnFrom[mapVừaRời] = [x, z, yaw, tầng(0/1)] — xuất hiện ngay chỗ cửa đã đi qua.
-  living:{name:'Phòng khách',wallMats:['CH_wall','CH_plaster'],hide:/^Plane002$/,chairFlip:true,glass:{front:{x0:0.15,x1:9.85,z:0.25,y0:0,y1:5.9},top:{x0:0.15,x1:9.85,z0:-7.85,z1:0.25,y:5.9}},treadNames:['Stair_Treads','StairR_Treads'],mezz:['Mezz_Floor','Mezz_Ext_Floor'],seat:'Chair_Seat',chair:/^Desk_Chair\d*$/,walk0:[0.3,9.7,-7.6,-0.2],l1:[0.22,9.78,-7.6,-4.25],cl1:[0.4,9.6,-7.6,-4.3],garden:false,tint:{CH_floor:0xdcb88e},gtex:'Plane',out:/^__none__$/,lift:0,
+  living:{name:'Phòng khách',lightK:.84,wallMats:['CH_wall','CH_plaster'],hide:/^Plane002$/,chairFlip:true,glass:{front:{x0:0.15,x1:9.85,z:0.25,y0:0,y1:5.9},top:{x0:0.15,x1:9.85,z0:-7.85,z1:0.25,y:5.9}},treadNames:['Stair_Treads','StairR_Treads'],mezz:['Mezz_Floor','Mezz_Ext_Floor'],seat:'Chair_Seat',chair:/^Desk_Chair\d*$/,walk0:[0.3,9.7,-7.6,-0.2],l1:[0.22,9.78,-7.6,-4.25],cl1:[0.4,9.6,-7.6,-4.3],garden:false,tint:{CH_floor:0xdcb88e},gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:0,dz:0,hide:/^(Door_Main|Entrance_Hood|Facade_Living_Front|Glass_Living_Front|Interior_Living|Roof_Living)/,roofX:5,hideL2:/^(L2_Living$|L2_Upgrade_Living_Front|L2_Upgrade_Entrance)/},
     // cầu thang xoắn trên gác lên Phòng Game (vẽ trong ngoại cảnh L2: L2_Link_Living_Game)
     doorsL2:[{at:[3.35,4.6,-6.45],to:'game',label:'Lên Phòng Game'}],
@@ -21,7 +21,7 @@ export const MAP_CONFIGS = {
     spots:[{node:'Cooktop',label:'Nấu ăn cùng nhau'}],
     doors:[{node:'Door_Entrance_Leaf',to:'living',label:'Phòng khách'}],
     spawnFrom:{memory:[3.9,-5.9,0,1],default:[0.85,-4.95,Math.PI/2,1]}},
-  bin:{name:'Phòng Bin',camMirror:true,triCol:true,wallMats:['CH_wall'],glass:{front:{x0:0.15,x1:9.85,z:0.45,y0:0,y1:5.9},top:{x0:0.15,x1:9.85,z0:-7.85,z1:0.45,y:5.9}},seam:[{x0:9.85,x1:10.05,z0:-0.02,z1:0.88,y0:0,y1:6.28,inner:'CH_wall',side:'nx'},{x0:-0.05,x1:0.15,z0:-0.02,z1:0.45,y0:0,y1:6.28,inner:'CH_wall',side:'px'}],hide:/^Roof$/,cutTop:{node:/^Front_Frame$/,y:5.5},tv:{node:'TV_Unit',mat:'CH_screen',inset:0},sofa:{node:'Sofa',seatY:0.5},treadNames:['Stair'],mezz:['Mezzanine'],seat:'Desk_Chair',chair:/^Desk_Chair$/,chairToward:'Desk',walk0:[0.3,9.7,-7.6,0.18],l1:[0.22,9.78,-7.6,-4.0],cl1:[0.4,9.6,-7.6,-4.05],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
+  bin:{name:'Phòng Bin',lightK:1.06,camMirror:true,triCol:true,wallMats:['CH_wall'],glass:{front:{x0:0.15,x1:9.85,z:0.45,y0:0,y1:5.9},top:{x0:0.15,x1:9.85,z0:-7.85,z1:0.45,y:5.9}},seam:[{x0:9.85,x1:10.05,z0:-0.02,z1:0.88,y0:0,y1:6.28,inner:'CH_wall',side:'nx'},{x0:-0.05,x1:0.15,z0:-0.02,z1:0.45,y0:0,y1:6.28,inner:'CH_wall',side:'px'}],hide:/^Roof$/,cutTop:{node:/^Front_Frame$/,y:5.5},tv:{node:'TV_Unit',mat:'CH_screen',inset:0},sofa:{node:'Sofa',seatY:0.5},treadNames:['Stair'],mezz:['Mezzanine'],seat:'Desk_Chair',chair:/^Desk_Chair$/,chairToward:'Desk',walk0:[0.3,9.7,-7.6,0.18],l1:[0.22,9.78,-7.6,-4.0],cl1:[0.4,9.6,-7.6,-4.05],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:10,dz:2,hide:/^(Facade_Bin_Front|Facade_Bin_Nook|Facade_Bin_Sides_Back|Glass_Bin_Front|Glass_Bin_Nook|Glass_Bin_Sides_Back|Interior_Bin)/,roofX:-5,hideL2:/^(L2_Bin$|L2_Upgrade_Bin_Front)/},
     doorsL2:[{at:[4.7,4.6,-6.2],to:'workshop',label:'Lên Xưởng thủ công'}],
     spots:[{node:'Cooktop',label:'Nấu ăn cùng nhau'}],
@@ -31,7 +31,7 @@ export const MAP_CONFIGS = {
   // Cùng 1 ngoại cảnh map-exterior-l2 cho mọi map; ext.dx/dy/dz đặt phòng đúng vị trí trong nhà L2 (dy = cao độ tầng). hide: tường trước/vỏ của chính phòng + phần nhà phía trên; roofX: mái ngói (instancing) của chính phòng.
   // spots: điểm hoạt động (ghim ⭐) — trò chơi/tiện ích làm sau, hiện tại báo "Sắp có".
   // Phòng Game: phủ hết mái phòng khách, cao 2 tầng (gác lửng phía sau ở +2.8 m, cầu thang thẳng bên phải). Các máy: ghim ⭐ "Sắp có" (trò chơi làm sau).
-  game:{name:'Phòng Game',triCol:true,flat:true,wallMats:['L2_Wall_Plaster','L2_Wall_Teal'],glass:{front:{x0:0.2,x1:10.3,z:0.02,y0:0,y1:5.6},top:{x0:0.2,x1:10.3,z0:-8.93,z1:0.02,y:5.6}},
+  game:{name:'Phòng Game',lampAdd:[[2.0,2.3,-1.6,2.0],[8.6,2.3,-2.4,2.0],[7.4,3.9,-7.0,2.0]],triCol:true,flat:true,wallMats:['L2_Wall_Plaster','L2_Wall_Teal'],glass:{front:{x0:0.2,x1:10.3,z:0.02,y0:0,y1:5.6},top:{x0:0.2,x1:10.3,z0:-8.93,z1:0.02,y:5.6}},
     tv:{node:'TV_Unit',mat:'CH_screen',inset:0},sofa:{node:'Sofa',seatY:0.5},treadNames:['Stair'],mezz:['Mezzanine'],
     walk0:[0.35,10.15,-8.85,-0.3],l1:[0.25,10.25,-8.85,-5.05],cl1:[0.4,10.1,-8.8,-5.1],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:0.25,dy:-7.12,dz:-0.88,hide:/^(L2_Game_|L2_Greenhouse|L2_Roof_|L2_Link_Living_Game)/},
@@ -44,21 +44,21 @@ export const MAP_CONFIGS = {
       {node:'Dance_Machine',label:'Máy nhảy'},{node:'Connect4',label:'Thả cờ 4 hàng'},{node:'Dartboard',label:'Phi tiêu'},
       {node:'Foosball',label:'Bi lắc'},{node:'Card_Table',label:'Cờ vua'}],
     spawnFrom:{greenhouse:[1.7,-7.4,Math.PI/2,1],default:[3.6,-6.3,0,0]}},
-  workshop:{name:'Xưởng thủ công',triCol:true,flat:true,wallMats:['L2_Wall_Plaster'],glass:{front:{x0:0.2,x1:8.3,z:0.02,y0:0,y1:3.25},top:{x0:0.2,x1:8.3,z0:-5.05,z1:0.02,y:3.25}},
+  workshop:{name:'Xưởng thủ công',lampAdd:[[1.4,2.4,-3.4,2.0],[6.4,2.6,-3.2,2.0],[4.0,2.9,-.7,2.4]],triCol:true,flat:true,wallMats:['L2_Wall_Plaster'],glass:{front:{x0:0.2,x1:8.3,z:0.02,y0:0,y1:3.25},top:{x0:0.2,x1:8.3,z0:-5.05,z1:0.02,y:3.25}},
     treadNames:[],mezz:[],walk0:[0.35,8.15,-4.85,3.8],l1:[0,0,0,0],cl1:[0,0,0,0],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:9.35,dy:-6.52,dz:5.0,hide:/^(L2_Workshop_|L2_Bin_Pergola|L2_Link_Bin_Workshop)/},lvNodes:[[4,/^Stair_Up$/]],
     camMirror:true,
     doors:[{at:[4.05,1.3,-3.2],to:'bin',label:'Xuống phòng Bin'}],
     spots:[{node:'Craft_Table',label:'Chế tạo',open:'craft'},{node:'Easel',label:'Vẽ tranh cùng nhau'},{at:[4.2,1.25,1.95],label:'Bữa tối đôi'}],
     spawnFrom:{default:[5.25,-3.2,0,0]}},
-  memory:{name:'Phòng kỷ niệm',triCol:true,flat:true,wallMats:['L2_Wall_Plaster','L2_Wall_Blush'],glass:{front:{x0:0.2,x1:8.3,z:0.02,y0:0,y1:3.25},top:{x0:0.2,x1:8.3,z0:-5.05,z1:0.02,y:3.25}},
+  memory:{name:'Phòng kỷ niệm',lampAdd:[[2.6,2.3,-4.2,2.0],[4.6,2.3,-4.2,2.0],[1.9,2.4,-1.4,2.0],[5.4,2.8,-1.6,2.4]],triCol:true,flat:true,wallMats:['L2_Wall_Plaster','L2_Wall_Blush'],glass:{front:{x0:0.2,x1:8.3,z:0.02,y0:0,y1:3.25},top:{x0:0.2,x1:8.3,z0:-5.05,z1:0.02,y:3.25}},
     sofa:{node:'Sofa',seatY:0.5},treadNames:[],mezz:[],seat:'Desk_Chair',chair:/^Desk_Chair$/,chairToward:'Desk',
     walk0:[0.35,8.15,-4.85,3.8],l1:[0,0,0,0],cl1:[0,0,0,0],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:-10.85,dy:-6.52,dz:5.0,hide:/^(L2_Memory_|L2_Link_Vy_Memory)/},lvNodes:[[3,/^Stair_Up$/]],
     doors:[{at:[2.0,1.3,-2.9],to:'vy',label:'Xuống phòng Vy'}],
     spots:[{node:'Memory_Wall',label:'Tường kỷ niệm'},{node:'Mailbox',label:'Hộp thư'},{node:'Savings_Jar',label:'Quỹ chung'}],
     spawnFrom:{default:[2.0,-1.8,0,0]}},
-  greenhouse:{name:'Vườn kính',triCol:true,flat:true,wallMats:[],glass:{front:{x0:0.1,x1:6.1,z:0.02,y0:0,y1:2.9},top:{x0:0.1,x1:6.1,z0:-3.75,z1:0.02,y:2.9}},
+  greenhouse:{name:'Vườn kính',glassRoom:true,triCol:true,flat:true,wallMats:[],glass:{front:{x0:0.1,x1:6.1,z:0.02,y0:0,y1:2.9},top:{x0:0.1,x1:6.1,z0:-3.75,z1:0.02,y:2.9}},
     treadNames:[],mezz:[],walk0:[0.3,5.9,-3.1,2.0],l1:[0,0,0,0],cl1:[0,0,0,0],garden:false,gtex:'Plane',out:/^__none__$/,lift:0,
     ext:{dx:-1.9,dy:-12.94,dz:4.3,hide:/^L2_Greenhouse/},
     doors:[{at:[-1.25,1.0,-3.02],to:'game',label:'Xuống cầu thang (Phòng Game)'}],   // nắp cầu thang xoắn trên sân thượng, cạnh nhà kính
